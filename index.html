@@ -225,7 +225,7 @@ addEventListener('pagehide',()=>{w.camStop();w.killWorkers()});
 const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
 [
   'rstM','healMesh','doX','tog','syM','hollowMesh','applyTwist','prvSlice','applySlice',
-  'applyRounding','togSkin','togExcl','clrExcl','exeC','startDrag','togLock',
+  'applyRounding','minkowskiOp','togSkin','togExcl','clrExcl','exeC','startDrag','togLock',
   'togSnap','doU','doD','togPR','upS','uPrv','prvTwist','snapCam',
   'scanOvh','genSup','rmvSup','topoRun','topoPreview','elongateDo','topoMerge','mrgSup',
   'startXRScan','stopXRScan','bakeXRMesh','loadSplat','splatToMesh','closeSplatViewer',
@@ -323,6 +323,10 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=g2 style="margin-top:4px"><button class="btn g" onclick="window.applySlice()">[ &#x1F52A; SLICE &#x2192; 2&#xD7; STL ]</button><button class=btn onclick="window.applySlice(true)">[ &#x1F52A; KEEP A ]</button></div>
       <div class=dv></div>
       <div class=r><span class=lb>&#x03B4; WALL mm</span><span class=vl id=hlwv>2.0</span></div><input type=range id=HLW min=.5 max=10 step=.5 value=2 oninput="window.uS(this,'hlwv')"><button class="btn m" onclick="window.hollowMesh()">[ &#x25A1; HOLLOW ]</button>
+      <div class=dv></div>
+      <div class=r><span class=lb>&#x25CB; ROUND mm</span><span class=vl id=mkRv>1</span></div><input type=range id=MK_R min=.2 max=5 step=.2 value=1 oninput="window.uS(this,'mkRv')">
+      <div class=g2><button class="btn m" onclick="window.minkowskiOp('round')" title="Rounds outside edges and corners, keeps the size">[ &#x25CB; ROUND EDGES ]</button><button class="btn m" onclick="window.minkowskiOp('fillet')" title="Fills inside corners with a radius, keeps the size">[ &#x25D4; FILLET CORNERS ]</button></div>
+      <div class=g2><button class=btn onclick="window.minkowskiOp('out')" title="Grows every surface outward by the radius">[ &#x2295; GROW ]</button><button class=btn onclick="window.minkowskiOp('in')" title="Shrinks every surface inward by the radius">[ &#x2296; SHRINK ]</button></div>
       <div class=dv></div>
       <div class=r><span class=lb>&#x03A9; SMOOTH</span><span class=vl id=rndv>0</span></div><input type=range id=RND min=0 max=10 step=1 value=0 oninput="window.uS(this,'rndv')"><button class="btn y" onclick="window.applyRounding()">[ &#x26AC; SMOOTH ]</button>
     </div>
@@ -496,6 +500,7 @@ const _cmds={
   '/obj':()=>window.doX('obj'),
   '/3mf':()=>window.doX('3mf'),
   '/hollow':()=>window.hollowMesh(),
+  '/round':()=>window.minkowskiOp('round'),
   '/scan':()=>window.scanOvh(),
   '/cfd':()=>window.cfdStart(),
   '/stop':()=>{window.cfdStop();window.stopXRScan()},
@@ -1321,6 +1326,34 @@ window.hollowMesh=async()=>{
       if(!(iv>ov*0.01)||!(iv<ov)||m.track(inner.subtract(outer)).getProperties().volume>iv*0.01)throw new Error('wall too thick for this shape');
       const sh=m.track(outer.subtract(inner));if(sh.isEmpty()||!(sh.getProperties().volume<ov*0.995))throw new Error('wall too thick for this shape');return manifold2geo(sh)});
     ig.dispose();og.dispose();msh.scale.set(1,1,1);msh.position.set(0,0,0);msh.rotation.set(0,0,0);['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));msh.geometry.dispose();msh.geometry=ng;mem.sv(ng);uH();sS('> \u2714 SHELL CREATED');sD=true}catch(e){sS('> HOLLOW ERR: '+e.message)}
+};
+// ── MINKOWSKI ROUND / OFFSET (manifold-3d 4.x) ────────────────────────────────
+// Grow/shrink by a sphere; round = shrink then grow (rounds convex edges), fillet = grow then shrink (rounds concave corners).
+window.minkowskiOp=async(mode)=>{
+  if(!msh||!wasm){sS('> LOAD A MODEL FIRST');return}
+  if(!wasm.Manifold.prototype.minkowskiSum){sS('> ROUNDING NEEDS MANIFOLD 4');return}
+  const r=+($('MK_R')||{value:1}).value||1,label={round:'ROUNDING EDGES',fillet:'FILLETING CORNERS',out:'GROWING',in:'SHRINKING'}[mode]||'ROUNDING';
+  msh.updateMatrixWorld(true);const src=msh.geometry.clone();src.applyMatrix4(msh.matrixWorld);
+  const nt=(src.index?src.index.count:src.attributes.position.count)/3|0;
+  if(nt>8000){src.dispose();sS(`> ROUND: ${nt.toLocaleString()} TRIANGLES IS TOO MANY (MAX 8,000) — SIMPLIFY THE MODEL FIRST`);return}
+  sS(`> ${label} ${r} mm... (this can take a while on detailed parts)`);await new Promise(q=>setTimeout(q,40));
+  const t0=performance.now();
+  try{
+    const ng=withManifold(m=>{
+      const a=m.track(geo2manifold(src)),seg=M.max(12,M.min(24,M.round(r*8))),ball=m.track(wasm.Manifold.sphere(r,seg));
+      let res;
+      if(mode==='out')res=m.track(a.minkowskiSum(ball));
+      else if(mode==='in')res=m.track(a.minkowskiDifference(ball));
+      else if(mode==='fillet')res=m.track(m.track(a.minkowskiSum(ball)).minkowskiDifference(ball));
+      else res=m.track(m.track(a.minkowskiDifference(ball)).minkowskiSum(ball));
+      if(res.isEmpty())throw new Error('radius too big for this part — nothing left');
+      if(res.simplify)res=m.track(res.simplify(M.max(1e-3,r*2e-3))); // collapse sliver triangles the sweep leaves behind
+      return manifold2geo(res);
+    });
+    src.dispose();msh.scale.set(1,1,1);msh.position.set(0,0,0);msh.rotation.set(0,0,0);['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));
+    msh.geometry.dispose();msh.geometry=ng;mem.sv(ng);uH();sD=true;
+    sS(`> \u2714 ${label.split(' ')[0]} DONE (${r} mm, ${((performance.now()-t0)/1000).toFixed(1)} s)`);
+  }catch(e){src.dispose();sS('> ROUND ERR: '+e.message)}
 };
 window.applyRounding=async()=>{
   if(!msh)return;const iters=+($('RND')||{value:0}).value;if(!iters)return;sS('> SMOOTHING...');await new Promise(r=>setTimeout(r,30));
