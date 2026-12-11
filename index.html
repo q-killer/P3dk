@@ -416,9 +416,9 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x03B1; ALPHA CUT</span><span class=vl id=splatAlphaV>5</span></div><input type=range id=SP_ALPHA min=1 max=50 step=1 value=5 oninput="window.uS(this,'splatAlphaV')">
       <div class=r><span class=lb>&#x03C3; VOXEL mm</span><span class=vl id=spVxV>6</span></div><input type=range id=SP_VX min=2 max=20 step=1 value=6 oninput="window.uS(this,'spVxV')">
       <div class=r><span class=lb>&#x2296; MAX SPLATS k</span><span class=vl id=spMaxV>500</span></div><input type=range id=SP_MAX min=50 max=2000 step=50 value=500 oninput="window.uS(this,'spMaxV')">
-      <label class="cr off"><input type=checkbox id=cbSplatSmooth checked> &#x26AC; SMOOTH MESH</label>
+      <label class="cr"><input type=checkbox id=cbSplatSmooth checked> &#x26AC; SMOOTH MESH</label>
       <div class=dv></div>
-      <div class=g2><button class="btn y off" id=bSplatMesh onclick="window.splatToMesh()" disabled>[ &#x25B3; SPLAT&#x2192;MESH ]</button><button class="btn r2" id=bSplatClose onclick="window.closeSplatViewer()" disabled>[ &#x2715; CLOSE ]</button></div>
+      <div class=g2><button class="btn y" id=bSplatMesh onclick="window.splatToMesh()" disabled>[ &#x25B3; SPLAT&#x2192;MESH ]</button><button class="btn r2" id=bSplatClose onclick="window.closeSplatViewer()" disabled>[ &#x2715; CLOSE ]</button></div>
     </div>
   </div>
   <div class=pnl id=pCfd>
@@ -2804,8 +2804,8 @@ window.splatToMesh=async()=>{
       // Direct access to splat positions (API may vary by version)
       const splatMesh=gs.splatMesh||gs._splatMesh||gs.getSplatMesh?.();
       if(splatMesh?.getSplatCenter&&splatMesh.getSplatCount){
-        const cnt=Math.min(splatMesh.getSplatCount(),maxSplats),pos=new T.Vector3();
-        for(let i=0;i<cnt;i+=4){splatMesh.getSplatCenter(i,pos,true);pts.push(pos.x,pos.y,pos.z)}
+        const tot=splatMesh.getSplatCount(),stp=Math.max(1,Math.ceil(tot/maxSplats)),pos=new T.Vector3();
+        for(let i=0;i<tot;i+=stp){splatMesh.getSplatCenter(i,pos,true);pts.push(pos.x,pos.y,pos.z)}
         extracted=pts.length>0;
       }
       if(!extracted&&splatMesh?.splatDataTextures){
@@ -2841,38 +2841,75 @@ window.splatToMesh=async()=>{
     let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity,minZ=Infinity,maxZ=-Infinity;
     for(let i=0;i<pts.length;i+=3){minX=M.min(minX,pts[i]);maxX=M.max(maxX,pts[i]);minY=M.min(minY,pts[i+1]);maxY=M.max(maxY,pts[i+1]);minZ=M.min(minZ,pts[i+2]);maxZ=M.max(maxZ,pts[i+2])}
     const range=M.max(maxX-minX,maxY-minY,maxZ-minZ);
-    // Splats are in scene units — detect if they're in metres (< 10) or mm
-    const inMetres=range<20;
-    const scale=inMetres?1000:1; // convert to mm
-    if(inMetres)pts=pts.map(v=>v*scale);
-    const nx3=M.min(128,M.ceil((maxX-minX)*scale/+($('SP_VX')||{value:6}).value)+4);
-    const ny3=M.min(128,M.ceil((maxY-minY)*scale/+($('SP_VX')||{value:6}).value)+4);
-    const nz3=M.min(128,M.ceil((maxZ-minZ)*scale/+($('SP_VX')||{value:6}).value)+4);
-    const spVox=+($('SP_VX')||{value:6}).value;
-    if(nx3*ny3*nz3>2097152){sS('> ✶ VOXEL GRID TOO LARGE — INCREASE VOXEL SIZE');return}
-    sS(`> ✶ TSDF VOXELISING ${(pts.length/3|0).toLocaleString()} SPLAT POINTS (${nx3}×${ny3}×${nz3})...`);
-    // Reuse TSDF worker
-    if(tsdfWorker)tsdfWorker.terminate();
-    tsdfWorker=new Worker(URL.createObjectURL(new Blob([tsdfWorkerCode],{type:'text/javascript'})));
-    const bbMin2={x:minX*scale-spVox*2,y:minY*scale-spVox*2,z:minZ*scale-spVox*2};
-    await new Promise(res=>{tsdfWorker.onmessage=e=>{if(e.data.type==='ready')res()};tsdfWorker.postMessage({type:'init',data:{nx:nx3,ny:ny3,nz:nz3,voxSz:spVox,bbMin:bbMin2}})});
-    await new Promise(res=>{tsdfWorker.onmessage=e=>{if(e.data.type==='integrated')res()};tsdfWorker.postMessage({type:'integrate',data:{points:new Float32Array(pts)}})});
-    sS('> ✶ MARCHING CUBES...');
-    tsdfWorker.onmessage=e=>{
-      if(e.data.type!=='mesh')return;
-      const arr=e.data.verts;
-      if(!arr||arr.length<9){sS('> ✶ NO SURFACE FOUND — try smaller voxel size');return}
-      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(arr,3));
-      geo.computeVertexNormals();geo.computeBoundingBox();
-      const bb3=geo.boundingBox;geo.translate(-(bb3.max.x+bb3.min.x)/2,-bb3.min.y,-(bb3.max.z+bb3.min.z)/2);
-      // Optional smooth
-      if(($('cbSplatSmooth')||{checked:true}).checked){
-        let g3=BGU.mergeVertices(geo,.001);g3.computeVertexNormals();onMeshLoaded(g3);
-      }else onMeshLoaded(geo);
-      sS('> ✶ SPLAT→MESH COMPLETE — ready for fabrication');
-      const st=$('splatSt');if(st){st.textContent='✔ MESH READY — use I/O to export';st.style.color='#0f9'}
-    };
-    tsdfWorker.postMessage({type:'marchingCubes',data:{isoLevel:0,minWeight:1}});
+    // Splats are in scene units — detect if they're in metres (< 20) or mm
+    const scale=range<20?1000:1;
+    if(scale!==1){pts=pts.map(v=>v*scale);minX*=scale;maxX*=scale;minY*=scale;maxY*=scale;minZ*=scale;maxZ*=scale}
+    if(!wasm){sS('> ✶ MANIFOLD NOT LOADED YET — try again in a moment');return}
+    // Voxel size: the slider, but never coarser than 1/32 of the part so small scans keep their shape
+    const userVox=+($('SP_VX')||{value:6}).value,rangeMm=range*scale;
+    // Typical gap between splats (median distance to the 6th nearest neighbour, on a sample)
+    const npt=pts.length/3,hc=M.max(rangeMm/64,1e-3),hash=new Map(),key=(a,b,c)=>a+','+b+','+c;
+    for(let p=0;p<pts.length;p+=3){const k=key(M.floor(pts[p]/hc),M.floor(pts[p+1]/hc),M.floor(pts[p+2]/hc));let l=hash.get(k);if(!l)hash.set(k,l=[]);l.push(p)}
+    const nn=[],step=M.max(1,M.floor(npt/2000));
+    for(let q=0;q<npt;q+=step){const p=q*3,a=M.floor(pts[p]/hc),b=M.floor(pts[p+1]/hc),c=M.floor(pts[p+2]/hc);const ds=[];
+      for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)for(let k=-2;k<=2;k++){const l=hash.get(key(a+i,b+j,c+k));if(l)for(const o of l)if(o!==p)ds.push(M.hypot(pts[o]-pts[p],pts[o+1]-pts[p+1],pts[o+2]-pts[p+2]))}
+      ds.sort((x,y)=>x-y);if(ds.length>=6)nn.push(ds[5]);else if(ds.length)nn.push(ds[ds.length-1]*2)}
+    nn.sort((a,b)=>a-b);const gap=nn.length?nn[nn.length>>1]:rangeMm/64;
+    // Voxel size: the slider, but never coarser than 1/32 of the part, and never finer than the splat spacing allows
+    let vx=M.max(M.min(userVox,rangeMm/32),gap*.6);
+    const pad=4;
+    let nx,ny,nz,N,ox,oy,oz,id,sol;
+    const dims=()=>{nx=M.ceil((maxX-minX)/vx)+pad*2;ny=M.ceil((maxY-minY)/vx)+pad*2;nz=M.ceil((maxZ-minZ)/vx)+pad*2;N=nx*ny*nz};
+    for(let attempt=0;;attempt++){
+      dims();while(N>2097152){vx*=1.15;dims()}
+      ox=minX-pad*vx;oy=minY-pad*vx;oz=minZ-pad*vx;id=(i,j,k)=>i+nx*(j+ny*k);
+      sS(`> ✶ VOXELISING ${(pts.length/3|0).toLocaleString()} SPLAT POINTS (${nx}×${ny}×${nz}, ${vx.toFixed(2)} mm)...`);
+      await new Promise(r=>setTimeout(r,20));
+      // 1) occupancy from splat centres
+      let occ=new Uint8Array(N);
+      for(let p=0;p<pts.length;p+=3){const i=M.floor((pts[p]-ox)/vx),j=M.floor((pts[p+1]-oy)/vx),k=M.floor((pts[p+2]-oz)/vx);if(i>=0&&j>=0&&k>=0&&i<nx&&j<ny&&k<nz)occ[id(i,j,k)]=1}
+      // 2) close small gaps between splats: dilate twice
+      const dilate=a=>{const b=new Uint8Array(N);for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=id(i,j,k);if(a[c]||a[c-1]||a[c+1]||a[c-nx]||a[c+nx]||a[c-nx*ny]||a[c+nx*ny])b[c]=1}return b};
+      const erode=a=>{const b=new Uint8Array(N);for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const c=id(i,j,k);if(a[c]&&a[c-1]&&a[c+1]&&a[c-nx]&&a[c+nx]&&a[c-nx*ny]&&a[c+nx*ny])b[c]=1}return b};
+      occ=dilate(dilate(occ));
+      // 3) flood fill the outside from the grid border; everything not reached is solid
+      const out=new Uint8Array(N),stack=[];
+      for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)if(i===0||j===0||k===0||i===nx-1||j===ny-1||k===nz-1){const c=id(i,j,k);if(!occ[c]){out[c]=1;stack.push(c)}}
+      while(stack.length){const c=stack.pop(),i=c%nx,j=((c/nx)|0)%ny,k=(c/(nx*ny))|0;
+        if(i>0&&!out[c-1]&&!occ[c-1]){out[c-1]=1;stack.push(c-1)}if(i<nx-1&&!out[c+1]&&!occ[c+1]){out[c+1]=1;stack.push(c+1)}
+        if(j>0&&!out[c-nx]&&!occ[c-nx]){out[c-nx]=1;stack.push(c-nx)}if(j<ny-1&&!out[c+nx]&&!occ[c+nx]){out[c+nx]=1;stack.push(c+nx)}
+        if(k>0&&!out[c-nx*ny]&&!occ[c-nx*ny]){out[c-nx*ny]=1;stack.push(c-nx*ny)}if(k<nz-1&&!out[c+nx*ny]&&!occ[c+nx*ny]){out[c+nx*ny]=1;stack.push(c+nx*ny)}}
+      let interior=0;sol=new Uint8Array(N);for(let c=0;c<N;c++){sol[c]=out[c]?0:1;if(sol[c]&&!occ[c])interior++}
+      // a closed scan has an inside the outside can't reach; if it leaked, the splats are too sparse for this voxel size
+      if(interior>0){sol=erode(erode(sol));break}
+      if(attempt>=4){sol=erode(occ);break} // thin or open scan: keep the thickened surface itself
+      vx*=1.35;
+    }
+    // 4) smooth the solid into a field (0 outside … 1 inside)
+    const smooth=($('cbSplatSmooth')||{checked:true}).checked;
+    let f=new Float32Array(N);for(let c=0;c<N;c++)f[c]=sol[c];
+    const box=a=>{let b=a;for(const d of [1,nx,nx*ny]){const r=new Float32Array(N);for(let c=0;c<N;c++){r[c]=(b[c]*2+(c-d>=0?b[c-d]:0)+(c+d<N?b[c+d]:0))/4}b=r}return b};
+    if(smooth)f=box(box(f));else f=box(f);
+    // 5) signed distance (positive inside) by trilinear interpolation, then a guaranteed-manifold surface
+    const sdf=p=>{const x=(p[0]-ox)/vx-.5,y=(p[1]-oy)/vx-.5,z=(p[2]-oz)/vx-.5;
+      const i=M.floor(x),j=M.floor(y),k=M.floor(z);if(i<0||j<0||k<0||i>=nx-1||j>=ny-1||k>=nz-1)return -vx;
+      const u=x-i,v=y-j,w=z-k,c=id(i,j,k),X=1,Y=nx,Z=nx*ny;
+      const a=f[c]*(1-u)+f[c+X]*u,b=f[c+Y]*(1-u)+f[c+X+Y]*u,cc=f[c+Z]*(1-u)+f[c+X+Z]*u,d=f[c+Y+Z]*(1-u)+f[c+X+Y+Z]*u;
+      return ((a*(1-v)+b*v)*(1-w)+(cc*(1-v)+d*v)*w-.5)*vx*2};
+    sS('> ✶ BUILDING WATERTIGHT SURFACE (Manifold levelSet)...');await new Promise(r=>setTimeout(r,20));
+    const geo=withManifold(m=>{
+      let mf=m.track(wasm.Manifold.levelSet(sdf,{min:[ox,oy,oz],max:[ox+nx*vx,oy+ny*vx,oz+nz*vx]},vx));
+      if(mf.isEmpty())return null;
+      // drop floaters: keep pieces at least 2% of the biggest piece's volume
+      const parts=mf.decompose();parts.forEach(q=>m.track(q));
+      if(parts.length>1){const vols=parts.map(q=>q.volume()),big=M.max(...vols);const keep=parts.filter((q,n)=>vols[n]>=big*.02);mf=m.track(wasm.Manifold.union(keep))}
+      return manifold2geo(mf);
+    });
+    if(!geo){sS('> ✶ NO SURFACE FOUND — try a smaller voxel size or more splats');return}
+    geo.computeBoundingBox();const bb3=geo.boundingBox;geo.translate(-(bb3.max.x+bb3.min.x)/2,-bb3.min.y,-(bb3.max.z+bb3.min.z)/2);
+    const g3=BGU.mergeVertices(geo,1e-4);g3.computeVertexNormals();onMeshLoaded(g3);
+    sS('> ✶ SPLAT→MESH COMPLETE — watertight and ready for fabrication');
+    const st=$('splatSt');if(st){st.textContent='✔ MESH READY — use I/O to export';st.style.color='#0f9'}
   }catch(err){sS('> ✶ SPLAT→MESH ERR: '+err.message);console.error(err)}
 };
 
