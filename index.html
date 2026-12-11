@@ -271,7 +271,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=dv></div>
       <div class=r><span class=lb>&#916;x</span><input type=number id=X value=100 oninput="window.upS(this.value,'x')"><span class=lb>&#916;y</span><input type=number id=Y value=100 oninput="window.upS(this.value,'y')"><span class=lb>&#916;z</span><input type=number id=Z value=100 oninput="window.upS(this.value,'z')"><button class=ib id=bLk onclick="window.togLock()" style="border:none;font-size:11px" title="Link">&#x1F512;</button></div>
       <div class=dv></div>
-      <div class=g3><button class="btn m" id=XPT onclick="window.doX('stl')" disabled>&#8659;STL</button><button class="btn y" id=XPL onclick="window.doX('ply')" disabled>&#8659;PLY</button><button class="btn g" id=X3M onclick="window.doX('3mf')" disabled>&#8659;3MF</button><button class=btn id=XGLB onclick="window.doX('glb')" disabled>&#8659;GLB</button><button class=btn id=XOBJ onclick="window.doX('obj')" disabled>&#8659;OBJ</button></div>
+      <div class=g3><button class="btn m" id=XPT onclick="window.doX('stl')" disabled>&#8659;STL</button><button class="btn y" id=XPL onclick="window.doX('ply')" disabled>&#8659;PLY</button><button class="btn g" id=X3M onclick="window.doX('3mf')" disabled>&#8659;3MF</button><button class=btn id=XGLB onclick="window.doX('glb')" disabled>&#8659;GLB</button><button class=btn id=XOBJ onclick="window.doX('obj')" disabled>&#8659;OBJ</button><button class=btn id=XSTP onclick="window.doX('step')" disabled title="STEP for CAD (Fusion, FreeCAD, Onshape, SolidWorks)">&#8659;STEP</button></div>
     </div>
   </div>
   <div class=pnl id=pVis>
@@ -505,6 +505,7 @@ const _cmds={
   '/glb':()=>window.doX('glb'),
   '/obj':()=>window.doX('obj'),
   '/3mf':()=>window.doX('3mf'),
+  '/step':()=>window.doX('step'),
   '/hollow':()=>window.hollowMesh(),
   '/round':()=>window.minkowskiOp('round'),
   '/lattice':()=>window.latticeOp('infill'),
@@ -844,7 +845,7 @@ function onMeshLoaded(g,yUp){
   const sy=g.boundingBox.max.y,md=M.max(g.boundingBox.max.x-g.boundingBox.min.x,sy,g.boundingBox.max.z-g.boundingBox.min.z);
   // In a tall window the side-to-side view is narrow, so step back further to fit the part across
   const fa=M.max(1,1.1*innerHeight/innerWidth);cm.position.set(0,sy/2+md*.4*fa,md*1.8*fa);ct.target.set(0,sy/2,0);ct.update();
-  ['XCT','bRst','XPT','XPL','X3M','XGLB','XOBJ','bHeal','bScanOvh'].forEach(id=>{const b=$(id);if(b)b.disabled=0});
+  ['XCT','bRst','XPT','XPL','X3M','XGLB','XOBJ','XSTP','bHeal','bScanOvh'].forEach(id=>{const b=$(id);if(b)b.disabled=0});
   sD=false;uH();sS('> \u03a3 LOADED: '+(g.attributes.position.count/3|0).toLocaleString()+' \u25b2 \u2014 '+window.srcFN+(bad?' ('+bad+' BAD TRIANGLES DROPPED — TRY HEAL)':''));
 }
 window.healMesh=()=>{if(!msh)return;
@@ -997,6 +998,81 @@ const weldIdx=g=>{const p=g.attributes.position,map=new Map(),V=[],I=[];
   for(let i=0;i<p.count;i++){const c=[p.getX(i).toFixed(4),p.getY(i).toFixed(4),p.getZ(i).toFixed(4)],k=c.join(' ');let j=map.get(k);if(j===undefined){j=V.length;map.set(k,j);V.push(c)}I.push(j)}
   const F=[];for(let i=0;i+2<I.length;i+=3){const a=I[i],b=I[i+1],c=I[i+2];if(a!==b&&b!==c&&a!==c)F.push([a,b,c])}return{V,F}};
 window.weldIdx=weldIdx;
+// ── STEP EXPORT (ISO 10303-21, AP214 B-rep with planar faces) ────────────────────────────
+// Flat areas are merged into single planar faces (a cube opens in CAD as 6 faces); curved areas stay as triangles.
+function geoToStep(xg,name){
+  let g=xg.clone();['normal','uv','color'].forEach(a=>g.getAttribute(a)&&g.deleteAttribute(a));g=BGU.mergeVertices(g,1e-4);
+  const P=g.attributes.position,I=g.index.array,nt=I.length/3;
+  const nx=new Float64Array(nt),ny=new Float64Array(nt),nz=new Float64Array(nt),nd=new Float64Array(nt),ok=new Uint8Array(nt);
+  for(let t=0;t<nt;t++){const a=I[t*3],b=I[t*3+1],c=I[t*3+2];
+    const ux=P.getX(b)-P.getX(a),uy=P.getY(b)-P.getY(a),uz=P.getZ(b)-P.getZ(a),wx=P.getX(c)-P.getX(a),wy=P.getY(c)-P.getY(a),wz=P.getZ(c)-P.getZ(a);
+    let x=uy*wz-uz*wy,y=uz*wx-ux*wz,z=ux*wy-uy*wx;const l=M.hypot(x,y,z);if(l<1e-12)continue;x/=l;y/=l;z/=l;
+    nx[t]=x;ny[t]=y;nz[t]=z;nd[t]=x*P.getX(a)+y*P.getY(a)+z*P.getZ(a);ok[t]=1}
+  // edge -> triangle (directed), for region growing and boundary tracing
+  const E=new Map(),ek=(u,v)=>u*4294967296+v;
+  for(let t=0;t<nt;t++)if(ok[t])for(let k=0;k<3;k++)E.set(ek(I[t*3+k],I[t*3+(k+1)%3]),t);
+  const reg=new Int32Array(nt).fill(-1),regions=[];
+  for(let s=0;s<nt;s++){if(!ok[s]||reg[s]>=0)continue;const r=regions.length,list=[s],st=[s];reg[s]=r;
+    while(st.length){const t=st.pop();for(let k=0;k<3;k++){const o=E.get(ek(I[t*3+(k+1)%3],I[t*3+k]));
+      if(o===undefined||reg[o]>=0)continue;if(nx[o]*nx[s]+ny[o]*ny[s]+nz[o]*nz[s]<1-1e-7||M.abs(nd[o]-nd[s])>1e-4)continue;reg[o]=r;list.push(o);st.push(o)}}
+    regions.push(list)}
+  const out=[];let id=0;const add=s=>{out.push(`#${++id}=${s};`);return id};
+  const R=v=>{let s=(+v.toFixed(6)).toString();if(s==='-0')s='0';return s.includes('.')||s.includes('e')?s.replace(/e([+-])(\d+)/,(m,sg,d)=>'E'+sg+d.padStart(2,'0')):s+'.'};
+  const esc=s=>String(s).replace(/'/g,"''").replace(/[^\x20-\x7e]/g,'_');
+  const ctx=add("APPLICATION_CONTEXT('automotive design')");
+  add(`APPLICATION_PROTOCOL_DEFINITION('international standard','automotive_design',2000,#${ctx})`);
+  const pc=add(`PRODUCT_CONTEXT('',#${ctx},'mechanical')`),pr=add(`PRODUCT('${esc(name)}','${esc(name)}','',(#${pc}))`);
+  const pdf=add(`PRODUCT_DEFINITION_FORMATION('','',#${pr})`),pdc=add(`PRODUCT_DEFINITION_CONTEXT('part definition',#${ctx},'design')`);
+  const pd=add(`PRODUCT_DEFINITION('design','',#${pdf},#${pdc})`),pds=add(`PRODUCT_DEFINITION_SHAPE('','',#${pd})`);
+  add(`PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#${pr}))`);
+  const lu=add('(LENGTH_UNIT()NAMED_UNIT(*)SI_UNIT(.MILLI.,.METRE.))'),au=add('(NAMED_UNIT(*)PLANE_ANGLE_UNIT()SI_UNIT($,.RADIAN.))'),su=add('(NAMED_UNIT(*)SI_UNIT($,.STERADIAN.)SOLID_ANGLE_UNIT())');
+  const um=add(`UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE(1.E-03),#${lu},'distance_accuracy_value','confusion accuracy')`);
+  const gc=add(`(GEOMETRIC_REPRESENTATION_CONTEXT(3)GLOBAL_UNCERTAINTY_ASSIGNED_CONTEXT((#${um}))GLOBAL_UNIT_ASSIGNED_CONTEXT((#${lu},#${au},#${su}))REPRESENTATION_CONTEXT('',''))`);
+  const o0=add("CARTESIAN_POINT('',(0.,0.,0.))"),dz=add("DIRECTION('',(0.,0.,1.))"),dx=add("DIRECTION('',(1.,0.,0.))"),ax=add(`AXIS2_PLACEMENT_3D('',#${o0},#${dz},#${dx})`);
+  // vertices shared by exactly two flat regions can be dropped when they sit on a straight edge
+  const vreg=new Map();for(let t=0;t<nt;t++)if(ok[t])for(let k=0;k<3;k++){const v=I[t*3+k];let st=vreg.get(v);if(!st)vreg.set(v,st=new Set());st.add(reg[t])}
+  const specs=[];
+  const triSpec=t=>specs.push({n:[nx[t],ny[t],nz[t]],loops:[[I[t*3],I[t*3+1],I[t*3+2]]],outer:[true]});
+  for(const list of regions){
+    if(list.length===1){triSpec(list[0]);continue}
+    const r=reg[list[0]],nxt=new Map();
+    for(const t of list)for(let k=0;k<3;k++){const u=I[t*3+k],v=I[t*3+(k+1)%3],o=E.get(ek(v,u));if(o!==undefined&&reg[o]===r)continue;(nxt.get(u)||nxt.set(u,[]).get(u)).push(v)}
+    const loops=[];let bad=false;
+    for(const [s0] of nxt){while(nxt.get(s0)?.length){const lp=[s0];let c=nxt.get(s0).pop();let guard=0;while(c!==s0&&guard++<1e6){lp.push(c);const nl=nxt.get(c);if(!nl||!nl.length){bad=true;break}c=nl.pop()}if(bad)break;loops.push(lp)}if(bad)break}
+    const n0=[nx[list[0]],ny[list[0]],nz[list[0]]];
+    const area=lp=>{let x=0,y=0,z=0;for(let i=0;i<lp.length;i++){const a=lp[i],b=lp[(i+1)%lp.length];const ax_=P.getX(a),ay=P.getY(a),az=P.getZ(a),bx=P.getX(b),by=P.getY(b),bz=P.getZ(b);x+=ay*bz-az*by;y+=az*bx-ax_*bz;z+=ax_*by-ay*bx}return (x*n0[0]+y*n0[1]+z*n0[2])/2};
+    const simp=lp=>lp.filter((v,i)=>{if((vreg.get(v)?.size||0)!==2)return true;const a=lp[(i+lp.length-1)%lp.length],b=lp[(i+1)%lp.length];const ux=P.getX(v)-P.getX(a),uy=P.getY(v)-P.getY(a),uz=P.getZ(v)-P.getZ(a),wx=P.getX(b)-P.getX(v),wy=P.getY(b)-P.getY(v),wz=P.getZ(b)-P.getZ(v);
+      const cr=M.hypot(uy*wz-uz*wy,uz*wx-ux*wz,ux*wy-uy*wx),lu_=M.hypot(ux,uy,uz),lw=M.hypot(wx,wy,wz);return !(cr<1e-6*lu_*lw&&ux*wx+uy*wy+uz*wz>0)});
+    if(bad||loops.filter(l=>area(l)>0).length!==1){list.forEach(triSpec);continue}
+    const sl=loops.map(simp);if(sl.some(l=>l.length<3)){list.forEach(triSpec);continue}
+    // a pinch vertex used twice in one loop would confuse CAD kernels: fall back to triangles
+    if(sl.some(l=>new Set(l).size!==l.length)){list.forEach(triSpec);continue}
+    specs.push({n:n0,loops:sl,outer:loops.map(l=>area(l)>0)});
+  }
+  // B-rep topology: one VERTEX_POINT per mesh vertex, one EDGE_CURVE (straight LINE) per undirected edge
+  const vid=new Map(),vtx=v=>{let q=vid.get(v);if(q===undefined){const c=add(`CARTESIAN_POINT('',(${R(P.getX(v))},${R(P.getY(v))},${R(P.getZ(v))}))`);q={cp:c,vp:add(`VERTEX_POINT('',#${c})`)};vid.set(v,q)}return q};
+  const eid=new Map(),edge=(u,v)=>{const k=u<v?u*4294967296+v:v*4294967296+u;let q=eid.get(k);
+    if(!q){const a=vtx(u),b=vtx(v),dx_=P.getX(v)-P.getX(u),dy_=P.getY(v)-P.getY(u),dz_=P.getZ(v)-P.getZ(u),L=M.hypot(dx_,dy_,dz_)||1;
+      const d=add(`DIRECTION('',(${R(dx_/L)},${R(dy_/L)},${R(dz_/L)}))`),vec=add(`VECTOR('',#${d},${R(L)})`),ln=add(`LINE('',#${a.cp},#${vec})`);
+      q={id:add(`EDGE_CURVE('',#${a.vp},#${b.vp},#${ln},.T.)`),s:u};eid.set(k,q)}
+    return `ORIENTED_EDGE('',*,*,#${q.id},${q.s===u?'.T.':'.F.'})`};
+  const faces=[];
+  for(const sp of specs){
+    const bounds=sp.loops.map((l,i)=>{const oes=l.map((v,j)=>add(edge(v,l[(j+1)%l.length])));const el=add(`EDGE_LOOP('',(${oes.map(o=>'#'+o).join(',')}))`);return add(`${sp.outer[i]?'FACE_OUTER_BOUND':'FACE_BOUND'}('',#${el},.T.)`)});
+    const l0=sp.loops[0],o=vtx(l0[0]),n=sp.n;let rx=P.getX(l0[1])-P.getX(l0[0]),ry=P.getY(l0[1])-P.getY(l0[0]),rz=P.getZ(l0[1])-P.getZ(l0[0]);
+    const dn=rx*n[0]+ry*n[1]+rz*n[2];rx-=dn*n[0];ry-=dn*n[1];rz-=dn*n[2];const rl=M.hypot(rx,ry,rz)||1;
+    const nd_=add(`DIRECTION('',(${R(n[0])},${R(n[1])},${R(n[2])}))`),rd=add(`DIRECTION('',(${R(rx/rl)},${R(ry/rl)},${R(rz/rl)}))`);
+    const pl=add(`PLANE('',#${add(`AXIS2_PLACEMENT_3D('',#${o.cp},#${nd_},#${rd})`)})`);
+    faces.push(add(`ADVANCED_FACE('',(${bounds.map(b=>'#'+b).join(',')}),#${pl},.T.)`));
+  }
+  const sh=add(`CLOSED_SHELL('',(${faces.map(f=>'#'+f).join(',')}))`),br=add(`MANIFOLD_SOLID_BREP('${esc(name)}',#${sh})`);
+  const rep=add(`ADVANCED_BREP_SHAPE_REPRESENTATION('${esc(name)}',(#${ax},#${br}),#${gc})`);
+  add(`SHAPE_DEFINITION_REPRESENTATION(#${pds},#${rep})`);
+  g.dispose();
+  const now=new Date().toISOString().slice(0,19);
+  return {text:`ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('P3dK solid'),'2;1');\nFILE_NAME('${esc(name)}.step','${now}',(''),(''),'P3dK','P3dK','');\nFILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));\nENDSEC;\nDATA;\n${out.join('\n')}\nENDSEC;\nEND-ISO-10303-21;\n`,faces:faces.length};
+}
+window.geoToStep=geoToStep;
 window.doX=fmt=>{
   if(!msh){sS('> LOAD A MESH FIRST');return}
   const fn=window.srcFN+'-p3dk';
@@ -1015,6 +1091,11 @@ window.doX=fmt=>{
     for(const v of V)lines.push('v '+v.join(' '));
     for(const f of F)lines.push(`f ${f[0]+1} ${f[1]+1} ${f[2]+1}`);
     dl(new Blob([lines.join('\n')+'\n'],{type:'text/plain'}),fn+'.obj');
+  }
+  else if(fmt==='step'){
+    const nt=(xg.index?xg.index.count:xg.attributes.position.count)/3|0;
+    if(nt>60000){sS(`> STEP: ${nt.toLocaleString()} TRIANGLES IS TOO MANY FOR CAD (MAX 60,000) — STEP SUITS PLAIN PARTS, NOT LATTICES`);xg.dispose();return}
+    const r=geoToStep(xg,window.srcFN||'p3dk');dl(new Blob([r.text],{type:'application/step'}),fn+'.step');xg.dispose();sS(`> \u2713 EXPORTED .STEP (${r.faces.toLocaleString()} faces)`);return;
   }
   else if(fmt==='3mf'){
     const{V,F}=weldIdx(xg),verts=V.map(v=>`<vertex x="${v[0]}" y="${v[1]}" z="${v[2]}"/>`),faces=F.map(f=>`<triangle v1="${f[0]}" v2="${f[1]}" v3="${f[2]}"/>`);
@@ -2434,7 +2515,7 @@ const idb=(m,d)=>new Promise((res,rej)=>{
   q.onblocked=()=>rej(new Error('IDB blocked — close other P3dK tabs'));
 });
 const saveSess=async()=>{try{if(!msh?.geometry?.attributes?.position)return;const g=msh.geometry,mat=msh.material,p=g.attributes.position;await idb('readwrite',{v:1,p:new Float32Array(p.array),i:g.index?new Uint32Array(g.index.array):null,sx:+$('X').value,sy:+$('Y').value,sz:+$('Z').value,c:mat.color?.getHex()??0x00e5ff,mt:mat.metalness??0.6,ro:mat.roughness??0.4});sS('> \u2713 SAVED')}catch(e){console.warn('save:',e)}};
-const restSess=async()=>{try{const d=await idb('readonly');if(!d?.p||!msh)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(d.p,3));if(d.i)g.setIndex(new T.BufferAttribute(d.i,1));g.computeVertexNormals();g.computeBoundingBox();if(msh.geometry)msh.geometry.dispose();msh.geometry=g;const mat=msh.material;if(mat){if(d.c!==undefined)mat.color.setHex(d.c);if(d.mt!==undefined)mat.metalness=d.mt;if(d.ro!==undefined)mat.roughness=d.ro;mat.needsUpdate=true}if($('X'))$('X').value=d.sx??100;if($('Y'))$('Y').value=d.sy??100;if($('Z'))$('Z').value=d.sz??100;if($('MC')&&d.c!==undefined)$('MC').value='#'+d.c.toString(16).padStart(6,'0');if($('MN')&&d.mt!==undefined)$('MN').value=d.mt;if($('RG')&&d.ro!==undefined)$('RG').value=d.ro;['XCT','bRst','XPT','XPL','X3M','XGLB','XOBJ','bHeal','bScanOvh'].forEach(id=>{const b=$(id);if(b)b.disabled=0});uH();sS('> \u2713 SESSION RESTORED')}catch(e){console.warn('restore:',e)}};
+const restSess=async()=>{try{const d=await idb('readonly');if(!d?.p||!msh)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(d.p,3));if(d.i)g.setIndex(new T.BufferAttribute(d.i,1));g.computeVertexNormals();g.computeBoundingBox();if(msh.geometry)msh.geometry.dispose();msh.geometry=g;const mat=msh.material;if(mat){if(d.c!==undefined)mat.color.setHex(d.c);if(d.mt!==undefined)mat.metalness=d.mt;if(d.ro!==undefined)mat.roughness=d.ro;mat.needsUpdate=true}if($('X'))$('X').value=d.sx??100;if($('Y'))$('Y').value=d.sy??100;if($('Z'))$('Z').value=d.sz??100;if($('MC')&&d.c!==undefined)$('MC').value='#'+d.c.toString(16).padStart(6,'0');if($('MN')&&d.mt!==undefined)$('MN').value=d.mt;if($('RG')&&d.ro!==undefined)$('RG').value=d.ro;['XCT','bRst','XPT','XPL','X3M','XGLB','XOBJ','XSTP','bHeal','bScanOvh'].forEach(id=>{const b=$(id);if(b)b.disabled=0});uH();sS('> \u2713 SESSION RESTORED')}catch(e){console.warn('restore:',e)}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&sD){saveSess();sD=false}});
 setInterval(()=>{if(sD){saveSess();sD=false}},10000);
 window.addEventListener('engine-ready',()=>restSess(),{once:true});
