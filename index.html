@@ -225,7 +225,7 @@ addEventListener('pagehide',()=>{w.camStop();w.killWorkers()});
 const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
 [
   'rstM','healMesh','doX','tog','syM','hollowMesh','applyTwist','prvSlice','applySlice',
-  'applyRounding','minkowskiOp','togSkin','togExcl','clrExcl','exeC','startDrag','togLock',
+  'applyRounding','minkowskiOp','latticeOp','togSkin','togExcl','clrExcl','exeC','startDrag','togLock',
   'togSnap','doU','doD','togPR','upS','uPrv','prvTwist','snapCam',
   'scanOvh','genSup','rmvSup','topoRun','topoPreview','elongateDo','topoMerge','mrgSup',
   'startXRScan','stopXRScan','bakeXRMesh','loadSplat','splatToMesh','closeSplatViewer',
@@ -327,6 +327,12 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x25CB; ROUND mm</span><span class=vl id=mkRv>1</span></div><input type=range id=MK_R min=.2 max=5 step=.2 value=1 oninput="window.uS(this,'mkRv')">
       <div class=g2><button class="btn m" onclick="window.minkowskiOp('round')" title="Rounds outside edges and corners, keeps the size">[ &#x25CB; ROUND EDGES ]</button><button class="btn m" onclick="window.minkowskiOp('fillet')" title="Fills inside corners with a radius, keeps the size">[ &#x25D4; FILLET CORNERS ]</button></div>
       <div class=g2><button class=btn onclick="window.minkowskiOp('out')" title="Grows every surface outward by the radius">[ &#x2295; GROW ]</button><button class=btn onclick="window.minkowskiOp('in')" title="Shrinks every surface inward by the radius">[ &#x2296; SHRINK ]</button></div>
+      <div class=dv></div>
+      <div class=r><span class=lb>&#x2318; LATTICE</span><select id=LT_T style="flex:1;margin-left:6px"><option value=gyroid>GYROID</option><option value=schwarzP>SCHWARZ P</option><option value=diamond>DIAMOND</option><option value=neovius>NEOVIUS</option><option value=iwp>I-WP</option><option value=lidinoid>LIDINOID</option><option value=fischerKoch>FISCHER-KOCH S</option><option value=splitP>SPLIT P</option></select></div>
+      <div class=r><span class=lb>&#x2318; CELL mm</span><span class=vl id=ltCv>10</span></div><input type=range id=LT_C min=3 max=30 step=1 value=10 oninput="window.uS(this,'ltCv')">
+      <div class=r><span class=lb>&#x2318; SHEET mm</span><span class=vl id=ltTv>1.2</span></div><input type=range id=LT_W min=.4 max=4 step=.1 value=1.2 oninput="window.uS(this,'ltTv')">
+      <div class=r><span class=lb>&#x2318; SKIN mm</span><span class=vl id=ltSv>1.6</span></div><input type=range id=LT_S min=.4 max=6 step=.2 value=1.6 oninput="window.uS(this,'ltSv')">
+      <div class=g2><button class="btn m" onclick="window.latticeOp('infill')" title="Keeps a solid skin and fills the inside with the lattice">[ &#x2318; LATTICE INFILL ]</button><button class=btn onclick="window.latticeOp('whole')" title="Turns the whole part into open lattice">[ &#x2318; WHOLE PART ]</button></div>
       <div class=dv></div>
       <div class=r><span class=lb>&#x03A9; SMOOTH</span><span class=vl id=rndv>0</span></div><input type=range id=RND min=0 max=10 step=1 value=0 oninput="window.uS(this,'rndv')"><button class="btn y" onclick="window.applyRounding()">[ &#x26AC; SMOOTH ]</button>
     </div>
@@ -501,6 +507,7 @@ const _cmds={
   '/3mf':()=>window.doX('3mf'),
   '/hollow':()=>window.hollowMesh(),
   '/round':()=>window.minkowskiOp('round'),
+  '/lattice':()=>window.latticeOp('infill'),
   '/scan':()=>window.scanOvh(),
   '/cfd':()=>window.cfdStart(),
   '/stop':()=>{window.cfdStop();window.stopXRScan()},
@@ -1307,11 +1314,8 @@ window.applySlice=async(keepAOnly=false)=>{
     sD=true;uH();window.fx?.(1200);sS('> ✔ SPLIT — halfA.stl + halfB.stl downloading'+(pinsSkipped?' ('+pinsSkipped+' PIN'+(pinsSkipped>1?'S':'')+' SKIPPED, NO ROOM)':''));
   }catch(e){sS('> SLICE ERR: '+e.message);console.error(e)}
 };
-window.hollowMesh=async()=>{
-  if(!msh||!wasm)return;const thick=+($('HLW')||{value:2}).value||2;sS('> HOLLOWING...');await new Promise(r=>setTimeout(r,30));
-  try{msh.updateMatrixWorld(true);let ig=msh.geometry.clone();ig.applyMatrix4(msh.matrixWorld);const og=ig.clone();
-    {og.computeBoundingBox();const z=og.boundingBox.getSize(new T.Vector3());if(thick*2>=M.min(z.x,z.y,z.z)*0.98)throw new Error('wall too thick for this shape ('+thick+' mm walls on a part '+M.min(z.x,z.y,z.z).toFixed(1)+' mm thin)')}
-    ['normal','uv','color'].forEach(a=>ig.deleteAttribute(a));ig=BGU.mergeVertices(ig,.001);
+// offsetInward: moves every vertex of a merged, indexed geometry inward by thick (least-squares offset). Used by Hollow and Lattice infill.
+function offsetInward(ig,thick){
     const P=ig.attributes.position,I=ig.index.array,nv=P.count,A=new Float64Array(nv*9),B=new Float64Array(nv*3);
     const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),n=new T.Vector3();
     // Least-squares offset d per vertex with d.n_f = -thick for every adjacent face normal n_f (exact at flat-faced corners)
@@ -1320,12 +1324,103 @@ window.hollowMesh=async()=>{
     for(let v=0;v<nv;v++){const o=v*9;A[o+3]=A[o+1];A[o+6]=A[o+2];A[o+7]=A[o+5];const tr=(A[o]+A[o+4]+A[o+8])*1e-3+1e-9;
       const m=new T.Matrix3().set(A[o]+tr,A[o+1],A[o+2],A[o+3],A[o+4]+tr,A[o+5],A[o+6],A[o+7],A[o+8]+tr).invert(),d=new T.Vector3(B[v*3],B[v*3+1],B[v*3+2]).applyMatrix3(m).multiplyScalar(-thick);
       if(d.length()>thick*4)d.setLength(thick*4);P.setXYZ(v,P.getX(v)+d.x,P.getY(v)+d.y,P.getZ(v)+d.z)}
+  return ig;
+}
+window.hollowMesh=async()=>{
+  if(!msh||!wasm)return;const thick=+($('HLW')||{value:2}).value||2;sS('> HOLLOWING...');await new Promise(r=>setTimeout(r,30));
+  try{msh.updateMatrixWorld(true);let ig=msh.geometry.clone();ig.applyMatrix4(msh.matrixWorld);const og=ig.clone();
+    {og.computeBoundingBox();const z=og.boundingBox.getSize(new T.Vector3());if(thick*2>=M.min(z.x,z.y,z.z)*0.98)throw new Error('wall too thick for this shape ('+thick+' mm walls on a part '+M.min(z.x,z.y,z.z).toFixed(1)+' mm thin)')}
+    ['normal','uv','color'].forEach(a=>ig.deleteAttribute(a));ig=BGU.mergeVertices(ig,.001);
+    offsetInward(ig,thick);
     const ng=withManifold(m=>{const outer=m.track(geo2manifold(og));let inner;try{inner=m.track(geo2manifold(ig))}catch(e){throw new Error('wall too thick for this shape')}
       const ov=outer.getProperties().volume,iv=inner.getProperties().volume;
       // A wall thicker than the part's local radius turns the inner surface inside out; refuse rather than make a broken shell
       if(!(iv>ov*0.01)||!(iv<ov)||m.track(inner.subtract(outer)).getProperties().volume>iv*0.01)throw new Error('wall too thick for this shape');
       const sh=m.track(outer.subtract(inner));if(sh.isEmpty()||!(sh.getProperties().volume<ov*0.995))throw new Error('wall too thick for this shape');return manifold2geo(sh)});
     ig.dispose();og.dispose();msh.scale.set(1,1,1);msh.position.set(0,0,0);msh.rotation.set(0,0,0);['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));msh.geometry.dispose();msh.geometry=ng;mem.sv(ng);uH();sS('> \u2714 SHELL CREATED');sD=true}catch(e){sS('> HOLLOW ERR: '+e.message)}
+};
+// ── TPMS LATTICES (Manifold levelSet) ───────────────────────────────────────────
+// Triply periodic minimal surfaces, thickened into sheets. f(x,y,z) with x,y,z scaled to one cell = 2π.
+const TPMS={
+  gyroid:(x,y,z)=>M.sin(x)*M.cos(y)+M.sin(y)*M.cos(z)+M.sin(z)*M.cos(x),
+  schwarzP:(x,y,z)=>M.cos(x)+M.cos(y)+M.cos(z),
+  diamond:(x,y,z)=>M.sin(x)*M.sin(y)*M.sin(z)+M.sin(x)*M.cos(y)*M.cos(z)+M.cos(x)*M.sin(y)*M.cos(z)+M.cos(x)*M.cos(y)*M.sin(z),
+  neovius:(x,y,z)=>3*(M.cos(x)+M.cos(y)+M.cos(z))+4*M.cos(x)*M.cos(y)*M.cos(z),
+  iwp:(x,y,z)=>2*(M.cos(x)*M.cos(y)+M.cos(y)*M.cos(z)+M.cos(z)*M.cos(x))-(M.cos(2*x)+M.cos(2*y)+M.cos(2*z)),
+  lidinoid:(x,y,z)=>.5*(M.sin(2*x)*M.cos(y)*M.sin(z)+M.sin(2*y)*M.cos(z)*M.sin(x)+M.sin(2*z)*M.cos(x)*M.sin(y))-.5*(M.cos(2*x)*M.cos(2*y)+M.cos(2*y)*M.cos(2*z)+M.cos(2*z)*M.cos(2*x))+.15,
+  fischerKoch:(x,y,z)=>M.cos(2*x)*M.sin(y)*M.cos(z)+M.cos(2*y)*M.sin(z)*M.cos(x)+M.cos(2*z)*M.sin(x)*M.cos(y),
+  splitP:(x,y,z)=>1.1*(M.sin(2*x)*M.sin(z)*M.cos(y)+M.sin(2*y)*M.sin(x)*M.cos(z)+M.sin(2*z)*M.sin(y)*M.cos(x))-.2*(M.cos(2*x)*M.cos(2*y)+M.cos(2*y)*M.cos(2*z)+M.cos(2*z)*M.cos(2*x))-.4*(M.cos(2*x)+M.cos(2*y)+M.cos(2*z))
+};
+// Sheet field (positive inside the sheet): the band |f| < c, scaled to millimetres by the surface's mean gradient.
+// A band in f stays smooth everywhere (no kinks at saddle points), so neighbouring sheets never pinch together.
+const tpmsGrad={};
+function tpmsMeanGrad(type){
+  if(tpmsGrad[type])return tpmsGrad[type];
+  const f=TPMS[type]||TPMS.gyroid,h=1e-4;let sum=0,n=0,seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<200000&&n<4000;i++){const x=rnd()*2*M.PI,y=rnd()*2*M.PI,z=rnd()*2*M.PI,v=f(x,y,z);if(M.abs(v)>.05)continue;
+    sum+=M.hypot((f(x+h,y,z)-v)/h,(f(x,y+h,z)-v)/h,(f(x,y,z+h)-v)/h);n++}
+  return tpmsGrad[type]=n?sum/n:1;
+}
+function tpmsSheetSDF(type,cell,thick){
+  const f=TPMS[type]||TPMS.gyroid,k=2*M.PI/cell,G=tpmsMeanGrad(type)*k,c=thick/2*G;
+  return p=>(c-M.abs(f(p[0]*k,p[1]*k,p[2]*k)))/G;
+}
+window.tpmsSheetSDF=tpmsSheetSDF;
+function buildLattice(m,bb,type,cell,thick){
+  // grid fine enough to resolve the sheet, capped so the browser stays responsive
+  const pad=M.max(thick,cell*.1),mn=[bb.min[0]-pad,bb.min[1]-pad,bb.min[2]-pad],mx=[bb.max[0]+pad,bb.max[1]+pad,bb.max[2]+pad];
+  const volB=(mx[0]-mn[0])*(mx[1]-mn[1])*(mx[2]-mn[2]);
+  let edge=M.min(thick*.8,cell/10);const capped=volB/edge**3>3e6;if(capped)edge=M.cbrt(volB/3e6);
+  return {lat:m.track(wasm.Manifold.levelSet(tpmsSheetSDF(type,cell,thick),{min:mn,max:mx},edge)),edge,capped};
+}
+// separateKisses: level-set surfaces can pinch, leaving distinct vertices at the same point. That is valid inside
+// Manifold but becomes non-manifold edges once saved as STL. Nudge each such vertex a few microns inward along its
+// normal so every vertex stays distinct at P3dK's 0.001 mm grid.
+function separateKisses(m,mf){
+  const mesh=mf.getMesh(),np=mesh.numProp,vp=mesh.vertProperties,tv=mesh.triVerts,nv=vp.length/np;
+  let moved=0;
+  for(let pass=0;pass<3;pass++){
+    const cell=new Map(),hit=new Set();
+    for(let i=0;i<nv;i++){const k=M.round(vp[i*np]*1e3)+','+M.round(vp[i*np+1]*1e3)+','+M.round(vp[i*np+2]*1e3);const o=cell.get(k);if(o===undefined)cell.set(k,i);else{hit.add(o);hit.add(i)}}
+    if(!hit.size)break;
+    const nrm=new Float64Array(nv*3);
+    for(let t=0;t<tv.length;t+=3){const a=tv[t]*np,b=tv[t+1]*np,c=tv[t+2]*np;
+      const ux=vp[b]-vp[a],uy=vp[b+1]-vp[a+1],uz=vp[b+2]-vp[a+2],wx=vp[c]-vp[a],wy=vp[c+1]-vp[a+1],wz=vp[c+2]-vp[a+2];
+      const nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx;for(const v of [tv[t],tv[t+1],tv[t+2]]){nrm[v*3]+=nx;nrm[v*3+1]+=ny;nrm[v*3+2]+=nz}}
+    for(const i of hit){const l=M.hypot(nrm[i*3],nrm[i*3+1],nrm[i*3+2])||1,d=.004*(pass+1)/l;vp[i*np]-=nrm[i*3]*d;vp[i*np+1]-=nrm[i*3+1]*d;vp[i*np+2]-=nrm[i*3+2]*d;moved++}
+  }
+  if(!moved)return mf;
+  mesh.vertProperties=vp;
+  return m.track(wasm.Manifold.ofMesh?wasm.Manifold.ofMesh(mesh):new wasm.Manifold(mesh));
+}
+window.latticeOp=async(mode)=>{
+  if(!msh||!wasm){sS('> LOAD A MODEL FIRST');return}
+  const type=($('LT_T')||{value:'gyroid'}).value,cell=+($('LT_C')||{value:10}).value,thick=+($('LT_W')||{value:1.2}).value,skin=+($('LT_S')||{value:1.6}).value;
+  sS(`> ⌘ BUILDING ${type.toUpperCase()} LATTICE (${cell} mm cells, ${thick} mm sheets)...`);await new Promise(q=>setTimeout(q,40));
+  const t0=performance.now();
+  msh.updateMatrixWorld(true);const og=msh.geometry.clone();og.applyMatrix4(msh.matrixWorld);
+  try{
+    let info;
+    const ng=withManifold(m=>{
+      const part=m.track(geo2manifold(og)),bbx=part.boundingBox();
+      const L=buildLattice(m,bbx,type,cell,thick);info=L;
+      let res;
+      if(mode==='whole')res=m.track(part.intersect(L.lat));
+      else{
+        let ig=og.clone();['normal','uv','color'].forEach(a=>ig.getAttribute(a)&&ig.deleteAttribute(a));ig=BGU.mergeVertices(ig,.001);offsetInward(ig,skin);
+        let inner;try{inner=m.track(geo2manifold(ig))}catch(e){throw new Error('skin too thick for this shape')}finally{ig.dispose()}
+        const shell=m.track(part.subtract(inner));if(shell.isEmpty())throw new Error('skin too thick for this shape');
+        res=m.track(shell.add(m.track(inner.intersect(L.lat))));
+      }
+      if(res.isEmpty())throw new Error('no lattice left — try bigger cells or thicker sheets');
+      if(res.simplify)res=m.track(res.simplify(.005)); // collapse sliver triangles without moving the surface
+      res=separateKisses(m,res);
+      return manifold2geo(res);
+    });
+    og.dispose();msh.scale.set(1,1,1);msh.position.set(0,0,0);msh.rotation.set(0,0,0);['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));
+    msh.geometry.dispose();msh.geometry=ng;mem.sv(ng);uH();sD=true;
+    sS(`> ✔ ${type.toUpperCase()} LATTICE DONE (${((performance.now()-t0)/1000).toFixed(1)} s)`+(info.capped?` — part is large, so the surface was built at ${info.edge.toFixed(2)} mm`:'')+(mode==='infill'?' — add drain holes for resin':''));
+  }catch(e){og.dispose();sS('> LATTICE ERR: '+e.message)}
 };
 // ── MINKOWSKI ROUND / OFFSET (manifold-3d 4.x) ────────────────────────────────
 // Grow/shrink by a sphere; round = shrink then grow (rounds convex edges), fillet = grow then shrink (rounds concave corners).
