@@ -19,7 +19,7 @@
 <meta charset=UTF-8>
 <meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>P3dK // Free Browser 3D-Print Workbench: STL Repair, Booleans, Lattices</title>
-<meta name=description content="P3dK is a free 3D-printing workbench that runs entirely in your browser. Repair STLs, run manifold booleans, add lattice and Fibonacci patterns, slice with alignment pins, generate supports, and export STL, 3MF or GLB. No install, no account, no upload.">
+<meta name=description content="P3dK is a free 3D-printing workbench that runs entirely in your browser. Repair STLs, run manifold booleans, add lattice and Fibonacci patterns, and slice with alignment pins, then export STL, 3MF or GLB. No install, no account, no upload.">
 <link rel=canonical href="https://p3dk.com/">
 <meta name=theme-color content="#050508">
 <meta name='impact-site-verification' value='161d66ac-1d8c-4241-8040-392800d40259'>
@@ -27,11 +27,11 @@
 <meta property=og:site_name content=P3dK>
 <meta property=og:url content="https://p3dk.com/">
 <meta property=og:title content="P3dK // Free Browser 3D-Print Workbench">
-<meta property=og:description content="Repair, cut, pattern and support your STLs in the browser. Manifold-3d booleans, 12 math patterns, WebXR depth scanning. Zero install, nothing leaves your machine.">
+<meta property=og:description content="Repair, cut and pattern your STLs in the browser. Manifold-3d booleans, 12 math patterns, WebXR depth scanning. Zero install, nothing leaves your machine.">
 <meta name=twitter:card content=summary>
 <meta name=twitter:title content="P3dK // Free Browser 3D-Print Workbench">
-<meta name=twitter:description content="Repair, cut, pattern and support your STLs in the browser. Zero install, nothing leaves your machine.">
-<script type=application/ld+json>{"@context":"https://schema.org","@type":"WebApplication","name":"P3dK","url":"https://p3dk.com/","applicationCategory":"DesignApplication","operatingSystem":"Any (web browser)","browserRequirements":"Requires WebGL and WebAssembly","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Browser-based 3D printing workbench: STL/OBJ/PLY/3MF/GLB import, manifold boolean operations, lattice and pattern generation, slicing with alignment pins, supports, and export."}</script>
+<meta name=twitter:description content="Repair, cut and pattern your STLs in the browser. Zero install, nothing leaves your machine.">
+<script type=application/ld+json>{"@context":"https://schema.org","@type":"WebApplication","name":"P3dK","url":"https://p3dk.com/","applicationCategory":"DesignApplication","operatingSystem":"Any (web browser)","browserRequirements":"Requires WebGL and WebAssembly","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Browser-based 3D printing workbench: STL/OBJ/PLY/3MF/GLB import, manifold boolean operations, lattice and pattern generation, slicing with alignment pins, and export."}</script>
 <link rel=icon type=image/svg+xml href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NCA0NCI+PHJlY3Qgd2lkdGg9IjQ0IiBoZWlnaHQ9IjQ0IiBmaWxsPSIjMDEwMDEwIiByeD0iNiIvPjxjaXJjbGUgY3g9IjIyIiBjeT0iMjIiIHI9IjE4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmMGYiIHN0cm9rZS13aWR0aD0iMS40IiBzdHJva2UtZGFzaGFycmF5PSI3IDMiLz48ZWxsaXBzZSBjeD0iMjIiIGN5PSIyMiIgcng9IjExIiByeT0iMTgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmZiIgc3Ryb2tlLXdpZHRoPSIxLjEiLz48Y2lyY2xlIGN4PSIyMiIgY3k9IjIyIiByPSIzIiBmaWxsPSIjZjBmIi8+PHRleHQgeD0iMjIiIHk9IjI3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjkiIGZvbnQtd2VpZ2h0PSJib2xkIj5QM2RLPC90ZXh0Pjwvc3ZnPg==">
 <style>
 /* ── CORE: theme variables ─────────────────────────────────────────────── */
@@ -57,6 +57,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:499;b
 .sub{font-size:8px;color:var(--ac);letter-spacing:2px;font-weight:bold;margin-top:2px}
 .ib{background:var(--bb);border:1px solid var(--bh);color:var(--fg);cursor:pointer;padding:4px 7px;font:13px monospace;transition:background .15s}.ib:hover{background:var(--bl)}
 .pnl{border-bottom:1px solid var(--bl)}
+.pnl.off,.off{display:none!important}
 .ph{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;cursor:pointer;font:900 10px/1 'Courier New';letter-spacing:2px;color:var(--dm);transition:color .15s,background .15s}
 .ph:hover{color:var(--fg);background:var(--bl)}
 .ph .tg{font-size:7px;color:var(--bh);font-weight:normal;letter-spacing:0;margin-left:auto;margin-right:6px}
@@ -345,7 +346,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div id=cylDistNote class="nt hi" style="color:var(--ac)"></div>
     </div>
   </div>
-  <div class=pnl id=pSup>
+  <div class="pnl off" id=pSup>
     <div class="ph cl" onclick="window.tP(this)"><span>&#x2766; SUPPORT FOUNDRY</span><span class=tg>DORIC IONIC GOTHIC</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
       <div class=r><span class=lb>&#x03B8; OVERHANG &deg;</span><span class=vl id=ovhV>45</span></div><input type=range id=OVH min=20 max=70 step=1 value=45 oninput="window.uS(this,'ovhV')"><button class="btn y" id=bScanOvh onclick="window.scanOvh()" disabled>[ &#x25CE; SCAN OVERHANGS ]</button><div id=ovhSt class="nt hi"></div>
@@ -365,7 +366,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <button class="btn g" id=bGenSup onclick="window.genSup()" disabled>[ &#x2766; BUILD SUPPORTS ]</button><button class="btn r2" id=bRmvSup onclick="window.rmvSup()" style="display:none">[ &#x2715; REMOVE ]</button>
     </div>
   </div>
-  <div class=pnl id=pTopo>
+  <div class="pnl off" id=pTopo>
     <div class="ph cl" onclick="window.tP(this)"><span>&#x2697; ARCHITECT'S COMPASS</span><span class=tg>SIMP TOPO-OPT</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
       <div class=r><span class=lb>&#x1F527; MAT</span></div><select id=TO_MAT><option value="3.5,0.36">PLA &mdash; E=3.5GPa</option><option value="2.1,0.38">PETG</option><option value="2.3,0.35">ABS</option><option value="3.0,0.39">Nylon</option><option value="200,0.30">Metal</option></select>
@@ -406,9 +407,9 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x03B1; ALPHA CUT</span><span class=vl id=splatAlphaV>5</span></div><input type=range id=SP_ALPHA min=1 max=50 step=1 value=5 oninput="window.uS(this,'splatAlphaV')">
       <div class=r><span class=lb>&#x03C3; VOXEL mm</span><span class=vl id=spVxV>6</span></div><input type=range id=SP_VX min=2 max=20 step=1 value=6 oninput="window.uS(this,'spVxV')">
       <div class=r><span class=lb>&#x2296; MAX SPLATS k</span><span class=vl id=spMaxV>500</span></div><input type=range id=SP_MAX min=50 max=2000 step=50 value=500 oninput="window.uS(this,'spMaxV')">
-      <label class=cr><input type=checkbox id=cbSplatSmooth checked> &#x26AC; SMOOTH MESH</label>
+      <label class="cr off"><input type=checkbox id=cbSplatSmooth checked> &#x26AC; SMOOTH MESH</label>
       <div class=dv></div>
-      <div class=g2><button class="btn y" id=bSplatMesh onclick="window.splatToMesh()" disabled>[ &#x25B3; SPLAT&#x2192;MESH ]</button><button class="btn r2" id=bSplatClose onclick="window.closeSplatViewer()" disabled>[ &#x2715; CLOSE ]</button></div>
+      <div class=g2><button class="btn y off" id=bSplatMesh onclick="window.splatToMesh()" disabled>[ &#x25B3; SPLAT&#x2192;MESH ]</button><button class="btn r2" id=bSplatClose onclick="window.closeSplatViewer()" disabled>[ &#x2715; CLOSE ]</button></div>
     </div>
   </div>
   <div class=pnl id=pCfd>
@@ -422,7 +423,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=dv></div>
       <div id=cfdSt class="nt hi" style="color:#fc0"></div>
       <div class=g3><button class="btn g" id=bCfdStart onclick="window.cfdStart()">[ &#x25BA; RUN ]</button><button class=btn id=bCfdStop onclick="window.cfdStop()" disabled>[ &#x23F8; PAUSE ]</button><button class="btn r2" onclick="window.cfdReset()">[ &#x21BA; RST ]</button></div>
-      <button class="btn m" id=bCfdBake onclick="window.cfdBakeDrag()" disabled style="margin-top:4px">[ &#x2697; BAKE DRAG&#x2192;TOPO ]</button>
+      <button class="btn m off" id=bCfdBake onclick="window.cfdBakeDrag()" disabled style="margin-top:4px">[ &#x2697; BAKE DRAG&#x2192;TOPO ]</button>
     </div>
   </div>
   <div id=sts>&#x3A3; AWAITING I/O &mdash; DROP MESH</div>
@@ -445,7 +446,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
     <h1>P3dK</h1>
     <p style="color:var(--ac);font-size:11px;letter-spacing:2px">PANTHEON WORKBENCH &middot; V7.0</p>
     <p>Code is Poetry. Computation is Art. <span style="color:#f0f">PEAK IS PEAK.</span></p>
-    <p>&#x3A3; Manifold-3d WASM &middot; &#x3A6; 12 patterns &middot; &#x2766; Classical supports &middot; &#x2697; Topo-opt &middot; &#x2194; Elongate &middot; &#x2702; Dual-split &middot; &#x25CE; Depth scan&rarr;STL &middot; &#x2736; Gaussian splats</p>
+    <p>&#x3A3; Manifold-3d WASM &middot; &#x3A6; 12 patterns &middot; &#x2194; Elongate &middot; &#x2702; Dual-split &middot; &#x25CE; Depth scan&rarr;STL &middot; &#x2736; Gaussian splats</p>
     <p style="color:#555;font-size:8px">p3dk.com &middot; V7.0 &middot; Scan pipeline: WebXR depth-sensing + TSDF + MC &middot; Splat: @mkkellogg/gaussian-splats-3d</p>
   </div>
 </div>
