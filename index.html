@@ -748,7 +748,7 @@ let wasm=null;
 (async()=>{
   // CDN order: jsdelivr first (most reliable for npm WASM), unpkg as fallback.
   // locateFile maps .wasm filename to the same CDN base so both files co-load.
-  for(const cdn of['https://cdn.jsdelivr.net/npm/manifold-3d@2.5.1/','https://unpkg.com/manifold-3d@2.5.1/']){
+  for(const cdn of['https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/','https://unpkg.com/manifold-3d@4.0.0/']){
     try{const mod=await import(cdn+'manifold.js');
       wasm=await Promise.race([mod.default({locateFile:f=>cdn+f}),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),15000))]);
       wasm.setup();sS('> \u03a3 ENGINE READY');
@@ -770,7 +770,7 @@ function geo2manifold(geo){
   const pos=g.attributes.position,idx=g.index,vp=new Float32Array(pos.count*3);
   for(let i=0;i<pos.count;i++){vp[i*3]=pos.getX(i);vp[i*3+1]=pos.getY(i);vp[i*3+2]=pos.getZ(i)}
   const mesh=new wasm.Mesh({numProp:3,vertProperties:vp,triVerts:new Uint32Array(idx.array)});
-  mesh.merge();return wasm.Manifold.ofMesh(mesh);
+  const mm=mesh.merge()||mesh;return wasm.Manifold.ofMesh?wasm.Manifold.ofMesh(mm):new wasm.Manifold(mm);
 }
 // manifold2geo: converts a manifold-3d Manifold back to a THREE.BufferGeometry.
 // getMesh() returns vertProperties (interleaved position+normal floats) and triVerts.
