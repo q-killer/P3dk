@@ -1,0 +1,13 @@
+# Keep repo-only files off p3dk.com (Workers static assets upload everything in ".")
+.git
+.git/*
+.gitignore
+.assetsignore
+.wrangler
+.dev.vars*
+.env*
+wrangler.jsonc
+*.py
+*.md
+*.txt.bak
+src/modules/*.txt
