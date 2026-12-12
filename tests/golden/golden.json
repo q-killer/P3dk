@@ -1,0 +1,200 @@
+{
+ "cube40 / heal": {
+  "tris": 12,
+  "vol": 64000,
+  "size": [
+   40,
+   40,
+   40
+  ]
+ },
+ "cube40 / twist 45°": {
+  "tris": 12,
+  "vol": 72836.6,
+  "size": [
+   56.57,
+   40,
+   56.57
+  ]
+ },
+ "cube40 / smooth 2": {
+  "tris": 12,
+  "vol": 2713.6,
+  "size": [
+   20.5,
+   14,
+   20.5
+  ]
+ },
+ "cube40 / hollow 2 mm": {
+  "tris": 24,
+  "vol": 17297.3,
+  "size": [
+   40,
+   40,
+   40
+  ]
+ },
+ "cube40 / elongate Y +10": {
+  "tris": 28,
+  "vol": 80000,
+  "size": [
+   40,
+   50,
+   40
+  ]
+ },
+ "cube40 / compress X −4": {
+  "tris": 52,
+  "vol": 57600,
+  "size": [
+   36,
+   40,
+   40
+  ]
+ },
+ "cube40 / cleaver keep A": {
+  "tris": 12,
+  "vol": 32000,
+  "size": [
+   40,
+   20,
+   40
+  ]
+ },
+ "cube40 / pattern hex 2 mm": {
+  "tris": 594,
+  "vol": 63166.1,
+  "size": [
+   40,
+   40,
+   40
+  ]
+ },
+ "sphere / heal": {
+  "tris": 320,
+  "vol": 4047.2,
+  "size": [
+   20,
+   20,
+   20
+  ]
+ },
+ "sphere / twist 45°": {
+  "tris": 320,
+  "vol": 4041.4,
+  "size": [
+   19.74,
+   20,
+   19.87
+  ]
+ },
+ "sphere / smooth 2": {
+  "tris": 320,
+  "vol": 3531.3,
+  "size": [
+   19.09,
+   19.09,
+   19.09
+  ]
+ },
+ "sphere / hollow 2 mm": {
+  "tris": 640,
+  "vol": 1997.4,
+  "size": [
+   20,
+   20,
+   20
+  ]
+ },
+ "sphere / elongate Y +10": {
+  "tris": 384,
+  "vol": 7125.9,
+  "size": [
+   20,
+   30,
+   20
+  ]
+ },
+ "sphere / compress X −4": {
+  "tris": 996,
+  "vol": 2974.1,
+  "size": [
+   16,
+   20,
+   20
+  ]
+ },
+ "sphere / cleaver keep A": {
+  "tris": 190,
+  "vol": 2023.6,
+  "size": [
+   20,
+   10,
+   20
+  ]
+ },
+ "tshape / heal": {
+  "tris": 28,
+  "vol": 5000,
+  "size": [
+   40,
+   35,
+   10
+  ]
+ },
+ "tshape / twist 45°": {
+  "tris": 28,
+  "vol": 3995.5,
+  "size": [
+   37.51,
+   35,
+   35.36
+  ]
+ },
+ "tshape / smooth 2": {
+  "tris": 28,
+  "vol": 1173.2,
+  "size": [
+   26.12,
+   23.04,
+   6.3
+  ]
+ },
+ "tshape / hollow 2 mm": {
+  "tris": 56,
+  "vol": 3696,
+  "size": [
+   40,
+   35,
+   10
+  ]
+ },
+ "tshape / elongate Y +10": {
+  "tris": 48,
+  "vol": 6000,
+  "size": [
+   40,
+   45,
+   10
+  ]
+ },
+ "tshape / compress X −4": {
+  "tris": 70,
+  "vol": 3600,
+  "size": [
+   36,
+   35,
+   10
+  ]
+ },
+ "tshape / cleaver keep A": {
+  "tris": 12,
+  "vol": 1750,
+  "size": [
+   10,
+   17.5,
+   10
+  ]
+ }
+}

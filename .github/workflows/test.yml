@@ -1,0 +1,49 @@
+name: tests
+# Runs the P3dK test suite on every push and pull request, in Chromium, Firefox and WebKit.
+# The tests load the local index.html with CDN files served from tests/node_modules, so nothing touches p3dk.com.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install test packages
+        run: npm install --no-audit --no-fund
+      - name: Install ${{ matrix.browser }}
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Install PrusaSlicer (slicer checks)
+        if: matrix.browser == 'chromium'
+        run: sudo apt-get update && sudo apt-get install -y prusa-slicer xvfb
+      - name: Build test meshes
+        run: npm run fixtures
+      - name: Run tests
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          if [ "$BROWSER" = chromium ]; then xvfb-run -a node run-all.mjs; else node run-all.mjs io export orient roundtrip ops cut matrix fuzz misc hide screenshot; fi
+      - name: Keep results, screenshots and diffs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ matrix.browser }}
+          path: |
+            tests/results/*.json
+            tests/results/screen-diffs
+            tests/golden/screens
+          retention-days: 14

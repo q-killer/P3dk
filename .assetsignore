@@ -11,3 +11,8 @@ wrangler.jsonc
 *.md
 *.txt.bak
 src/modules/*.txt
+# Test suite and CI config stay in the repo only
+tests
+tests/*
+.github
+.github/*

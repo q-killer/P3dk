@@ -1,0 +1,19 @@
+{
+  "name": "p3dk-tests",
+  "private": true,
+  "type": "module",
+  "description": "Automated tests for p3dk.com. Runs offline against the local index.html.",
+  "scripts": {
+    "fixtures": "python3 genmesh.py fixtures && node mkT.mjs fixtures",
+    "test": "node run-all.mjs",
+    "test:one": "node run.mjs"
+  },
+  "dependencies": {
+    "@mkkellogg/gaussian-splats-3d": "0.4.7",
+    "manifold-3d": "2.5.1",
+    "three": "0.160.0",
+    "playwright": "1.63.0",
+    "pixelmatch": "6.0.0",
+    "pngjs": "7.0.0"
+  }
+}

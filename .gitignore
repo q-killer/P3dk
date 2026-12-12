@@ -4,3 +4,7 @@
 !.dev.vars.example
 .env*
 !.env.example
+# test suite: generated and installed files
+tests/node_modules
+tests/results
+tests/fixtures
