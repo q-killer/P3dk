@@ -15,7 +15,7 @@ const map = (url) => {
 const type = f => f.endsWith('.html') ? 'text/html' : (f.endsWith('.js') || f.endsWith('.mjs')) ? 'application/javascript' : f.endsWith('.wasm') ? 'application/wasm' : undefined;
 export const BROWSER = process.env.BROWSER || 'chromium';
 export async function open() {
-  const opts = { headless: true };
+  const opts = { headless: !process.env.HEADED }; // HEADED=1 runs a visible window (under xvfb on CI) for real software WebGL
   if (BROWSER === 'chromium') {
     opts.args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
     if (process.env.SPARTICUZ) { const c = (await import('@sparticuz/chromium')).default; opts.executablePath = await c.executablePath(); opts.args = c.args.filter(a => !a.startsWith('--headless')); }

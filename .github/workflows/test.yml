@@ -30,13 +30,19 @@ jobs:
       - name: Install PrusaSlicer (slicer checks)
         if: matrix.browser == 'chromium'
         run: sudo apt-get update && sudo apt-get install -y prusa-slicer xvfb
+      - name: Install a virtual screen with software 3D (Firefox has no WebGL when headless on CI)
+        if: matrix.browser == 'firefox'
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri libegl-mesa0 mesa-utils
       - name: Build test meshes
         run: npm run fixtures
       - name: Run tests
         env:
           BROWSER: ${{ matrix.browser }}
         run: |
-          if [ "$BROWSER" = chromium ]; then xvfb-run -a node run-all.mjs; else node run-all.mjs io export orient roundtrip ops cut matrix fuzz misc hide screenshot; fi
+          SUITES="io export orient roundtrip ops cut matrix fuzz misc hide screenshot"
+          if [ "$BROWSER" = chromium ]; then xvfb-run -a node run-all.mjs
+          elif [ "$BROWSER" = firefox ]; then HEADED=1 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1600x1000x24" node run-all.mjs $SUITES
+          else node run-all.mjs $SUITES; fi
       - name: Keep results, screenshots and diffs
         if: always()
         uses: actions/upload-artifact@v4
