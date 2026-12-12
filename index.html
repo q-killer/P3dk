@@ -533,7 +533,7 @@ document.getElementById('srch')?.addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.target.value='';window.srh('');e.target.blur()}
 });
 window.uS=(e,v)=>{const el=$(v);if(el)el.textContent=parseFloat(e.value).toFixed(e.step<1?2:0)};
-window.upS=(v,ax)=>{if(!msh)return;sD=true;const n=+v/100;if(scLnk){msh.scale.set(n,n,n);['X','Y','Z'].forEach(id=>$(id)&&($(id).value=v))}else msh.scale[ax]=n};
+window.upS=(v,ax)=>{if(!msh)return;const n=+v/100;if(!(n>0)||!Number.isFinite(n)||v===''){sS('> SIZE MUST BE ABOVE 0%');return}sD=true;if(scLnk){msh.scale.set(n,n,n);['X','Y','Z'].forEach(id=>$(id)&&($(id).value=v))}else msh.scale[ax]=n};
 window.togLock=()=>{scLnk=!scLnk;$('bLk').textContent=scLnk?'🔒':'🔓'};
 window.togSnap=()=>{isSnap=!isSnap};
 window.tog=m=>{
@@ -801,6 +801,13 @@ window.csgBool=csgBool;
 // All mesh formats route to onMeshLoaded() after format-specific parsing.
 function onMeshLoaded(g,yUp){
   if(!g)return;
+  // Check the file before replacing the current model: no triangles, or only invalid or zero-size ones, is an error
+  if(g.index)g=g.toNonIndexed();
+  let bad=0;{const pa=g.attributes.position?.array;if(!pa||pa.length<9)return _loadErr(new Error('NO TRIANGLES IN THIS FILE'));
+    const keep=[];for(let i=0;i+8<pa.length;i+=9){let ok=true;for(let k=0;k<9;k++)if(!Number.isFinite(pa[i+k])){ok=false;break}if(ok)for(let k=0;k<9;k++)keep.push(pa[i+k]);else bad++}
+    if(!keep.length)return _loadErr(new Error('NO VALID TRIANGLES IN THIS FILE'));
+    if(bad){g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(keep,3))}
+    g.computeBoundingBox();if(g.boundingBox.getSize(new T.Vector3()).length()<1e-6)return _loadErr(new Error('MODEL HAS NO SIZE'))}
   if(msh){sc.remove(msh);msh.geometry.dispose();msh.material.dispose()}
   clrAll();gHoles=[];mem.h=[];mem.s=[];mem.i=-1;
   if(g.index)g=g.toNonIndexed();
@@ -816,23 +823,61 @@ function onMeshLoaded(g,yUp){
   const sy=g.boundingBox.max.y,md=M.max(g.boundingBox.max.x-g.boundingBox.min.x,sy,g.boundingBox.max.z-g.boundingBox.min.z);
   cm.position.set(0,sy/2+md*.4,md*1.8);ct.target.set(0,sy/2,0);ct.update();
   ['XCT','bRst','XPT','XPL','X3M','XGLB','XOBJ','bHeal','bScanOvh'].forEach(id=>{const b=$(id);if(b)b.disabled=0});
-  sD=false;uH();sS('> \u03a3 LOADED: '+(g.attributes.position.count/3|0).toLocaleString()+' \u25b2 \u2014 '+window.srcFN);
+  sD=false;uH();sS('> \u03a3 LOADED: '+(g.attributes.position.count/3|0).toLocaleString()+' \u25b2 \u2014 '+window.srcFN+(bad?' ('+bad+' BAD TRIANGLES DROPPED — TRY HEAL)':''));
 }
 window.healMesh=()=>{if(!msh)return;
-  // Weld by position only, then fill each open boundary loop with a fan from its centroid
-  let g=msh.geometry.clone();['normal','uv','color'].forEach(a=>g.deleteAttribute(a));g=BGU.mergeVertices(g,.001);
-  const P=g.attributes.position,I=Array.from(g.index.array),de=new Map();
-  for(let i=0;i<I.length;i+=3){const t=[I[i],I[i+1],I[i+2]];if(t[0]===t[1]||t[1]===t[2]||t[0]===t[2])continue;for(let k=0;k<3;k++){const a=t[k],b=t[(k+1)%3],r=b+'_'+a;if(de.has(r))de.delete(r);else de.set(a+'_'+b,[a,b])}}
-  // Remaining directed edges have no partner: they bound holes. Walk them backwards to get loops.
-  const nx=new Map();for(const[a,b]of de.values())nx.set(b,a);
-  const V=Array.from(P.array),out=I.slice(),seen=new Set();let filled=0;
-  for(const st of nx.keys()){if(seen.has(st))continue;const loop=[];let c=st,guard=0;while(c!==undefined&&!seen.has(c)&&guard++<1e6){seen.add(c);loop.push(c);c=nx.get(c)}
-    if(loop.length<3||c!==st)continue;let cx=0,cy=0,cz=0;for(const v of loop){cx+=V[v*3];cy+=V[v*3+1];cz+=V[v*3+2]}const ci=V.length/3;V.push(cx/loop.length,cy/loop.length,cz/loop.length);
-    for(let k=0;k<loop.length;k++)out.push(loop[k],loop[(k+1)%loop.length],ci);filled++}
-  let ng=new T.BufferGeometry();ng.setAttribute('position',new T.Float32BufferAttribute(V,3));ng.setIndex(out);
-  let note=filled?filled+' HOLE'+(filled>1?'S':'')+' FILLED':'NO OPEN EDGES';
-  if(wasm){try{ng=withManifold(m=>manifold2geo(m.track(geo2manifold(ng))));note+=' \u2014 WATERTIGHT'}catch(e){note+=' \u2014 STILL NOT MANIFOLD ('+e.message+')';ng=ng.toNonIndexed()}}else ng=ng.toNonIndexed();
-  ng.computeVertexNormals();msh.geometry.dispose();msh.geometry=ng;mem.sv(ng);uH();sS('> \u2295 HEALED: '+note)};
+  if(!wasm){sS('> HEAL ERR: ENGINE STILL LOADING');return}
+  // 1. Drop triangles with invalid numbers; weld corners closer than a tolerance scaled to the part (closes hairline cracks)
+  const src=msh.geometry.index?msh.geometry.toNonIndexed():msh.geometry,raw=src.attributes.position.array;
+  const mn=[1/0,1/0,1/0],mx=[-1/0,-1/0,-1/0];for(let i=0;i+2<raw.length;i+=3)if(Number.isFinite(raw[i])&&Number.isFinite(raw[i+1])&&Number.isFinite(raw[i+2]))for(let k=0;k<3;k++){mn[k]=M.min(mn[k],raw[i+k]);mx[k]=M.max(mx[k],raw[i+k])}
+  const diag=M.hypot(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2])||1,eps=M.max(diag*2e-5,1e-6),cell=new Map(),V=[];
+  const vid=(x,y,z)=>{const cx=M.floor(x/eps),cy=M.floor(y/eps),cz=M.floor(z/eps);
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){const L=cell.get((cx+a)+','+(cy+b)+','+(cz+c));if(L)for(const j of L)if(M.abs(V[j*3]-x)<=eps&&M.abs(V[j*3+1]-y)<=eps&&M.abs(V[j*3+2]-z)<=eps)return j}
+    const j=V.length/3,k=cx+','+cy+','+cz;V.push(x,y,z);if(!cell.has(k))cell.set(k,[]);cell.get(k).push(j);return j};
+  let bad=0,dup=0,deg=0,flips=0,filled=0,loose=0,inverted=0;const tris=[],seenT=new Set();
+  for(let i=0;i+8<raw.length;i+=9){let ok=true;for(let k=0;k<9;k++)if(!Number.isFinite(raw[i+k])){ok=false;break}if(!ok){bad++;continue}
+    const t=[vid(raw[i],raw[i+1],raw[i+2]),vid(raw[i+3],raw[i+4],raw[i+5]),vid(raw[i+6],raw[i+7],raw[i+8])];
+    if(t[0]===t[1]||t[1]===t[2]||t[0]===t[2]){deg++;continue}
+    const key=[...t].sort((p,q)=>p-q).join('_');if(seenT.has(key)){dup++;continue}seenT.add(key);tris.push(t)}
+  // 2. Split into parts joined only through clean edges (exactly two triangles), and turn every triangle of a part the same way
+  const ek=(a,b)=>a<b?a+'_'+b:b+'_'+a,E=new Map();
+  tris.forEach((t,ti)=>{for(let k=0;k<3;k++){const e=ek(t[k],t[(k+1)%3]);if(!E.has(e))E.set(e,[]);E.get(e).push(ti)}});
+  const runs=(t,a,b)=>(t[0]===a&&t[1]===b)||(t[1]===a&&t[2]===b)||(t[2]===a&&t[0]===b);
+  const comp=new Int32Array(tris.length).fill(-1),parts=[];
+  for(let s0=0;s0<tris.length;s0++){if(comp[s0]>=0)continue;const id=parts.length,list=[s0];comp[s0]=id;
+    for(let qi=0;qi<list.length;qi++){const ti=list[qi],t=tris[ti];
+      for(let k=0;k<3;k++){const a=t[k],b=t[(k+1)%3],L=E.get(ek(a,b));if(L.length!==2)continue;const nj=L[0]===ti?L[1]:L[0];if(comp[nj]>=0)continue;
+        if(runs(tris[nj],a,b)){const u=tris[nj];tris[nj]=[u[0],u[2],u[1]];flips++}comp[nj]=id;list.push(nj)}}
+    parts.push(list.map(i=>tris[i]))}
+  // 3. Close each part's holes: walk its open edges into loops (splitting loops that touch at a corner) and fan-fill them
+  const Vx=V;const closed=[];
+  for(const P of parts){const de=new Set();for(const t of P)for(let k=0;k<3;k++)de.add(t[k]+'_'+t[(k+1)%3]);
+    const out=new Map();for(const t of P)for(let k=0;k<3;k++){const a=t[k],b=t[(k+1)%3];if(!de.has(b+'_'+a)){if(!out.has(b))out.set(b,[]);out.get(b).push(a)}}
+    const loops=[];for(;;){let st;for(const[k,v]of out)if(v.length){st=k;break}if(st===undefined)break;
+      const path=[st],pos=new Map([[st,0]]);let cur=st;
+      for(;;){const L=out.get(cur);if(!L||!L.length)break;const nx=L.pop();
+        if(pos.has(nx)){const i0=pos.get(nx),lp=path.slice(i0);for(const v of lp.slice(1))pos.delete(v);path.length=i0+1;if(lp.length>=3)loops.push(lp);cur=nx}
+        else{pos.set(nx,path.length);path.push(nx);cur=nx}}}
+    const T2=P.slice();
+    for(const lp of loops){if(lp.length===3){T2.push([lp[0],lp[1],lp[2]]);filled++;continue}
+      let cx=0,cy=0,cz=0;for(const v of lp){cx+=Vx[v*3];cy+=Vx[v*3+1];cz+=Vx[v*3+2]}const ci=Vx.length/3;Vx.push(cx/lp.length,cy/lp.length,cz/lp.length);
+      for(let k=0;k<lp.length;k++)T2.push([lp[k],lp[(k+1)%lp.length],ci]);filled++}
+    // 4. Signed volume: inside-out parts get turned the right way out; parts with no volume (loose triangles) are dropped
+    let vol=0;for(const[a,b,c]of T2){const ax=Vx[a*3],ay=Vx[a*3+1],az=Vx[a*3+2],bx=Vx[b*3],by=Vx[b*3+1],bz=Vx[b*3+2],qx=Vx[c*3],qy=Vx[c*3+1],qz=Vx[c*3+2];vol+=(ax*(by*qz-bz*qy)-ay*(bx*qz-bz*qx)+az*(bx*qy-by*qx))/6}
+    if(M.abs(vol)<diag*diag*diag*1e-7){loose+=P.length;continue}
+    if(vol<0){inverted++;for(const t of T2){const u=t[1];t[1]=t[2];t[2]=u}}
+    closed.push(T2)}
+  if(!closed.length){sS('> HEAL ERR: NOTHING SOLID TO REPAIR — '+(loose?loose+' LOOSE TRIANGLES WITH NO VOLUME':'NO VALID TRIANGLES')+'. MODEL LEFT AS IT WAS');return}
+  // 5. Every part must now be a closed solid; join the parts into one model
+  let ng,failed=0;
+  try{ng=withManifold(m=>{const ms=[];
+    for(const T2 of closed){const map=new Map(),vp=[],tv=[];for(const t of T2)for(const v of t){let j=map.get(v);if(j===undefined){j=vp.length/3;map.set(v,j);vp.push(Vx[v*3],Vx[v*3+1],Vx[v*3+2])}tv.push(j)}
+      try{const mf=m.track(wasm.Manifold.ofMesh(new wasm.Mesh({numProp:3,vertProperties:new Float32Array(vp),triVerts:new Uint32Array(tv)})));if(!mf.isEmpty())ms.push(mf)}catch(e){failed++}}
+    if(failed)throw new Error(failed+' PART'+(failed>1?'S':'')+' STILL HAVE TANGLED EDGES');if(!ms.length)throw new Error('NOTHING SOLID LEFT');
+    let r=ms[0];for(let i=1;i<ms.length;i++)r=m.track(r.add(ms[i]));if(r.getProperties().volume<=0)throw new Error('NO VOLUME LEFT');return manifold2geo(r)})}
+  catch(e){sS('> HEAL ERR: COULDN\'T MAKE IT WATERTIGHT ('+e.message+'). MODEL LEFT AS IT WAS');return}
+  const did=[filled&&filled+' HOLE'+(filled>1?'S':'')+' FILLED',flips&&flips+' TRIANGLE'+(flips>1?'S':'')+' TURNED',inverted&&'INSIDE-OUT FIXED',dup&&dup+' DUPLICATE'+(dup>1?'S':'')+' REMOVED',(deg+bad)&&(deg+bad)+' BROKEN TRIANGLE'+(deg+bad>1?'S':'')+' REMOVED',loose&&loose+' LOOSE TRIANGLE'+(loose>1?'S':'')+' REMOVED',closed.length>1&&closed.length+' SEPARATE PARTS'].filter(Boolean);
+  ng.computeVertexNormals();msh.geometry.dispose();msh.geometry=ng;mem.sv(ng);uH();sS('> ⊕ HEALED: '+(did.length?did.join(', '):'NOTHING TO FIX')+' — WATERTIGHT')};
 
 const _loadErr=e=>sS('> ERR: '+(e?.message||e));
 
@@ -925,6 +970,11 @@ const mkZip=files=>{
   const cdLen=cds.reduce((a,b)=>a+b.length,0),eo=new DataView(new ArrayBuffer(22));eo.setUint32(0,0x06054b50,true);eo.setUint16(8,files.length,true);eo.setUint16(10,files.length,true);eo.setUint32(12,cdLen,true);eo.setUint32(16,off,true);
   return new Blob([...parts,...cds,new Uint8Array(eo.buffer)],{type:'model/3mf'});
 };
+// Weld corners by their written (4-decimal) position so PLY/OBJ/3MF hold one connected part, and drop zero-area triangles
+const weldIdx=g=>{const p=g.attributes.position,map=new Map(),V=[],I=[];
+  for(let i=0;i<p.count;i++){const c=[p.getX(i).toFixed(4),p.getY(i).toFixed(4),p.getZ(i).toFixed(4)],k=c.join(' ');let j=map.get(k);if(j===undefined){j=V.length;map.set(k,j);V.push(c)}I.push(j)}
+  const F=[];for(let i=0;i+2<I.length;i+=3){const a=I[i],b=I[i+1],c=I[i+2];if(a!==b&&b!==c&&a!==c)F.push([a,b,c])}return{V,F}};
+window.weldIdx=weldIdx;
 window.doX=fmt=>{
   if(!msh){sS('> LOAD A MESH FIRST');return}
   const fn=window.srcFN+'-p3dk';
@@ -932,23 +982,20 @@ window.doX=fmt=>{
   const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
   if(fmt==='stl'){dl(new Blob([new STLExporter().parse(new T.Mesh(xg),{binary:true})],{type:'application/octet-stream'}),fn+'.stl')}
   else if(fmt==='ply'){
-    const pos=xg.attributes.position,lines=['ply','format ascii 1.0',`element vertex ${pos.count}`,'property float x','property float y','property float z',`element face ${pos.count/3|0}`,'property list uchar int vertex_indices','end_header'];
-    for(let i=0;i<pos.count;i++)lines.push(`${pos.getX(i).toFixed(4)} ${pos.getY(i).toFixed(4)} ${pos.getZ(i).toFixed(4)}`);
-    for(let i=0;i<pos.count;i+=3)lines.push(`3 ${i} ${i+1} ${i+2}`);
-    dl(new Blob([lines.join('\n')],{type:'text/plain'}),fn+'.ply');
+    const{V,F}=weldIdx(xg),lines=['ply','format ascii 1.0',`element vertex ${V.length}`,'property float x','property float y','property float z',`element face ${F.length}`,'property list uchar int vertex_indices','end_header'];
+    for(const v of V)lines.push(v.join(' '));
+    for(const f of F)lines.push(`3 ${f[0]} ${f[1]} ${f[2]}`);
+    dl(new Blob([lines.join('\n')+'\n'],{type:'text/plain'}),fn+'.ply');
   }
   else if(fmt==='glb'){new GLTFExporter().parse(msh,b=>dl(new Blob([b],{type:'model/gltf-binary'}),fn+'.glb'),e=>sS('> GLB ERR: '+e),{binary:true})}
   else if(fmt==='obj'){
-    const pos2=xg.attributes.position,lines=['# P3dK OBJ Export'];
-    for(let i=0;i<pos2.count;i++)lines.push(`v ${pos2.getX(i).toFixed(4)} ${pos2.getY(i).toFixed(4)} ${pos2.getZ(i).toFixed(4)}`);
-    for(let i=0;i<pos2.count;i+=3)lines.push(`f ${i+1} ${i+2} ${i+3}`);
-    dl(new Blob([lines.join('\n')],{type:'text/plain'}),fn+'.obj');
+    const{V,F}=weldIdx(xg),lines=['# P3dK OBJ Export'];
+    for(const v of V)lines.push('v '+v.join(' '));
+    for(const f of F)lines.push(`f ${f[0]+1} ${f[1]+1} ${f[2]+1}`);
+    dl(new Blob([lines.join('\n')+'\n'],{type:'text/plain'}),fn+'.obj');
   }
   else if(fmt==='3mf'){
-    const pos=xg.attributes.position;
-    const verts=[],faces=[];
-    for(let i=0;i<pos.count;i++)verts.push(`<vertex x="${pos.getX(i).toFixed(4)}" y="${pos.getY(i).toFixed(4)}" z="${pos.getZ(i).toFixed(4)}"/>`);
-    for(let i=0;i<pos.count;i+=3)faces.push(`<triangle v1="${i}" v2="${i+1}" v3="${i+2}"/>`);
+    const{V,F}=weldIdx(xg),verts=V.map(v=>`<vertex x="${v[0]}" y="${v[1]}" z="${v[2]}"/>`),faces=F.map(f=>`<triangle v1="${f[0]}" v2="${f[1]}" v3="${f[2]}"/>`);
     const xml=`<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><resources><object id="1" type="model"><mesh><vertices>${verts.join('')}</vertices><triangles>${faces.join('')}</triangles></mesh></object></resources><build><item objectid="1"/></build></model>`;
     dl(mkZip([['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'],['_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'],['3D/3dmodel.model',xml]]),fn+'.3mf');
   }
@@ -1146,14 +1193,14 @@ window.prvSlice=()=>{
   window.slicePrv=new T.Mesh(sg,new T.MeshBasicMaterial({color:0x00ffff,wireframe:true,transparent:true,opacity:.4}));window.slicePrv.applyMatrix4(msh.matrixWorld);sc.add(window.slicePrv);
 };
 window.applySlice=async(keepAOnly=false)=>{
-  if(!msh||!window.slicePrv)return;
+  if(!msh)return;if(!window.slicePrv){sS('> SLICE ERR: MOVE A CUT SLIDER BELOW 100% FIRST');return}
   if(!wasm){sS('> MANIFOLD ENGINE REQUIRED FOR DUAL SLICE');return}
   sS('> ✂ SLICING — GENERATING BOTH HALVES...');await new Promise(r=>setTimeout(r,30));
   try{
     const tg=window.slicePrv.geometry.clone();tg.applyMatrix4(window.slicePrv.matrixWorld);
     const addPins=($('cbPins')||{checked:true}).checked;
     const pinDia=+($('PIN_D')||{value:4}).value;
-    const pinCount=+($('PIN_N')||{value:2}).value|0;
+    const pinCount=+($('PIN_N')||{value:2}).value|0;let pinsSkipped=0;
 
     // Compute cut plane geometry in world space
     tg.computeBoundingBox();const cutBB=tg.boundingBox;
@@ -1175,6 +1222,8 @@ window.applySlice=async(keepAOnly=false)=>{
       let hA=m.track(base.intersect(cutter));
       // Half B = base SUBTRACT cutter
       let hB=m.track(base.subtract(cutter));
+      const bv=base.getProperties().volume;
+      if(hA.getProperties().volume<bv*0.005||hB.getProperties().volume<bv*0.005)throw new Error('cut too close to the edge, one half would be empty');
 
       // Add alignment pins if requested
       if(addPins&&pinCount>0){
@@ -1202,6 +1251,10 @@ window.applySlice=async(keepAOnly=false)=>{
           const pinG=new T.CylinderGeometry(pinR,pinR,pinH,16).toNonIndexed();pinG.computeVertexNormals();
           pinG.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(pinQ));pinG.translate(px,py,pz);
           const pinM=m.track(geo2manifold(pinG));pinG.dispose();
+          // Skip a pin (and its hole) unless it sits fully inside the part with a little wall around it
+          const chkG=new T.CylinderGeometry(holeR+0.4,holeR+0.4,pinH,16).toNonIndexed();chkG.computeVertexNormals();chkG.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(pinQ));chkG.translate(px,py,pz);
+          const chkM=m.track(geo2manifold(chkG));chkG.dispose();
+          if(m.track(base.intersect(chkM)).getProperties().volume<chkM.getProperties().volume*0.97){pinsSkipped++;continue}
           // Hole in half B (subtract slightly larger cylinder)
           const holeG=new T.CylinderGeometry(holeR,holeR,pinH,16).toNonIndexed();holeG.computeVertexNormals();
           holeG.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(pinQ));holeG.translate(px,py,pz);
@@ -1221,7 +1274,7 @@ window.applySlice=async(keepAOnly=false)=>{
       msh.scale.set(1,1,1);msh.position.set(0,0,0);msh.rotation.set(0,0,0);
       ['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));
       msh.geometry.dispose();msh.geometry=ng.A;ng.B.dispose();
-      clrAll();mem.sv(ng.A);sD=true;uH();sS('> ✔ SLICE — HALF A KEPT');return;
+      clrAll();mem.sv(ng.A);sD=true;uH();sS('> ✔ SLICE — HALF A KEPT'+(pinsSkipped?' ('+pinsSkipped+' PIN'+(pinsSkipped>1?'S':'')+' SKIPPED, NO ROOM)':''));return;
     }
 
     // Export both halves as separate STL downloads
@@ -1236,12 +1289,13 @@ window.applySlice=async(keepAOnly=false)=>{
     clrAll();
     msh.scale.set(1,1,1);msh.position.set(0,0,0);msh.rotation.set(0,0,0);
     ['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));
-    sD=true;uH();window.fx?.(1200);sS('> ✔ SPLIT — halfA.stl + halfB.stl downloading');
+    sD=true;uH();window.fx?.(1200);sS('> ✔ SPLIT — halfA.stl + halfB.stl downloading'+(pinsSkipped?' ('+pinsSkipped+' PIN'+(pinsSkipped>1?'S':'')+' SKIPPED, NO ROOM)':''));
   }catch(e){sS('> SLICE ERR: '+e.message);console.error(e)}
 };
 window.hollowMesh=async()=>{
   if(!msh||!wasm)return;const thick=+($('HLW')||{value:2}).value||2;sS('> HOLLOWING...');await new Promise(r=>setTimeout(r,30));
   try{msh.updateMatrixWorld(true);let ig=msh.geometry.clone();ig.applyMatrix4(msh.matrixWorld);const og=ig.clone();
+    {og.computeBoundingBox();const z=og.boundingBox.getSize(new T.Vector3());if(thick*2>=M.min(z.x,z.y,z.z)*0.98)throw new Error('wall too thick for this shape ('+thick+' mm walls on a part '+M.min(z.x,z.y,z.z).toFixed(1)+' mm thin)')}
     ['normal','uv','color'].forEach(a=>ig.deleteAttribute(a));ig=BGU.mergeVertices(ig,.001);
     const P=ig.attributes.position,I=ig.index.array,nv=P.count,A=new Float64Array(nv*9),B=new Float64Array(nv*3);
     const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),n=new T.Vector3();
@@ -1252,15 +1306,28 @@ window.hollowMesh=async()=>{
       const m=new T.Matrix3().set(A[o]+tr,A[o+1],A[o+2],A[o+3],A[o+4]+tr,A[o+5],A[o+6],A[o+7],A[o+8]+tr).invert(),d=new T.Vector3(B[v*3],B[v*3+1],B[v*3+2]).applyMatrix3(m).multiplyScalar(-thick);
       if(d.length()>thick*4)d.setLength(thick*4);P.setXYZ(v,P.getX(v)+d.x,P.getY(v)+d.y,P.getZ(v)+d.z)}
     const ng=withManifold(m=>{const outer=m.track(geo2manifold(og));let inner;try{inner=m.track(geo2manifold(ig))}catch(e){throw new Error('wall too thick for this shape')}
-      const sh=m.track(outer.subtract(inner));if(sh.isEmpty())throw new Error('wall too thick for this shape');return manifold2geo(sh)});
+      const ov=outer.getProperties().volume,iv=inner.getProperties().volume;
+      // A wall thicker than the part's local radius turns the inner surface inside out; refuse rather than make a broken shell
+      if(!(iv>ov*0.01)||!(iv<ov)||m.track(inner.subtract(outer)).getProperties().volume>iv*0.01)throw new Error('wall too thick for this shape');
+      const sh=m.track(outer.subtract(inner));if(sh.isEmpty()||!(sh.getProperties().volume<ov*0.995))throw new Error('wall too thick for this shape');return manifold2geo(sh)});
     ig.dispose();og.dispose();msh.scale.set(1,1,1);msh.position.set(0,0,0);msh.rotation.set(0,0,0);['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));msh.geometry.dispose();msh.geometry=ng;mem.sv(ng);uH();sS('> \u2714 SHELL CREATED');sD=true}catch(e){sS('> HOLLOW ERR: '+e.message)}
 };
 window.applyRounding=async()=>{
   if(!msh)return;const iters=+($('RND')||{value:0}).value;if(!iters)return;sS('> SMOOTHING...');await new Promise(r=>setTimeout(r,30));
-  let g=msh.geometry.clone();g.applyMatrix4(msh.matrixWorld);['normal','uv','color'].forEach(a=>g.deleteAttribute(a));g=BGU.mergeVertices(g,.001);
+  let g=msh.geometry.clone();g.applyMatrix4(msh.matrixWorld);['normal','uv','color'].forEach(a=>g.deleteAttribute(a));
+  // A low-poly part (a 12-triangle cube) has too few corners to smooth, so add detail first
+  if(wasm){try{g.computeBoundingBox();const d=g.boundingBox.getSize(new T.Vector3()).length(),tc=(g.index?g.index.count:g.attributes.position.count)/3;
+    if(tc<20000&&d>0){const ng=withManifold(m=>{const mf=m.track(geo2manifold(g.index?g.toNonIndexed():g));return manifold2geo(m.track(mf.refineToLength(d/40)))});if(ng&&ng.attributes.position.count>g.attributes.position.count){g.dispose();g=ng;['normal','uv','color'].forEach(a=>g.deleteAttribute(a))}}}catch(e){}}
+  g=BGU.mergeVertices(g,.001);
   const pos=g.attributes.position,idx=g.index,adj=new Map();for(let i=0;i<pos.count;i++)adj.set(i,new Set());
   for(let i=0;i<idx.count;i+=3){const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2);adj.get(a).add(b);adj.get(a).add(c);adj.get(b).add(a);adj.get(b).add(c);adj.get(c).add(a);adj.get(c).add(b)}
-  for(let k=0;k<iters;k++){const np=new Float32Array(pos.count*3);for(let i=0;i<pos.count;i++){const nb=adj.get(i);let cx=0,cy=0,cz=0;for(const n of nb){cx+=pos.getX(n);cy+=pos.getY(n);cz+=pos.getZ(n)}if(nb.size){cx/=nb.size;cy/=nb.size;cz/=nb.size;np[i*3]=pos.getX(i)+(cx-pos.getX(i))*.5;np[i*3+1]=pos.getY(i)+(cy-pos.getY(i))*.5;np[i*3+2]=pos.getZ(i)+(cz-pos.getZ(i))*.5}else{np[i*3]=pos.getX(i);np[i*3+1]=pos.getY(i);np[i*3+2]=pos.getZ(i)}}pos.array.set(np)}
+  // Taubin smoothing: a shrinking step (0.5) then an inflating step (-0.53), so the part keeps its size
+  const step=f=>{const np=new Float32Array(pos.count*3);for(let i=0;i<pos.count;i++){const nb=adj.get(i);let cx=0,cy=0,cz=0;for(const n of nb){cx+=pos.getX(n);cy+=pos.getY(n);cz+=pos.getZ(n)}if(nb.size){cx/=nb.size;cy/=nb.size;cz/=nb.size;np[i*3]=pos.getX(i)+(cx-pos.getX(i))*f;np[i*3+1]=pos.getY(i)+(cy-pos.getY(i))*f;np[i*3+2]=pos.getZ(i)+(cz-pos.getZ(i))*f}else{np[i*3]=pos.getX(i);np[i*3+1]=pos.getY(i);np[i*3+2]=pos.getZ(i)}}pos.array.set(np)};
+  const vol=()=>{let v=0;for(let i=0;i<idx.count;i+=3){const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2);const ax=pos.getX(a),ay=pos.getY(a),az=pos.getZ(a),bx=pos.getX(b),by=pos.getY(b),bz=pos.getZ(b),cx=pos.getX(c),cy=pos.getY(c),cz=pos.getZ(c);v+=ax*(by*cz-bz*cy)-ay*(bx*cz-bz*cx)+az*(bx*cy-by*cx)}return v/6};
+  const v0=vol();
+  for(let k=0;k<iters;k++){step(.5);step(-.53)}
+  // Coarse meshes still drift in size, so scale back about the centre to the starting volume
+  const v1=vol();if(v0>0&&v1>0&&M.abs(v1/v0-1)>1e-4){let cx=0,cy=0,cz=0;for(let i=0;i<pos.count;i++){cx+=pos.getX(i);cy+=pos.getY(i);cz+=pos.getZ(i)}cx/=pos.count;cy/=pos.count;cz/=pos.count;const f=M.cbrt(v0/v1);for(let i=0;i<pos.count;i++)pos.setXYZ(i,cx+(pos.getX(i)-cx)*f,cy+(pos.getY(i)-cy)*f,cz+(pos.getZ(i)-cz)*f)}
   g.computeVertexNormals();if(g.index)g=g.toNonIndexed();clrAll();msh.geometry.dispose();msh.geometry=g;mem.sv(g);uH();sS('> \u2714 SMOOTHED');sD=true;
 };
 
@@ -1309,8 +1376,9 @@ window.elongateDo=async()=>{
   const ax=window.elongateAxis||'y';
   // Read from mm input if present, else slider
   const rawOff=+($('elOMM')||$('EL_O')||{value:10}).value;
+  if(!(rawOff>0)){sS('> ELONGATE ERR: ENTER A LENGTH ABOVE 0 MM');return}
   const off=M.max(0.5,rawOff);
-  const n=+($('EL_N')||{value:1}).value;
+  const n=M.max(1,+($('EL_N')||{value:1}).value|0);
   const pct=+($('EL_P')||{value:50}).value/100;
   const mode=window.elongateMode||'stretch';
   // For compress: negative offset shrinks the model
@@ -1319,6 +1387,7 @@ window.elongateDo=async()=>{
   try{
     msh.geometry.computeBoundingBox();const bb=msh.geometry.boundingBox;
     const aMin=bb.min[ax],aMax=bb.max[ax],span=aMax-aMin;
+    if(mode==='compress'&&off*n>=span-0.5)throw new Error('can\'t compress '+(off*n).toFixed(1)+' mm from a part '+span.toFixed(1)+' mm long');
     const slicePos=aMin+span*pct;
     const big=5000;
     // BOTTOM: everything at or below slicePos
@@ -1345,7 +1414,8 @@ window.elongateDo=async()=>{
       const b=m.track(m.track(geo2manifold(src)).rotate(R));src.dispose();
       const bx=b.boundingBox(),zc=bx.min[2]+(bx.max[2]-bx.min[2])*pct,tot=signedOff*M.max(n,1);
       const [above,below]=b.splitByPlane([0,0,1],zc).map(x=>m.track(x));
-      const cs=b.slice(zc),fill=m.track(m.track(wasm.Manifold.extrude(cs,tot)).translate([0,0,zc]));cs.delete();
+      // Filler overlaps both pieces by a hair so the union fuses into one solid instead of leaving the cut faces inside
+      const ov=0.01,cs=b.slice(zc),fill=m.track(m.track(wasm.Manifold.extrude(cs,tot+2*ov)).translate([0,0,zc-ov]));cs.delete();
       const r=m.track(m.track(m.track(below.add(fill)).add(m.track(above.translate([0,0,tot])))).rotate(Ri));
       return manifold2geo(r);
     }):withManifold(m=>{
