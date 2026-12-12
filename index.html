@@ -229,6 +229,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
   'togSnap','doU','doD','togPR','upS','uPrv','prvTwist','snapCam',
   'scanOvh','genSup','rmvSup','topoRun','topoPreview','elongateDo','topoMerge','mrgSup',
   'startXRScan','stopXRScan','bakeXRMesh','loadSplat','splatToMesh','closeSplatViewer',
+  'loadGcode','waveRun','waveDownload','waveClose','waveLayer',
   'togCam','setCamAlpha','updGrid',
   'cfdStart','cfdStop','cfdReset','cfdBakeDrag'
 ].forEach(f=>w[f]=stub(f));
@@ -263,7 +264,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
   <div class=pnl id=pSys>
     <div class="ph cl" onclick="window.tP(this)"><span>&#x3A3; I/O</span><span class=tg>MESH &bull; SPLAT &bull; URL</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
-      <div class=fw><button class="btn m" style="width:100%">[ &#x21E9; OPEN FILE ]</button><input type=file id=F accept=".stl,.obj,.ply,.3mf,.glb,.gltf,.splat,.ksplat,.spz,.sog,.rad"></div>
+      <div class=fw><button class="btn m" style="width:100%">[ &#x21E9; OPEN FILE ]</button><input type=file id=F accept=".stl,.obj,.ply,.3mf,.glb,.gltf,.splat,.ksplat,.spz,.sog,.rad,.gcode,.gco"></div>
       <div class=r style="margin-top:3px"><input type=text id=loadURL placeholder="https://..." style="flex:1;font-size:8px"><button class=btn onclick="window.loadURL(document.getElementById('loadURL').value)" style="margin-left:3px;white-space:nowrap">[ &#x21D2; GO ]</button></div>
       <div class="nt nh" style="margin-top:2px">&#x21E9; drag any file onto the 3D view</div>
       <div class=g2 style="margin-top:3px"><button class=btn id=bRst onclick="window.rstM()" disabled>[ &#8635; RESTORE ]</button><button class="btn r2" id=bHeal onclick="window.healMesh()" disabled>[ &#8853; HEAL ]</button></div>
@@ -431,6 +432,21 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=g2><button class="btn y" id=bSplatMesh onclick="window.splatToMesh()" disabled>[ &#x25B3; SPLAT&#x2192;MESH ]</button><button class="btn r2" id=bSplatClose onclick="window.closeSplatViewer()" disabled>[ &#x2715; CLOSE ]</button></div>
     </div>
   </div>
+  <div class=pnl id=pWave>
+    <div class="ph cl" onclick="window.tP(this)"><span>&#x223F; WAVE FORGE</span><span class=tg>SUPPORT-FREE OVERHANGS &middot; .GCODE</span><span class=ar>&#9658;</span></div>
+    <div class="pb hi">
+      <div class=nt>Slice in ElegooSlicer, Orca or Bambu Studio with supports OFF, then open the .gcode here. Flat overhangs that grow out from one edge get printed as slow, fully cooled waves instead of in mid-air.</div>
+      <div id=waveSt class="nt hi"></div>
+      <div class=dv></div>
+      <div class=r><span class=lb>&#x21BB; WAVE SPEED mm/s</span><span class=vl id=wvSV>3</span></div><input type=range id=WV_S min=1 max=10 step=.5 value=3 oninput="window.uS(this,'wvSV')">
+      <div class=r><span class=lb>&#x25A1; MIN AREA mm&sup2;</span><span class=vl id=wvAV>5</span></div><input type=range id=WV_A min=1 max=100 step=1 value=5 oninput="window.uS(this,'wvAV')">
+      <label class="cr"><input type=checkbox id=cbWaveBr> &#x2312; ALSO REPLACE BRIDGES</label>
+      <div class=r><span class=lb>&#x2261; SHOW LAYERS</span><span class=vl id=wvLv>0</span></div><input type=range id=WV_L min=0 max=1 step=1 value=1 oninput="window.waveLayer(this.value)">
+      <div class=dv></div>
+      <div class=g3><button class="btn m" id=bWave onclick="window.waveRun()" disabled>[ &#x223F; ADD WAVES ]</button><button class="btn y" id=bWaveDl onclick="window.waveDownload()" disabled>[ &#x21E9; .GCODE ]</button><button class="btn r2" id=bWaveClose onclick="window.waveClose()" disabled>[ &#x2715; ]</button></div>
+      <div class=nt style="color:rgba(255,0,255,.55)">&#x26A0; Experimental. Check the preview (magenta = waves) and watch the first print.</div>
+    </div>
+  </div>
   <div class=pnl id=pCfd>
     <div class="ph cl" onclick="window.tP(this)"><span>&#x03A8; CFD TUNNEL</span><span class=tg>100k GPU PARTICLES</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
@@ -493,6 +509,7 @@ window.T=T;window.M=M;window.BGU=BGU;
 // /hollow /scan /cfd /stop /reset /xr /bake
 const _cmds={
   '/wire':()=>{window.tog('w');window.sS('> ⌨ WIRE TOGGLE')},
+  '/wave':()=>{const p=document.getElementById('pWave');p?.querySelector('.ph')?.click();window.sS('> ⌨ WAVE FORGE: OPEN A .GCODE')},
   '/ghost':()=>{window.tog('g');window.sS('> ⌨ GHOST TOGGLE')},
   '/grid':()=>{window.tog('gr');window.sS('> ⌨ GRID TOGGLE')},
   '/stars':()=>{window.tog('s');window.sS('> ⌨ STARS TOGGLE')},
@@ -910,6 +927,10 @@ async function loadAny(file,nameHint){
   const ext=name.split('.').pop();
   window.srcFN=(file?.name||nameHint||'model').replace(/\.[^.]+$/,'');
   sS('> \u03a3 LOADING '+name+'...');
+  if(['gcode','gco'].includes(ext)){
+    const buf=file instanceof File?await file.arrayBuffer():file;
+    window.loadGcode(buf,file?.name||nameHint);return;
+  }
   // Splat formats always go to splat viewer
   if(['splat','ksplat','spz','sog','rad'].includes(ext)){
     const buf=file instanceof File?await file.arrayBuffer():file;
@@ -3558,6 +3579,252 @@ rn.setAnimationLoop(t=>{
 });
 
 sS('\u03a3 AWAITING I/O \u2014 DROP MESH TO BEGIN');
+// ══════════════════════════════════════════════════════════════════════════════
+// ∿ WAVE FORGE — support-free horizontal overhangs as a G-code post-processor
+// Clean-room implementation of the idea in "Wave-inspired path-planning strategy for
+// support-free horizontal overhangs in FDM" (Andersons, Sanchez, Vaneker, Additive
+// Manufacturing Letters, 2026): on the first layer over open air, print concentric
+// "waves" that grow out from the supported edge (geodesic, so they bend around holes),
+// slowly and with full cooling, each wave resting on the one before it.
+// Input: G-code from OrcaSlicer-family slicers (ElegooSlicer, Bambu Studio, Orca), sliced
+// without supports. Output: the same G-code with those layers rewritten.
+// ══════════════════════════════════════════════════════════════════════════════
+const WAVE={src:null,name:'',parsed:null,out:null,report:null,group:null};
+function gcParse(text){
+  const lines=text.split(/\r?\n/),cfg={};
+  for(let i=lines.length-1;i>=0&&i>lines.length-4000;i--){const m=lines[i].match(/^;\s*([a-z_0-9]+)\s*=\s*(.*)$/);if(m&&!(m[1] in cfg))cfg[m[1]]=m[2].trim()}
+  for(let i=0;i<M.min(lines.length,400);i++){const m=lines[i].match(/^;\s*([a-z_0-9]+)\s*=\s*(.*)$/);if(m&&!(m[1] in cfg))cfg[m[1]]=m[2].trim()}
+  const num=(k,d)=>{const v=parseFloat(String(cfg[k]??'').split(',')[0]);return isFinite(v)?v:d};
+  const st={x:0,y:0,z:0,e:0,f:1800,absE:true,absXY:true,type:'',width:num('line_width',num('nozzle_diameter',.4)*1.125),height:num('layer_height',.2)};
+  const layers=[];let L=null,sawLC=false;
+  const newLayer=(i)=>{L={start:i,end:lines.length,z:st.z,h:st.height,segs:[]};layers.push(L)};
+  const word=(s,c)=>{const m=s.match(new RegExp('(?:^|\\s)'+c+'(-?[\\d.]+)','i'));return m?parseFloat(m[1]):undefined};
+  for(let i=0;i<lines.length;i++){
+    const raw=lines[i],ln=raw.split(';')[0].trim(),cm=raw.indexOf(';')>=0?raw.slice(raw.indexOf(';')+1).trim():'';
+    if(cm){
+      if(/^LAYER_CHANGE/.test(cm)){sawLC=true;if(L)L.end=i;newLayer(i)}
+      else if(/^Z:/.test(cm)){st.z=parseFloat(cm.slice(2));if(L)L.z=st.z}
+      else if(/^HEIGHT:/.test(cm)){st.height=parseFloat(cm.slice(7));if(L)L.h=st.height}
+      else if(/^TYPE:/.test(cm))st.type=cm.slice(5).trim();
+      else if(/^WIDTH:/.test(cm))st.width=parseFloat(cm.slice(6));
+    }
+    if(!ln)continue;
+    const cmd=ln.split(/\s+/)[0].toUpperCase();
+    if(cmd==='M82'){st.absE=true;continue}if(cmd==='M83'){st.absE=false;continue}
+    if(cmd==='G90'){st.absXY=true;continue}if(cmd==='G91'){st.absXY=false;continue}
+    if(cmd==='G92'){const e=word(ln,'E');if(e!==undefined)st.e=e;continue}
+    if(cmd!=='G0'&&cmd!=='G1'&&cmd!=='G2'&&cmd!=='G3')continue;
+    if(!st.absXY)return {error:'relative XY moves (G91) are not supported'};
+    const x=word(ln,'X'),y=word(ln,'Y'),z=word(ln,'Z'),e=word(ln,'E'),f=word(ln,'F');
+    if(f!==undefined)st.f=f;
+    const nx=x??st.x,ny=y??st.y,nz=z??st.z;let de=0;
+    if(e!==undefined){de=st.absE?e-st.e:e;st.e=st.absE?e:st.e+e}
+    if(!L&&nz>0)newLayer(i);
+    else if(L&&!sawLC&&z!==undefined&&nz>L.z+1e-4&&L.segs.length){L.end=i;st.z=nz;newLayer(i);L.h=nz-(layers[layers.length-2]?.z||0)}
+    if(!sawLC&&L&&z!==undefined&&!L.segs.length)L.z=nz;
+    if(L&&de>0&&(nx!==st.x||ny!==st.y)){
+      let pts=[[st.x,st.y],[nx,ny]];
+      if(cmd==='G2'||cmd==='G3'){const I_=word(ln,'I')||0,J_=word(ln,'J')||0,cx=st.x+I_,cy=st.y+J_,r=M.hypot(I_,J_);
+        let a0=M.atan2(st.y-cy,st.x-cx),a1=M.atan2(ny-cy,nx-cx);if(cmd==='G3'){if(a1<=a0)a1+=2*M.PI}else{if(a1>=a0)a1-=2*M.PI}
+        const n=M.max(2,M.ceil(M.abs(a1-a0)*r/.3));pts=[];for(let k=0;k<=n;k++){const a=a0+(a1-a0)*k/n;pts.push([cx+r*M.cos(a),cy+r*M.sin(a)])}}
+      L.segs.push({i,pts,de,w:st.width,type:st.type,f:st.f,arc:cmd==='G2'||cmd==='G3'});
+    }
+    st.x=nx;st.y=ny;st.z=nz;
+  }
+  if(L)L.end=lines.length;
+  return {lines,layers,cfg:{fil:num('filament_diameter',1.75),retLen:num('retraction_length',.8),retF:num('retraction_speed',30)*60,
+    travelF:M.min(num('travel_speed',150),250)*60,width:num('line_width',.45),absE:/^1|true/i.test(cfg.use_relative_e_distances||'')?false:undefined}};
+}
+// Rasterise extrusion paths into a grid (capsules of radius r around each segment)
+function gcRaster(grid,segs,extra){
+  const {ox,oy,res,nx,ny,a}=grid;
+  for(const s of segs){const r=s.w/2+extra;
+    for(let k=0;k+1<s.pts.length;k++){const [x0,y0]=s.pts[k],[x1,y1]=s.pts[k+1],dx=x1-x0,dy=y1-y0,l2=dx*dx+dy*dy||1e-12;
+      const i0=M.max(0,M.floor((M.min(x0,x1)-r-ox)/res)),i1=M.min(nx-1,M.ceil((M.max(x0,x1)+r-ox)/res)),j0=M.max(0,M.floor((M.min(y0,y1)-r-oy)/res)),j1=M.min(ny-1,M.ceil((M.max(y0,y1)+r-oy)/res));
+      for(let j=j0;j<=j1;j++){const py=oy+(j+.5)*res;for(let i=i0;i<=i1;i++){const px=ox+(i+.5)*res;let t=((px-x0)*dx+(py-y0)*dy)/l2;t=t<0?0:t>1?1:t;const qx=x0+t*dx-px,qy=y0+t*dy-py;if(qx*qx+qy*qy<=r*r)a[i+j*nx]=1}}}}
+}
+// Marching squares on a distance field; NaN cells break the lines
+function gcContours(d,nx,ny,lev){
+  const segs=[],P=(i,j)=>d[i+j*nx];
+  for(let j=0;j+1<ny;j++)for(let i=0;i+1<nx;i++){
+    const a=P(i,j),b=P(i+1,j),c=P(i+1,j+1),e=P(i,j+1);if(a!==a||b!==b||c!==c||e!==e)continue;
+    const idx=(a>lev?1:0)|(b>lev?2:0)|(c>lev?4:0)|(e>lev?8:0);if(idx===0||idx===15)continue;
+    const ip=(p,q,v0,v1)=>{const t=(lev-v0)/(v1-v0);return [p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]};
+    const A=[i,j],B=[i+1,j],C=[i+1,j+1],D=[i,j+1];
+    const eAB=()=>ip(A,B,a,b),eBC=()=>ip(B,C,b,c),eCD=()=>ip(D,C,e,c),eDA=()=>ip(A,D,a,e);
+    const tbl={1:[[eDA,eAB]],2:[[eAB,eBC]],3:[[eDA,eBC]],4:[[eBC,eCD]],5:[[eDA,eCD],[eAB,eBC]],6:[[eAB,eCD]],7:[[eDA,eCD]],8:[[eCD,eDA]],9:[[eCD,eAB]],10:[[eAB,eDA],[eBC,eCD]],11:[[eCD,eBC]],12:[[eBC,eDA]],13:[[eBC,eAB]],14:[[eAB,eDA]]};
+    for(const [p,q] of tbl[idx])segs.push([p(),q()]);
+  }
+  // chain into polylines
+  const key=p=>M.round(p[0]*1e4)+','+M.round(p[1]*1e4),ends=new Map(),used=new Uint8Array(segs.length);
+  segs.forEach((s,k)=>{for(const e of [0,1]){const kk=key(s[e]);(ends.get(kk)||ends.set(kk,[]).get(kk)).push(k)}});
+  const lines=[];
+  for(let k=0;k<segs.length;k++){if(used[k])continue;used[k]=1;let pl=[segs[k][0],segs[k][1]];
+    for(const dir of [1,0]){let tip=dir?pl[pl.length-1]:pl[0];for(;;){const c=(ends.get(key(tip))||[]).find(q=>!used[q]);if(c===undefined)break;used[c]=1;const s=segs[c],nxt=key(s[0])===key(tip)?s[1]:s[0];if(dir)pl.push(nxt);else pl.unshift(nxt);tip=nxt}}
+    lines.push(pl)}
+  return lines;
+}
+function rdp(pts,eps){if(pts.length<3)return pts;const [x0,y0]=pts[0],[x1,y1]=pts[pts.length-1],dx=x1-x0,dy=y1-y0,l=M.hypot(dx,dy)||1e-12;let mx=0,mi=0;
+  for(let i=1;i<pts.length-1;i++){const d=M.abs((pts[i][0]-x0)*dy-(pts[i][1]-y0)*dx)/l;if(d>mx){mx=d;mi=i}}
+  if(mx<=eps)return [pts[0],pts[pts.length-1]];return rdp(pts.slice(0,mi+1),eps).slice(0,-1).concat(rdp(pts.slice(mi),eps))}
+async function waveProcess(text,opt){
+  const P=gcParse(text);if(P.error)throw new Error(P.error);
+  const {lines,layers,cfg}=P;if(layers.length<2)throw new Error('no layers found — is this sliced G-code?');
+  // detect E mode from the file itself
+  let absE=true;for(const l of lines){const c=l.split(';')[0].trim().toUpperCase();if(c==='M83'){absE=false;break}if(c==='M82'){absE=true;break}}
+  // grid over all extrusions
+  let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;for(const L of layers)for(const s of L.segs)for(const p of s.pts){mnx=M.min(mnx,p[0]);mny=M.min(mny,p[1]);mxx=M.max(mxx,p[0]);mxy=M.max(mxy,p[1])}
+  if(mnx>mxx)throw new Error('no extrusion moves found');
+  let res=M.min(.1,cfg.width/4);while((mxx-mnx)*(mxy-mny)/(res*res)>6e6)res*=1.25;
+  const pad=2,ox=mnx-pad,oy=mny-pad,nx=M.ceil((mxx-mnx+2*pad)/res),ny=M.ceil((mxy-mny+2*pad)/res),N=nx*ny;
+  const mk=()=>({ox,oy,res,nx,ny,a:new Uint8Array(N)});
+  const tol=opt.tolerance??.5,minArea=opt.minArea??5,speedF=(opt.speed??3)*60,filA=M.PI*(cfg.fil/2)**2;
+  const edits=new Map();const report={layers:[],waves:0,areas:0,skippedBridges:0,res};
+  let prev=null;
+  for(let li=0;li<layers.length;li++){
+    const L=layers[li];if(!L.segs.length){continue}
+    const cur=mk();gcRaster(cur,L.segs,M.min(.1,cfg.width*.25));
+    if(prev&&li>0){
+      const sup=mk();gcRaster(sup,prev,0);const supT=mk();gcRaster(supT,prev,tol*(L.segs[0]?.w||cfg.width));
+      // overhang cells: printed now, not within tolerance of the layer below
+      const ov=new Uint8Array(N);let any=0;for(let c=0;c<N;c++)if(cur.a[c]&&!supT.a[c]){ov[c]=1;any=1}
+      if(any){
+        // components of the raw unsupported area (cur & !sup) that contain real overhang cells
+        const raw=new Uint8Array(N);for(let c=0;c<N;c++)if(cur.a[c]&&!sup.a[c])raw[c]=1;
+        const comp=new Int32Array(N).fill(-1),comps=[];
+        for(let c0=0;c0<N;c0++){if(!raw[c0]||comp[c0]>=0)continue;const id=comps.length,st=[c0],cells=[];comp[c0]=id;let real=0;
+          while(st.length){const c=st.pop();cells.push(c);if(ov[c])real++;const i=c%nx,j=(c/nx)|0;
+            for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=nx||b>=ny)continue;const q=a+b*nx;if(raw[q]&&comp[q]<0){comp[q]=id;st.push(q)}}}
+          comps.push({cells,real})}
+        const keep=comps.map(cp=>cp.real*res*res>=minArea);
+        // seeds: unsupported cells touching the layer below; count separate supported edges to spot bridges
+        const region=new Uint8Array(N),dist=new Float64Array(N).fill(Infinity);let kept=0;
+        comps.forEach((cp,id)=>{if(!keep[id])return;
+          const seeds=cp.cells.filter(c=>{const i=c%nx,j=(c/nx)|0;return (i>0&&sup.a[c-1])||(i<nx-1&&sup.a[c+1])||(j>0&&sup.a[c-nx])||(j<ny-1&&sup.a[c+nx])});
+          if(!seeds.length){keep[id]=false;return}
+          const sset=new Set(seeds),seen=new Set();let edgesN=0;
+          for(const s of seeds){if(seen.has(s))continue;edgesN++;const st=[s];seen.add(s);while(st.length){const c=st.pop(),i=c%nx,j=(c/nx)|0;for(let dj=-2;dj<=2;dj++)for(let di=-2;di<=2;di++){const q=(i+di)+(j+dj)*nx;if(sset.has(q)&&!seen.has(q)){seen.add(q);st.push(q)}}}}
+          if(edgesN>=2&&!opt.bridges){keep[id]=false;report.skippedBridges++;(report.bridgeLayers||(report.bridgeLayers=[])).push(li);return}
+          for(const c of cp.cells)region[c]=1;for(const s of seeds)dist[s]=res/2;kept++});
+        if(kept){
+          // geodesic distance from the supported edge (Dijkstra, 8 neighbours)
+          const heap=[];const push=(d,c)=>{heap.push([d,c]);let k=heap.length-1;while(k>0){const p=(k-1)>>1;if(heap[p][0]<=heap[k][0])break;[heap[p],heap[k]]=[heap[k],heap[p]];k=p}};
+          const pop=()=>{const t=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let k=0;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<heap.length&&heap[a][0]<heap[m][0])m=a;if(b<heap.length&&heap[b][0]<heap[m][0])m=b;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];k=m}}return t};
+          for(let c=0;c<N;c++)if(region[c]&&dist[c]<Infinity)push(dist[c],c);
+          const nb=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,M.SQRT2],[1,-1,M.SQRT2],[-1,1,M.SQRT2],[-1,-1,M.SQRT2]];
+          while(heap.length){const [d,c]=pop();if(d>dist[c])continue;const i=c%nx,j=(c/nx)|0;for(const [di,dj,w] of nb){const a=i+di,b=j+dj;if(a<0||b<0||a>=nx||b>=ny)continue;const q=a+b*nx;if(!region[q])continue;const nd=d+w*res;if(nd<dist[q]){dist[q]=nd;push(nd,q)}}}
+          // field for contouring: supported cells read as 0, empty space as NaN
+          const fld=new Float64Array(N);for(let c=0;c<N;c++)fld[c]=region[c]?(dist[c]<Infinity?dist[c]:NaN):sup.a[c]?0:NaN;
+          let maxD=0;for(let c=0;c<N;c++)if(region[c]&&dist[c]<Infinity)maxD=M.max(maxD,dist[c]);
+          const w=L.segs[0]?.w||cfg.width,h=L.h||cfg.height||.2,waves=[];
+          for(let k=0;;k++){const lev=w*(k+.35);if(lev>maxD-w*.15)break;
+            for(let pl of gcContours(fld,nx,ny,lev)){pl=pl.map(([i,j])=>[ox+(i+.5)*res,oy+(j+.5)*res]);pl=rdp(pl,res*.3);let len=0;for(let q=1;q<pl.length;q++)len+=M.hypot(pl[q][0]-pl[q-1][0],pl[q][1]-pl[q-1][1]);if(len>=w*3)waves.push({k,pl,len})}}
+          // order: wave by wave outward, nearest end first
+          let pos=null;const ordered=[];
+          for(let k=0;waves.some(v=>v.k>=k);k++){let pool=waves.filter(v=>v.k===k);while(pool.length){let bi=0,br=false,bd=Infinity;pool.forEach((v,n)=>{const s=v.pl[0],e=v.pl[v.pl.length-1],ds=pos?M.hypot(s[0]-pos[0],s[1]-pos[1]):0,de=pos?M.hypot(e[0]-pos[0],e[1]-pos[1]):1;if(ds<bd){bd=ds;bi=n;br=false}if(de<bd){bd=de;bi=n;br=true}});const v=pool.splice(bi,1)[0];if(br)v.pl.reverse();ordered.push(v);pos=v.pl[v.pl.length-1]}}
+          edits.set(li,{region,ordered,w,h});
+          report.layers.push({layer:li,z:L.z,areas:kept,waves:ordered.length,area:+(comps.reduce((s,cp,id)=>s+(keep[id]?cp.cells.length:0),0)*res*res).toFixed(1)});
+          report.waves+=ordered.length;report.areas+=kept;
+        }
+      }
+    }
+    prev=L.segs;
+    if(li%10===0){opt.onProgress?.(li/layers.length);await new Promise(r=>setTimeout(r,0))}
+  }
+  // ── rewrite
+  const out=[];let eShift=0;const inReg=(reg,x,y)=>{const i=M.floor((x-ox)/res),j=M.floor((y-oy)/res);return i>=0&&j>=0&&i<nx&&j<ny&&reg[i+j*nx]};
+  const fmt=v=>(+v.toFixed(3)).toString(),fmtE=v=>(+v.toFixed(5)).toString();
+  let eAbs=0,lastF=1800,fan=null,px=0,py=0;
+  const editAt=new Map();layers.forEach((L,li)=>{if(edits.has(li)){const segMap=new Map();let last=-1;for(const s of L.segs){segMap.set(s.i,s);last=M.max(last,s.i)}editAt.set(L.start,{...edits.get(li),L,segMap,last})}});
+  let curEdit=null;
+  const E=()=>fmtE(eAbs-eShift);
+  const extrude=(x,y,de,f)=>{if(absE){eShift-=de;out.push(`G1 X${fmt(x)} Y${fmt(y)} E${E()} F${fmt(f)}`)}else out.push(`G1 X${fmt(x)} Y${fmt(y)} E${fmtE(de)} F${fmt(f)}`)};
+  const retract=()=>out.push(absE?`G1 E${fmtE(eAbs-eShift-cfg.retLen)} F${fmt(cfg.retF)}`:`G1 E-${fmtE(cfg.retLen)} F${fmt(cfg.retF)}`);
+  const unretract=()=>out.push(absE?`G1 E${E()} F${fmt(cfg.retF)}`:`G1 E${fmtE(cfg.retLen)} F${fmt(cfg.retF)}`);
+  const hop=(x,y,z)=>{retract();out.push(`G0 Z${fmt(z+.4)} F${fmt(cfg.travelF)}`,`G0 X${fmt(x)} Y${fmt(y)} F${fmt(cfg.travelF)}`,`G0 Z${fmt(z)} F${fmt(cfg.travelF)}`);unretract()};
+  const plLen=pl=>{let l=0;for(let q=1;q<pl.length;q++)l+=M.hypot(pl[q][0]-pl[q-1][0],pl[q][1]-pl[q-1][1]);return l};
+  for(let i=0;i<lines.length;i++){
+    if(editAt.has(i))curEdit=editAt.get(i);
+    const raw=lines[i],code=raw.split(';')[0].trim(),cmd=code.split(/\s+/)[0].toUpperCase(),isMove=/^G[0-3]$/.test(cmd);
+    if(cmd==='M106'){const s=code.match(/S(\d+(\.\d+)?)/i);fan=s?s[1]:'255'}else if(cmd==='M107')fan='0';
+    if(cmd==='G92'){const m=code.match(/E(-?[\d.]+)/i);if(m){eAbs=parseFloat(m[1]);eShift=0}}
+    if(isMove){const fm=code.match(/F([\d.]+)/i);if(fm)lastF=parseFloat(fm[1])}
+    const em=isMove?code.match(/E(-?[\d.]+)/i):null;
+    let done=false;
+    if(curEdit&&curEdit.segMap.has(i)){
+      const s=curEdit.segMap.get(i),pts=[];
+      for(let k=0;k+1<s.pts.length;k++){const [x0,y0]=s.pts[k],[x1,y1]=s.pts[k+1],n=M.max(1,M.ceil(M.hypot(x1-x0,y1-y0)/(res/2)));for(let q=0;q<n;q++)pts.push([x0+(x1-x0)*q/n,y0+(y1-y0)*q/n])}
+      pts.push(s.pts[s.pts.length-1]);
+      const flags=pts.map(p=>inReg(curEdit.region,p[0],p[1]));
+      if(flags.some(Boolean)){
+        const ePer=s.de/(plLen(pts)||1);out.push(';WAVE_CUT '+code);let q=1;
+        while(q<pts.length){const fl=flags[q]&&flags[q-1];let r=q;while(r+1<pts.length&&(flags[r+1]&&flags[r+1-1])===fl)r++;
+          const len=plLen(pts.slice(q-1,r+1)),p=pts[r];
+          if(fl){out.push(`G1 X${fmt(p[0])} Y${fmt(p[1])} F${fmt(cfg.travelF)}`);eShift+=len*ePer;if(absE)eAbs+=len*ePer}
+          else{if(absE){eAbs+=len*ePer;out.push(`G1 X${fmt(p[0])} Y${fmt(p[1])} E${E()} F${fmt(s.f)}`)}else out.push(`G1 X${fmt(p[0])} Y${fmt(p[1])} E${fmtE(len*ePer)} F${fmt(s.f)}`)}
+          q=r+1}
+        if(absE&&em)eAbs=parseFloat(em[1]);
+        done=true}
+    }
+    if(!done){
+      if(em&&absE){eAbs=parseFloat(em[1]);out.push(eShift?raw.replace(/E(-?[\d.]+)/i,'E'+E()):raw)}
+      else out.push(raw);
+    }
+    if(isMove){const xm=code.match(/X(-?[\d.]+)/i),ym=code.match(/Y(-?[\d.]+)/i);if(xm)px=parseFloat(xm[1]);if(ym)py=parseFloat(ym[1])}
+    // after the layer's last extrusion: the waves, then back where the slicer left off
+    if(curEdit&&i===curEdit.last){
+      const {ordered,w,h,L}=curEdit,z=L.z,eLen=l=>l*w*h/filA;
+      out.push(';TYPE:Wave overhang','; P3dK Wave Forge: '+ordered.length+' waves','M106 S255');
+      for(const v of ordered){hop(v.pl[0][0],v.pl[0][1],z);for(let q=1;q<v.pl.length;q++){const l=M.hypot(v.pl[q][0]-v.pl[q-1][0],v.pl[q][1]-v.pl[q-1][1]);extrude(v.pl[q][0],v.pl[q][1],eLen(l),speedF)}}
+      out.push(fan!==null?(fan==='0'?'M107':'M106 S'+fan):'M107');
+      hop(px,py,z);out.push(`G1 F${fmt(lastF)}`,';WAVE_END');
+      curEdit=null;
+    }
+  }
+  return {text:out.join('\n'),report,parsed:P};
+}
+window.waveProcess=waveProcess;window.gcParse=gcParse;
+// ── G-code toolpath preview (own, three.js LineSegments with a layer slider)
+function gcPreview(text,waveText){
+  if(WAVE.group){sc.remove(WAVE.group);WAVE.group.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});WAVE.group=null}
+  const P=gcParse(waveText||text);if(P.error){sS('> ∿ '+P.error);return}
+  const pos=[],col=[],layerEnd=[];let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;
+  for(const L of P.layers)for(const s of L.segs)for(const p of s.pts){mnx=M.min(mnx,p[0]);mny=M.min(mny,p[1]);mxx=M.max(mxx,p[0]);mxy=M.max(mxy,p[1])}
+  const cx=(mnx+mxx)/2,cy=(mny+mxy)/2,C=(t)=>/^Wave/.test(t)?[1,0,1]:/outer/i.test(t)?[0,.9,.75]:/wall|perimeter/i.test(t)?[0,.55,.5]:/bridge/i.test(t)?[1,.85,0]:[.35,.4,.45];
+  for(const L of P.layers){for(const s of L.segs){const c=C(s.type);for(let k=0;k+1<s.pts.length;k++){const a=s.pts[k],b=s.pts[k+1];pos.push(a[0]-cx,L.z,-(a[1]-cy),b[0]-cx,L.z,-(b[1]-cy));col.push(...c,...c)}}layerEnd.push(pos.length/3)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));
+  const ls=new T.LineSegments(g,new T.LineBasicMaterial({vertexColors:true}));
+  WAVE.group=new T.Group();WAVE.group.add(ls);WAVE.group.userData={layerEnd,layers:P.layers.length,geo:g};sc.add(WAVE.group);
+  const sl=$('WV_L');if(sl){sl.max=P.layers.length;sl.value=P.layers.length;$('wvLv').textContent=P.layers.length}
+  if(msh)msh.visible=false;
+  if(!waveText){g.computeBoundingSphere();const bs=g.boundingSphere,r=M.max(bs.radius,5);ct.target.copy(bs.center);cm.position.copy(bs.center).add(new T.Vector3(r*1.6,r*1.4,r*1.6));ct.update?.()}
+}
+window.waveLayer=v=>{const G=WAVE.group;if(!G)return;const n=+v,e=G.userData.layerEnd;G.userData.geo.setDrawRange(0,n>0?e[M.min(n,e.length)-1]:0);const el=$('wvLv');if(el)el.textContent=n};
+window.loadGcode=async(src,name)=>{
+  const text=typeof src==='string'?src:new TextDecoder().decode(src instanceof ArrayBuffer?new Uint8Array(src):src);
+  WAVE.src=text;WAVE.name=(name||'model.gcode').replace(/\.(gcode|gco|g)$/i,'');WAVE.out=null;WAVE.report=null;
+  const P=gcParse(text);if(P.error){sS('> ∿ G-CODE ERR: '+P.error);return}
+  gcPreview(text);
+  ['bWave','bWaveDl','bWaveClose'].forEach(id=>{const b=$(id);if(b)b.disabled=id==='bWaveDl'})
+  const st=$('waveSt');if(st){st.classList.remove('hi');st.textContent=`∿ ${P.layers.length} layers loaded — press ADD WAVES`;st.style.color='#0f9'}
+  sS(`> ∿ G-CODE LOADED: ${P.layers.length} LAYERS`);
+};
+window.waveRun=async()=>{
+  if(!WAVE.src){sS('> ∿ OPEN A .GCODE FILE FIRST');return}
+  const opt={speed:+($('WV_S')||{value:3}).value,minArea:+($('WV_A')||{value:5}).value,bridges:!!$('cbWaveBr')?.checked,onProgress:p=>sS(`> ∿ FINDING OVERHANGS… ${M.round(p*100)}%`)};
+  sS('> ∿ FINDING OVERHANGS…');await new Promise(r=>setTimeout(r,30));
+  try{const r=await waveProcess(WAVE.src,opt);WAVE.out=r.text;WAVE.report=r.report;
+    gcPreview(WAVE.src,r.text);
+    const b=$('bWaveDl');if(b)b.disabled=0;
+    const rp=r.report,msg=rp.waves?`∿ ${rp.waves} waves on ${rp.layers.length} layer${rp.layers.length>1?'s':''} (${rp.areas} overhang area${rp.areas>1?'s':''})`+(rp.skippedBridges?`, ${rp.skippedBridges} bridge${rp.skippedBridges>1?'s':''} left to the slicer`:''):'∿ no flat overhangs found'+(rp.skippedBridges?` (${rp.skippedBridges} bridge${rp.skippedBridges>1?'s':''} left to the slicer)`:'');
+    const st=$('waveSt');if(st){st.textContent=msg;st.style.color=rp.waves?'#f0f':'#0f9'}
+    sS('> '+msg.toUpperCase());
+  }catch(e){sS('> ∿ WAVE ERR: '+e.message);console.error(e)}
+};
+window.waveDownload=()=>{if(!WAVE.out)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([WAVE.out],{type:'text/plain'}));a.download=WAVE.name+'-waves.gcode';a.click();sS('> ✓ EXPORTED -WAVES.GCODE')};
+window.waveClose=()=>{if(WAVE.group){sc.remove(WAVE.group);WAVE.group.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});WAVE.group=null}WAVE.src=WAVE.out=null;if(msh)msh.visible=true;
+  ['bWave','bWaveDl','bWaveClose'].forEach(id=>{const b=$(id);if(b)b.disabled=1});const st=$('waveSt');if(st)st.classList.add('hi');sS('> ∿ G-CODE CLOSED')};
+
 </script>
 </body>
 </html>
