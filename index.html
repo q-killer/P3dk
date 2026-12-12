@@ -6,7 +6,7 @@
             Support Foundry (columns+Fibonacci vines) | Topology Opt (SIMP) | Elongate
             Occam Cleaver (both halves + alignment pins + zip export)
             ◉ INDRA'S NET — WebXR depth scan → TSDF → watertight STL
-            ✶ SPLAT FORGE — Gaussian splat viewer (.ply/.splat/.ksplat) + mesh conversion
+            ✶ SPLAT FORGE — Gaussian splat viewer (.ply/.spz/.sog/.rad/.splat via Gaussian-Splat-Lite; .ksplat via gaussian-splats-3d) + mesh conversion
             ViewCube | undo/redo | IDB session | day/night theme
   SCAN PIPELINE: WebXR AR (ARCore/LiDAR depth-sensing) → ring buffer → Web Worker TSDF
     → marching cubes → manifold-3d repair → watertight STL in scene
@@ -234,7 +234,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
 ].forEach(f=>w[f]=stub(f));
 })();
 </script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","@mkkellogg/gaussian-splats-3d":"https://cdn.jsdelivr.net/npm/@mkkellogg/gaussian-splats-3d@0.4.7/build/gaussian-splats-3d.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/","@mkkellogg/gaussian-splats-3d":"https://cdn.jsdelivr.net/npm/@mkkellogg/gaussian-splats-3d@0.4.7/build/gaussian-splats-3d.module.js","three/webgpu":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js","three/tsl":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js","gaussian-splat-lite":"https://cdn.jsdelivr.net/npm/gaussian-splat-lite@1.11.1/dist/gaussian-splat-lite.module.min.js"}}</script>
 </head>
 <body style="margin:0;overflow:hidden;background:var(--bg)">
 <div id=fh>
@@ -263,7 +263,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
   <div class=pnl id=pSys>
     <div class="ph cl" onclick="window.tP(this)"><span>&#x3A3; I/O</span><span class=tg>MESH &bull; SPLAT &bull; URL</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
-      <div class=fw><button class="btn m" style="width:100%">[ &#x21E9; OPEN FILE ]</button><input type=file id=F accept=".stl,.obj,.ply,.3mf,.glb,.gltf,.splat,.ksplat"></div>
+      <div class=fw><button class="btn m" style="width:100%">[ &#x21E9; OPEN FILE ]</button><input type=file id=F accept=".stl,.obj,.ply,.3mf,.glb,.gltf,.splat,.ksplat,.spz,.sog,.rad"></div>
       <div class=r style="margin-top:3px"><input type=text id=loadURL placeholder="https://..." style="flex:1;font-size:8px"><button class=btn onclick="window.loadURL(document.getElementById('loadURL').value)" style="margin-left:3px;white-space:nowrap">[ &#x21D2; GO ]</button></div>
       <div class="nt nh" style="margin-top:2px">&#x21E9; drag any file onto the 3D view</div>
       <div class=g2 style="margin-top:3px"><button class=btn id=bRst onclick="window.rstM()" disabled>[ &#8635; RESTORE ]</button><button class="btn r2" id=bHeal onclick="window.healMesh()" disabled>[ &#8853; HEAL ]</button></div>
@@ -418,7 +418,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
     </div>
   </div>
   <div class=pnl id=pSplat>
-    <div class="ph cl" onclick="window.tP(this)"><span>&#x2736; SPLAT FORGE</span><span class=tg>.PLY .SPLAT .KSPLAT</span><span class=ar>&#9658;</span></div>
+    <div class="ph cl" onclick="window.tP(this)"><span>&#x2736; SPLAT FORGE</span><span class=tg>.PLY .SPZ .SOG .RAD .SPLAT</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
       <div class=nt>Load via &#x3A3; I/O &#x2192; OPEN FILE or drag onto canvas.</div>
       <div id=splatSt class="nt hi"></div>
@@ -911,7 +911,7 @@ async function loadAny(file,nameHint){
   window.srcFN=(file?.name||nameHint||'model').replace(/\.[^.]+$/,'');
   sS('> \u03a3 LOADING '+name+'...');
   // Splat formats always go to splat viewer
-  if(['splat','ksplat'].includes(ext)){
+  if(['splat','ksplat','spz','sog','rad'].includes(ext)){
     const buf=file instanceof File?await file.arrayBuffer():file;
     window.loadSplat(buf,file?.name||nameHint);return;
   }
@@ -921,6 +921,8 @@ async function loadAny(file,nameHint){
     try{
       if(ext==='stl') return onMeshLoaded(new STLLoader().parse(buf));
       if(ext==='ply'){
+        // 3D Gaussian Splatting PLYs carry f_dc_*/scale_* properties: send them to the splat viewer
+        {const hd=new TextDecoder().decode(new Uint8Array(buf,0,M.min(buf.byteLength,4096)));if(/property float (f_dc_0|scale_0)/.test(hd.split('end_header')[0])){window.loadSplat(buf,name);return}}
         const g=new PLYLoader().parse(buf);
         // Heuristic: if PLY has no index and >200k verts, likely a splat point cloud
         if(!g.index&&g.attributes.position?.count>200000){
@@ -2950,43 +2952,53 @@ async function loadGS3D(){
   }
 }
 
+// .splat (antimatter15 layout, 32 bytes per splat) → 3DGS binary PLY, so one engine handles it
+function splatToPly(buf){
+  const n=buf.byteLength/32|0,f=new Float32Array(buf,0,n*8),u=new Uint8Array(buf),props=['x','y','z','f_dc_0','f_dc_1','f_dc_2','opacity','scale_0','scale_1','scale_2','rot_0','rot_1','rot_2','rot_3'];
+  const head=new TextEncoder().encode(`ply\nformat binary_little_endian 1.0\nelement vertex ${n}\n${props.map(p=>'property float '+p).join('\n')}\nend_header\n`);
+  const out=new Uint8Array(head.length+n*props.length*4);out.set(head);const o=new Float32Array(out.buffer,head.length);
+  const SH=.28209479177387814,lg=v=>M.log(M.max(v,1e-8));
+  for(let i=0;i<n;i++){const q=i*14,b=i*32;o[q]=f[i*8];o[q+1]=f[i*8+1];o[q+2]=f[i*8+2];
+    for(let c=0;c<3;c++)o[q+3+c]=(u[b+24+c]/255-.5)/SH;const a=M.min(M.max(u[b+27]/255,1e-4),1-1e-4);o[q+6]=M.log(a/(1-a));
+    for(let c=0;c<3;c++)o[q+7+c]=lg(f[i*8+3+c]);for(let c=0;c<4;c++)o[q+10+c]=(u[b+28+c]-128)/128}
+  return out;
+}
+let GSL=null,gslRenderer=null,splatLite=null;
+async function loadGSL(){if(GSL)return GSL;sS('> ✶ LOADING SPLAT ENGINE...');GSL=await import('gaussian-splat-lite');return GSL}
+const removeSplats=()=>{
+  if(splatDropIn){sc.remove(splatDropIn);splatDropIn.dispose?.();splatDropIn=null}
+  if(splatLite){splatLite.removeFromParent();splatLite.dispose?.();splatLite=null}
+  window._splatUpdate=null;
+};
 window.loadSplat=async(urlOrBuf,fileName)=>{
   sS('> ✶ LOADING SPLAT...');
   try{
-    const gs=await loadGS3D();
-    // Remove previous splat if any
-    if(splatDropIn){sc.remove(splatDropIn);splatDropIn.dispose?.();splatDropIn=null}
-    // DropInViewer integrates with an existing Three.js scene
-    splatDropIn=new gs.DropInViewer({
-      gpuAcceleratedSort:true,
-      selfDrivenMode:false, // P3dK drives the render loop
-      renderer:rn,
-      camera:cm,
-      useBuiltInControls:false,
-      sharedMemoryForWorkers:false, // safer cross-origin default
-      integerBasedSort:true,
-      splatSortDistanceMapPrecision:16,
-      freeIntermediateSplatData:false // keep for point-cloud extraction
-    });
-    sc.add(splatDropIn);
-    // Determine format from filename or url
-    const url=urlOrBuf||'';
-    const alpha=+($('SP_ALPHA')||{value:5}).value;
-    if(typeof urlOrBuf==='string'&&url.length>4){
-      await splatDropIn.addSplatScenes([{path:url,splatAlphaRemovalThreshold:alpha,progressiveLoad:true}]);
-    }else if(urlOrBuf instanceof ArrayBuffer||urlOrBuf instanceof Uint8Array){
-      // Blob URL from file input
-      const blob=new Blob([urlOrBuf]);
-      const burl=URL.createObjectURL(blob);
-      await splatDropIn.addSplatScenes([{path:burl,splatAlphaRemovalThreshold:alpha,format:fileName?.endsWith('.splat')?0:fileName?.endsWith('.ksplat')?1:2}]);
+    removeSplats();
+    const name=(fileName||(typeof urlOrBuf==='string'?urlOrBuf.split('?')[0]:'')||'').toLowerCase(),ext=name.split('.').pop();
+    if(ext==='ksplat'){
+      // .ksplat is the older viewer's own format: keep using it for these files
+      const gs=await loadGS3D();
+      splatDropIn=new gs.DropInViewer({gpuAcceleratedSort:true,selfDrivenMode:false,renderer:rn,camera:cm,useBuiltInControls:false,sharedMemoryForWorkers:false,integerBasedSort:true,splatSortDistanceMapPrecision:16,freeIntermediateSplatData:false});
+      sc.add(splatDropIn);
+      const alpha=+($('SP_ALPHA')||{value:5}).value;
+      const path=typeof urlOrBuf==='string'?urlOrBuf:URL.createObjectURL(new Blob([urlOrBuf]));
+      await splatDropIn.addSplatScenes([{path,splatAlphaRemovalThreshold:alpha,format:1,progressiveLoad:typeof urlOrBuf==='string'}]);
+      window._splatUpdate=()=>splatDropIn?.update?.();window.__splatEngine='gaussian-splats-3d';
+    }else{
+      // PLY, SPZ, SOG, RAD and .splat: Gaussian-Splat-Lite on P3dK's own renderer
+      const L=await loadGSL();
+      if(!gslRenderer){gslRenderer=new L.GaussianSplatRenderer({renderer:rn});sc.add(gslRenderer)}
+      let bytes=typeof urlOrBuf==='string'?await (await fetch(urlOrBuf)).arrayBuffer():urlOrBuf;
+      let fname=name||'model.ply';
+      if(ext==='splat'){bytes=splatToPly(bytes instanceof Uint8Array?bytes.slice().buffer:bytes);fname=fname.replace(/\.splat$/,'.ply')}
+      splatLite=new L.SplatMesh({fileBytes:bytes,fileName:fname});
+      sc.add(splatLite);await splatLite.initialized;window.__splatEngine='gaussian-splat-lite';
     }
-    splatLoadedUrl=url;
+    splatLoadedUrl=typeof urlOrBuf==='string'?urlOrBuf:'';
     if($('bSplatMesh'))$('bSplatMesh').disabled=0;
     if($('bSplatClose'))$('bSplatClose').disabled=0;
     const st=$('splatSt');if(st){st.classList.remove('hi');st.textContent='✶ SPLAT LOADED — viewing in scene';st.style.color='#0f9'}
     sS('> ✶ SPLAT RENDERING');
-    // Hook splat update into render loop
-    window._splatUpdate=()=>splatDropIn.update?.();
   }catch(err){
     sS('> ✶ SPLAT LOAD ERR: '+err.message);console.error(err);
     const st=$('splatSt');if(st){st.classList.remove('hi');st.textContent='✗ '+err.message;st.style.color='#f77'}
@@ -2997,7 +3009,7 @@ window.loadSplat=async(urlOrBuf,fileName)=>{
 
 // Extract splat centroids as point cloud, run TSDF, produce watertight mesh
 window.splatToMesh=async()=>{
-  if(!splatDropIn||!GS3D){sS('> ✶ LOAD A SPLAT FIRST');return}
+  if(!splatLite&&!(splatDropIn&&GS3D)){sS('> ✶ LOAD A SPLAT FIRST');return}
   sS('> ✶ EXTRACTING SPLAT POINT CLOUD...');await new Promise(r=>setTimeout(r,30));
   try{
     // Extract splat positions from the viewer's internal scene
@@ -3009,7 +3021,9 @@ window.splatToMesh=async()=>{
     // Try to access internal splat data — position is stored in SplatBuffer
     // Fallback: use the viewer's splatMesh if direct access fails
     let extracted=false;
-    try{
+    if(splatLite){const tot=splatLite.numSplats,stp=Math.max(1,Math.ceil(tot/maxSplats));splatLite.updateMatrixWorld(true);const mw=splatLite.matrixWorld,v=new T.Vector3();
+      splatLite.forEachSplat((i,c)=>{if(i%stp)return;v.copy(c).applyMatrix4(mw);pts.push(v.x,v.y,v.z)});extracted=pts.length>0}
+    if(!extracted)try{
       // Direct access to splat positions (API may vary by version)
       const splatMesh=gs.splatMesh||gs._splatMesh||gs.getSplatMesh?.();
       if(splatMesh?.getSplatCenter&&splatMesh.getSplatCount){
@@ -3123,8 +3137,8 @@ window.splatToMesh=async()=>{
 };
 
 window.closeSplatViewer=()=>{
-  if(splatDropIn){sc.remove(splatDropIn);splatDropIn.dispose?.();splatDropIn=null;window._splatUpdate=null}
-  GS3D=null;splatLoadedUrl=null;
+  removeSplats();
+  splatLoadedUrl=null;
   if($('bSplatMesh'))$('bSplatMesh').disabled=1;
   if($('bSplatClose'))$('bSplatClose').disabled=1;
   const st=$('splatSt');if(st){st.classList.add('hi')}
