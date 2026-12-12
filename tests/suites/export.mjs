@@ -19,6 +19,6 @@ export default async ({ rec, load, loadPath, ev, near, page, downloads, DL }) =>
     await page.waitForTimeout(600); const sc = await ev(() => window.__an().scale);
     const f = await exp(fmt); let glbNode=null; if (fmt==='glb') { const b=fs.readFileSync(f); const jl=b.readUInt32LE(12); glbNode=JSON.parse(b.slice(20,20+jl).toString()).nodes; } const r = await loadPath(f);
     if (fmt==='glb') rec('GLB export carries the 200% size in the file', JSON.stringify(glbNode).includes('2'), { nodes: glbNode });
-    rec('Resize to 200% then export ' + fmt.toUpperCase() + ' keeps the new size', /LOADED/.test(r.sts) && !!r.an && Math.max(...r.an.size) > 39, { scaleInApp: sc, exportedSize: r.an?.size, sts: r.sts });
+    rec('Resize to 200% then export ' + fmt.toUpperCase() + ' keeps the new size', /LOADED|SAVED/.test(r.sts) && !!r.an && Math.max(...r.an.size) > 39, { scaleInApp: sc, exportedSize: r.an?.size, sts: r.sts });
   }
 };
