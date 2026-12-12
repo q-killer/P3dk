@@ -107,7 +107,8 @@ select{width:100%;background:var(--bg);color:var(--dm);border:1px solid var(--bh
 .abx{position:relative;z-index:2;width:90%;max-width:400px;max-height:85vh;overflow-y:auto;background:var(--p);border:1px solid var(--bh);padding:18px;backdrop-filter:blur(8px)}
 .abx h1{color:#f0f;margin:0 0 4px;font-size:14px;letter-spacing:3px}
 .abx p{color:var(--dm);line-height:1.6;font-size:9px;margin:3px 0}
-@media(max-width:768px) and (pointer:coarse){#ui{top:auto;bottom:0;left:0;width:100%;max-height:55vh;border-right:none;border-top:1px solid var(--bh);border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}#ui.col{transform:translateY(100%)}#tog{top:auto;left:14px;bottom:calc(55vh + 10px)}#tog.col{bottom:max(12px,env(safe-area-inset-bottom))}#fh{bottom:calc(55vh + 10px);left:52px;transition:bottom .3s,left .3s}#fh.col{bottom:max(12px,env(safe-area-inset-bottom));left:52px}#hud{top:8px;right:8px}}
+/* Bottom-sheet layout: small touch screens, or any screen or window that is clearly taller than wide (a PC monitor turned to portrait) */
+@media(max-width:768px) and (pointer:coarse),(orientation:portrait) and (max-aspect-ratio:9/10){#ui{top:auto;bottom:0;left:0;width:100%;max-height:55vh;border-right:none;border-top:1px solid var(--bh);border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}#ui.col{transform:translateY(100%)}#tog{top:auto;left:14px;bottom:calc(55vh + 10px)}#tog.col{bottom:max(12px,env(safe-area-inset-bottom))}#fh{bottom:calc(55vh + 10px);left:52px;transition:bottom .3s,left .3s}#fh.col{bottom:max(12px,env(safe-area-inset-bottom));left:52px}#hud{top:8px;right:8px}}
 /* ── STATES: lowfx — auto-applied when fps<40 or tab hidden ────────────── */
 /* Kills backdrop-filter blurs and CRT overlay — biggest mobile GPU win.    */
 .lowfx body::after,.lowfx body::before{display:none}
@@ -132,8 +133,13 @@ const _flushUI=()=>{
 w.sS=m=>{_uiQ.set('sts',m);if(!_uiPending){_uiPending=true;requestAnimationFrame(_flushUI)}};
 w.uS=(e,v)=>{const el=document.getElementById(v);if(el)el.textContent=parseFloat(e.value).toFixed(e.step<1?2:0)};
 
-// Mobile breakpoint — used by togUI and future responsive logic
-const _mob=matchMedia('(max-width:768px) and (pointer:coarse)');
+// Portrait / mobile breakpoint — same query as the bottom-sheet CSS. Matches small touch screens,
+// and any screen or window clearly taller than wide, so a PC monitor turned to portrait switches too (no gyro needed)
+const _mob=matchMedia('(max-width:768px) and (pointer:coarse),(orientation:portrait) and (max-aspect-ratio:9/10)');
+w._mob=_mob;
+// When the layout flips (rotate, resize, monitor turned), drop or restore the desktop-only inline offset on the help bar
+_mob.addEventListener?.('change',()=>{const u=d.getElementById('ui'),h=d.getElementById('fh');if(!h)return;
+  if(_mob.matches)h.style.left='';else h.style.left=u?.classList.contains('col')?'14px':((u?.offsetWidth||280)+8)+'px'});
 
 // Micro-synth + haptics — procedural Web Audio API, zero external assets.
 // Creates a new AudioContext per call and force-closes after 150ms to avoid
@@ -165,6 +171,7 @@ w.togUI=()=>{
   t.textContent=c?'>>':'<<';
   w.fx?.(c?400:600); // 400Hz=collapse, 600Hz=expand
   if(h&&!_mob.matches)h.style.left=c?'14px':((u.offsetWidth||280)+8)+'px';
+  w._vOff?.();
 };
 w.tP=h=>{if(h?.nextElementSibling){h.nextElementSibling.classList.toggle('hi');h.classList.toggle('cl');w.fx?.(h.classList.contains('cl')?500:700)}};
 // Global slider haptic — single listener covers all 30+ range inputs, zero per-slider code.
@@ -821,7 +828,8 @@ function onMeshLoaded(g,yUp){
   g.computeBoundingBox();
   msh=new T.Mesh(g,getMat());window.msh=msh;sc.add(msh);mem.sv(g);
   const sy=g.boundingBox.max.y,md=M.max(g.boundingBox.max.x-g.boundingBox.min.x,sy,g.boundingBox.max.z-g.boundingBox.min.z);
-  cm.position.set(0,sy/2+md*.4,md*1.8);ct.target.set(0,sy/2,0);ct.update();
+  // In a tall window the side-to-side view is narrow, so step back further to fit the part across
+  const fa=M.max(1,1.1*innerHeight/innerWidth);cm.position.set(0,sy/2+md*.4*fa,md*1.8*fa);ct.target.set(0,sy/2,0);ct.update();
   ['XCT','bRst','XPT','XPL','X3M','XGLB','XOBJ','bHeal','bScanOvh'].forEach(id=>{const b=$(id);if(b)b.disabled=0});
   sD=false;uH();sS('> \u03a3 LOADED: '+(g.attributes.position.count/3|0).toLocaleString()+' \u25b2 \u2014 '+window.srcFN+(bad?' ('+bad+' BAD TRIANGLES DROPPED — TRY HEAL)':''));
 }
@@ -2260,7 +2268,11 @@ rn.domElement.addEventListener('wheel',e=>{
   else{e.preventDefault();const sel=$('PT');if(!sel)return;let idx=sel.selectedIndex+(e.deltaY>0?1:-1);idx=M.max(0,M.min(sel.options.length-1,idx));sel.selectedIndex=idx;$('cR')?.classList.toggle('hi',sel.value!=='char');uPrv()}
 },{passive:false,capture:true});
 window.addEventListener('mouseup',e=>{if(e.button===3)window.doU();if(e.button===4)window.doD()});
-window.onresize=()=>{cm.aspect=innerWidth/innerHeight;cm.updateProjectionMatrix();rn.setSize(innerWidth,innerHeight)};
+// In the bottom-sheet layout, centre the 3D view in the space above the panel instead of behind it
+const _vOff=()=>{const u=$('ui'),W=innerWidth,H=innerHeight;if(window._mob?.matches&&u&&!u.classList.contains('col')){const sh=M.min(u.offsetHeight,H*.55);cm.setViewOffset(W,H,0,sh/2,W,H)}else cm.clearViewOffset();cm.updateProjectionMatrix()};
+window._vOff=_vOff;window.__cm=cm;
+window.onresize=()=>{cm.aspect=innerWidth/innerHeight;rn.setSize(innerWidth,innerHeight);_vOff()};
+window._mob?.addEventListener?.('change',_vOff);_vOff();
 
 // ── SESSION IDB ─────────────────────────────────────────────────────────────────
 // ── SESSION IDB ─────────────────────────────────────────────────────────────────
