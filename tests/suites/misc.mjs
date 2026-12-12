@@ -23,7 +23,8 @@ export default async ({ rec, load, ev, near, page, downloads, logs, FIX }) => {
   if (ss.meshBtn) { await ev(() => window.splatToMesh()); for (let i=0;i<40;i++){ await page.waitForTimeout(500); if (/MESH|ERR|✔/.test(await sts())) break; } const a = await ev(() => window.msh ? window.__an() : null);
     rec('Splat Forge: splat to mesh', !!a && a.tris > 50, { a, sts: await sts() }); await ev(() => window.closeSplatViewer && window.closeSplatViewer()); }
   // CFD
-  await load('sphere.stl'); await ev(() => window.cfdStart()); await page.waitForTimeout(2500); const c1 = await ev(() => ({ sts: window.__sts(), cfd: document.getElementById('cfdSt')?.textContent }));
+  const cfdLog0 = logs.length; await load('sphere.stl'); await ev(() => window.cfdStart()); await page.waitForTimeout(2500);
+  const cfdGl = logs.slice(cfdLog0).filter(l => /Shader Error|program not valid/i.test(l)); rec('CFD Tunnel: particle shader compiles (particles draw)', cfdGl.length === 0, { errs: cfdGl.slice(0, 2) }); const c1 = await ev(() => ({ sts: window.__sts(), cfd: document.getElementById('cfdSt')?.textContent }));
   await ev(() => window.cfdBakeDrag && window.cfdBakeDrag()); await page.waitForTimeout(1500); const c2 = await ev(() => ({ sts: window.__sts(), cfd: document.getElementById('cfdSt')?.textContent }));
   await ev(() => window.cfdStop()); rec('CFD Tunnel: start, bake drag, stop', !/ERR/i.test(JSON.stringify([c1,c2])), { c1, c2 });
   // Slash commands & search

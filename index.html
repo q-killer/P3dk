@@ -3012,10 +3012,10 @@ const CFD={
     geo.setAttribute('position',new T.BufferAttribute(pos3,3).setUsage(T.DynamicDrawUsage));
     geo.setAttribute('color',new T.BufferAttribute(col3,3).setUsage(T.DynamicDrawUsage));
     // Shader material: velocity-mapped colour, soft circular sprite
+    // (Three.js declares the colour attribute itself when vertexColors is on; declaring it again breaks the shader)
     this._mat=new T.ShaderMaterial({
       uniforms:{opacity:{value:this.opacity},useColor:{value:1}},
       vertexShader:`
-        attribute vec3 color;
         varying vec3 vCol;
         void main(){
           vCol=color;
