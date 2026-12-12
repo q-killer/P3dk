@@ -21,6 +21,7 @@ export async function open() {
     if (process.env.SPARTICUZ) { const c = (await import('@sparticuz/chromium')).default; opts.executablePath = await c.executablePath(); opts.args = c.args.filter(a => !a.startsWith('--headless')); }
     if (process.env.CHROME_PATH) opts.executablePath = process.env.CHROME_PATH;
   }
+  if (BROWSER === 'firefox') opts.firefoxUserPrefs = { 'webgl.force-enabled': true, 'webgl.disabled': false };
   const browser = await pw[BROWSER].launch(opts);
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true, deviceScaleFactor: 1 });
   await ctx.route('**/*', async route => {

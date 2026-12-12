@@ -8,7 +8,10 @@ const DL = path.join(OUT, 'downloads', BROWSER + '-' + suite); fs.rmSync(DL, { r
 const results = [];
 const rec = (feature, pass, detail) => { results.push({ feature, pass, detail }); console.log((pass === null ? 'SKIP' : pass ? 'PASS' : 'FAIL') + ' | ' + feature + ' | ' + String(JSON.stringify(detail)).slice(0, 400)); };
 const { browser, page, logs } = await open();
-await page.waitForFunction(() => document.getElementById('sts').textContent.includes('ENGINE READY'), null, { timeout: 60000 });
+try { await page.waitForFunction(() => document.getElementById('sts').textContent.includes('ENGINE READY'), null, { timeout: 60000 }); }
+catch (e) { // say why the app never started, so a CI log is enough to debug it
+  const st = await page.evaluate(() => ({ sts: document.getElementById('sts')?.textContent, webgl: !!document.createElement('canvas').getContext('webgl2') || !!document.createElement('canvas').getContext('webgl') })).catch(x => ({ evalErr: String(x) }));
+  console.log('APP NEVER READY | ' + JSON.stringify(st) + '\n' + logs.slice(-25).join('\n')); await browser.close(); throw e; }
 await page.addScriptTag({ content: helpers });
 const downloads = [];
 page.on('download', async d => { const f = path.join(DL, downloads.length + '-' + d.suggestedFilename()); await d.saveAs(f); downloads.push(f); });
