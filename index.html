@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- P3dK. Copyright (C) 2026 the P3dK author (github.com/q-killer). Free software under the GNU Affero General Public License v3.0 or later; see LICENSE. Source: https://github.com/q-killer/p3dk -->
 <!-- P3dK V7.0 — PANTHEON WORKBENCH
   Single file. Code-golfed. CDN-only dependencies.
   FEATURES: Load STL/OBJ/PLY/3MF/GLB | manifold CSG | 12 patterns | face select
@@ -230,6 +231,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
   'scanOvh','genSup','rmvSup','topoRun','topoPreview','elongateDo','topoMerge','mrgSup',
   'startXRScan','stopXRScan','bakeXRMesh','loadSplat','splatToMesh','closeSplatViewer',
   'loadGcode','waveRun','waveDownload','waveClose','waveLayer',
+  'sliceRun','sliceDownload','sliceToWave','slicePrinter',
   'togCam','setCamAlpha','updGrid',
   'cfdStart','cfdStop','cfdReset','cfdBakeDrag'
 ].forEach(f=>w[f]=stub(f));
@@ -255,7 +257,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
         <div><h1 class=gl>P3dK</h1><div class=sub>V7 &middot; PANTHEON</div></div>
       </div>
     </div>
-    <a class=ib id=gearL href="/gear" target=_blank rel=noopener title="Recommended printing gear" style="text-decoration:none;font:bold 10px monospace;letter-spacing:1px;margin-left:auto;margin-right:6px">GEAR</a>
+    <a class=ib id=srcL href="https://github.com/q-killer/p3dk" target=_blank rel=noopener title="Source code (AGPL-3.0)" style="text-decoration:none;font:bold 10px monospace;letter-spacing:1px;margin-left:auto;margin-right:4px">SRC</a><a class=ib id=gearL href="/gear" target=_blank rel=noopener title="Recommended printing gear" style="text-decoration:none;font:bold 10px monospace;letter-spacing:1px;margin-right:6px">GEAR</a>
     <button class=ib id=thT onclick="event.stopPropagation();window.togT()" title="Theme">🌓</button>
   </div>
   <div class=pnl style="padding:6px 12px">
@@ -432,6 +434,24 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=g2><button class="btn y" id=bSplatMesh onclick="window.splatToMesh()" disabled>[ &#x25B3; SPLAT&#x2192;MESH ]</button><button class="btn r2" id=bSplatClose onclick="window.closeSplatViewer()" disabled>[ &#x2715; CLOSE ]</button></div>
     </div>
   </div>
+  <div class=pnl id=pSlice>
+    <div class="ph cl" onclick="window.tP(this)"><span>&#x29C9; SLICE FORGE</span><span class=tg>IN-BROWSER SLICER &middot; .GCODE</span><span class=ar>&#9658;</span></div>
+    <div class="pb hi">
+      <div class=nt>Slice the current part to G-code right here, with real tree or grid supports, or with no supports and Wave Forge overhangs.</div>
+      <div class=r><span class=lb>&#x2399; PRINTER</span><span class=vl id=slBed>235&times;235&times;265 mm</span></div>
+      <select id=SL_PR onchange="window.slicePrinter(this.value)" style="width:100%"><option value=n4 selected>Elegoo Neptune 4 / 4 Pro</option><option value=n4max>Elegoo Neptune 4 Max</option><option value=a1>Bambu Lab A1</option><option value=a1m>Bambu Lab A1 mini</option><option value=x1>Bambu Lab X1 / P1</option><option value=mk4>Prusa MK4</option><option value=e3>Creality Ender-3 V3</option><option value=k1>Creality K1</option></select>
+      <div class=g2><select id=SL_MAT><option selected>PLA</option><option>PETG</option><option>ABS</option><option>TPU</option></select><select id=SL_SUP><option value=off>NO SUPPORTS</option><option value=tree selected>TREE SUPPORTS</option><option value=grid>GRID SUPPORTS</option><option value=waves>WAVES (NO SUPPORTS)</option></select></div>
+      <div class=r><span class=lb>&#x2261; LAYER mm</span><span class=vl id=slLhV>0.2</span></div><input type=range id=SL_LH min=.08 max=.32 step=.04 value=.2 oninput="window.uS(this,'slLhV')">
+      <div class=r><span class=lb>&#x25A1; WALLS</span><span class=vl id=slWV>2</span></div><input type=range id=SL_W min=1 max=6 step=1 value=2 oninput="window.uS(this,'slWV')">
+      <div class=r><span class=lb>&#x25A6; INFILL %</span><span class=vl id=slInV>15</span></div><input type=range id=SL_IN min=0 max=100 step=5 value=15 oninput="window.uS(this,'slInV')">
+      <div class=g2><select id=SL_PAT><option value=gyroid selected>GYROID</option><option value=grid>GRID</option><option value=honeycomb>HONEYCOMB</option><option value=cubic>CUBIC</option><option value=rectilinear>LINES</option></select><label class="cr" style="margin:0"><input type=checkbox id=cbSlBrim> &#x25CE; BRIM</label></div>
+      <div id=slSt class="nt hi"></div>
+      <div class=dv></div>
+      <div class=g3><button class="btn g" id=bSlRun onclick="window.sliceRun()">[ &#x29C9; SLICE ]</button><button class="btn y" id=bSlDl onclick="window.sliceDownload()" disabled>[ &#x21E9; .GCODE ]</button><button class="btn m" id=bSlWave onclick="window.sliceToWave()" disabled>[ &#x223F; WAVES ]</button></div>
+      <div class=nt style="color:rgba(255,204,0,.6)">&#x26A0; New engine. The start G-code homes and draws a prime line; check it suits your printer, and watch the first layer. Bambu printers may want their own start G-code.</div>
+      <div class=nt style="opacity:.6">Engine: <a href="https://github.com/kimgh06/Three_Slicer" target=_blank rel=noopener style="color:inherit">three-slicer</a> (AGPL-3.0, derived from OrcaSlicer).</div>
+    </div>
+  </div>
   <div class=pnl id=pWave>
     <div class="ph cl" onclick="window.tP(this)"><span>&#x223F; WAVE FORGE</span><span class=tg>SUPPORT-FREE OVERHANGS &middot; .GCODE</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
@@ -509,6 +529,7 @@ window.T=T;window.M=M;window.BGU=BGU;
 // /hollow /scan /cfd /stop /reset /xr /bake
 const _cmds={
   '/wire':()=>{window.tog('w');window.sS('> ⌨ WIRE TOGGLE')},
+  '/slice':()=>{const p=document.getElementById('pSlice');p?.querySelector('.ph')?.click();window.sS('> ⌨ SLICE FORGE')},
   '/wave':()=>{const p=document.getElementById('pWave');p?.querySelector('.ph')?.click();window.sS('> ⌨ WAVE FORGE: OPEN A .GCODE')},
   '/ghost':()=>{window.tog('g');window.sS('> ⌨ GHOST TOGGLE')},
   '/grid':()=>{window.tog('gr');window.sS('> ⌨ GRID TOGGLE')},
@@ -3837,6 +3858,90 @@ window.waveRun=async()=>{
 window.waveDownload=()=>{if(!WAVE.out)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([WAVE.out],{type:'text/plain'}));a.download=WAVE.name+'-waves.gcode';a.click();sS('> ✓ EXPORTED -WAVES.GCODE')};
 window.waveClose=()=>{if(WAVE.group){sc.remove(WAVE.group);WAVE.group.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});WAVE.group=null}WAVE.src=WAVE.out=null;if(msh)msh.visible=true;
   ['bWave','bWaveDl','bWaveClose'].forEach(id=>{const b=$(id);if(b)b.disabled=1});const st=$('waveSt');if(st)st.classList.add('hi');sS('> ∿ G-CODE CLOSED')};
+
+// ── SLICE FORGE: slice the part to G-code in the browser with three-slicer (AGPL-3.0-or-later, derived from OrcaSlicer).
+//    The engine loads from the CDN on first use and runs in a module worker; if the worker can't start it runs on this thread.
+const TS_URL='https://cdn.jsdelivr.net/npm/three-slicer@0.4.5/engine/index.js';
+const SLICE={worker:null,gcode:null,name:'model',busy:false,main:null,modeUsed:''};
+const SL_PRINTERS={
+  n4:{n:'Elegoo Neptune 4 / 4 Pro',w:235,d:235,h:265},n4max:{n:'Elegoo Neptune 4 Max',w:420,d:420,h:480},
+  a1:{n:'Bambu Lab A1',w:256,d:256,h:256},a1m:{n:'Bambu Lab A1 mini',w:180,d:180,h:180},x1:{n:'Bambu Lab X1 / P1',w:256,d:256,h:256},
+  mk4:{n:'Prusa MK4',w:250,d:210,h:220},e3:{n:'Creality Ender-3 V3',w:220,d:220,h:250},k1:{n:'Creality K1',w:220,d:220,h:250}};
+const SL_MAT={PLA:[210,60,1.24],PETG:[240,80,1.27],ABS:[250,100,1.04],TPU:[225,50,1.21]};
+const slStatus=(t,c)=>{const st=$('slSt');if(st){st.classList.remove('hi');st.textContent=t;st.style.color=c||'#0f9'}};
+// The kernel's own comments are sparse; add Orca-style layer markers and a settings footer so Wave Forge and the preview can read it.
+function slAnnotate(g,p){
+  let prevZ=0;
+  const out=g.replace(/^; LAYER (\d+) Z([\d.]+)\s*$/gm,(m,n,z)=>{const h=(+z-prevZ).toFixed(3);prevZ=+z;return `;LAYER_CHANGE\n;Z:${(+z).toFixed(3)}\n;HEIGHT:${h}\n${m}`});
+  return out+`\n; generated by P3dK Slice Forge with three-slicer 0.4.5 (AGPL-3.0-or-later)\n; layer_height = ${p.layer_height}\n; line_width = ${p.line_width}\n; nozzle_diameter = ${p.nozzle_diameter}\n; filament_diameter = ${p.filament_diameter}\n; retraction_length = ${p.retract_length}\n; retraction_speed = 30\n; travel_speed = ${p.travel_speed}\n`;
+}
+function slWorker(){
+  if(SLICE.worker)return SLICE.worker;
+  const src=`import{createSlicer}from'${TS_URL}';let S=null;
+self.onmessage=async e=>{try{S=S||await createSlicer();self.postMessage({type:'ready'});
+const r=S.slice(e.data.stl,e.data.params,{onProgress:(d,t)=>self.postMessage({type:'progress',d,t})});
+self.postMessage({type:'done',gcode:r.gcode,stats:{layers:r.stats.layers,filament_mm:r.stats.filament_mm,time_estimate:r.stats.time_estimate,over_bed:r.stats.over_bed},warnings:r.warnings||[]})}
+catch(err){self.postMessage({type:'error',error:String(err&&err.message||err)})}};self.postMessage({type:'boot'});`;
+  const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
+  SLICE.worker=new Worker(url,{type:'module'});SLICE.workerURL=url;return SLICE.worker;
+}
+function slRunWorker(stl,params,onProg){
+  return new Promise((res,rej)=>{
+    let w;try{w=slWorker()}catch(e){rej(e);return}
+    let started=false;const to=setTimeout(()=>{if(!started){w.terminate();SLICE.worker=null;rej(new Error('slicer worker did not start'))}},20000);
+    w.onerror=e=>{clearTimeout(to);w.terminate();SLICE.worker=null;rej(new Error(e.message||'slicer worker failed'))};
+    w.onmessage=e=>{const d=e.data;if(d.type==='boot'||d.type==='ready'){started=true;clearTimeout(to);return}
+      if(d.type==='progress')onProg(d.d/d.t);else if(d.type==='done')res(d);else if(d.type==='error'){rej(new Error(d.error))}};
+    w.postMessage({stl,params},[stl.buffer]);
+  });
+}
+async function slRunMain(stl,params,onProg){
+  SLICE.main=SLICE.main||await (await import(TS_URL)).createSlicer();
+  const r=SLICE.main.slice(stl,params,{onProgress:(d,t)=>onProg(d/t)});
+  return {gcode:r.gcode,stats:r.stats,warnings:r.warnings||[]};
+}
+window.slicePrinter=v=>{const p=SL_PRINTERS[v];const el=$('slBed');if(el&&p)el.textContent=`${p.w}×${p.d}×${p.h} mm`};
+window.sliceRun=async()=>{
+  if(!msh){sS('> LOAD A MESH FIRST');return}
+  if(SLICE.busy)return;
+  const pr=SL_PRINTERS[$('SL_PR')?.value||'n4']||SL_PRINTERS.n4,mat=$('SL_MAT')?.value||'PLA',[tN,tB,dens]=SL_MAT[mat]||SL_MAT.PLA;
+  const sup=$('SL_SUP')?.value||'off',lh=+($('SL_LH')?.value||.2),walls=+($('SL_W')?.value||2),inf=+($('SL_IN')?.value||15);
+  msh.updateMatrixWorld(true);const g=zUpGeo(msh.geometry,msh.matrixWorld);g.computeBoundingBox();const b=g.boundingBox;
+  const sx=b.max.x-b.min.x,sy=b.max.y-b.min.y,sz=b.max.z-b.min.z;
+  if(sx>pr.w-10||sy>pr.d-10||sz>pr.h){g.dispose();slStatus(`✕ Part is ${sx.toFixed(0)}×${sy.toFixed(0)}×${sz.toFixed(0)} mm, too big for the ${pr.n} (${pr.w}×${pr.d}×${pr.h} mm). Scale it down first.`,'#f55');sS('> ⧉ TOO BIG FOR THE BED');return}
+  // plate-local coordinates: the kernel adds the bed centre itself, so centre the part on 0,0 and sit it on Z=0
+  g.translate(-(b.min.x+b.max.x)/2,-(b.min.y+b.max.y)/2,-b.min.z);
+  const stl=new Uint8Array(new STLExporter().parse(new T.Mesh(g),{binary:true}).buffer.slice(0));g.dispose();
+  const zTop=M.min(pr.h,M.ceil(sz+10));
+  const params={layer_height:lh,first_layer_height:M.max(lh,.2),line_width:.42,nozzle_diameter:.4,filament_diameter:1.75,wall_loops:walls,wall_generator:'arachne',
+    infill_density:inf/100,sparse_infill_pattern:$('SL_PAT')?.value||'gyroid',top_shell_layers:M.max(3,M.round(.8/lh)),bottom_shell_layers:M.max(3,M.round(.6/lh)),
+    nozzle_temp:tN,bed_temp:tB,print_speed:mat==='TPU'?25:60,first_layer_speed:20,travel_speed:150,retract_length:mat==='TPU'?0:.8,skirt_loops:1,
+    brim_width:$('cbSlBrim')?.checked?5:0,bed_width:pr.w,bed_depth:pr.d,bed_height:pr.h,
+    enable_support:sup==='grid'||sup==='tree',support_style:sup==='tree'?'tree':'grid',tree_style:'organic',support_threshold_angle:30,
+    machine_start_gcode:`G28 ; home all axes\nG1 Z5 F3000\nG92 E0\nG1 X3 Y20 Z0.3 F5000 ; prime line\nG1 X3 Y${M.min(pr.d-20,120)} E12 F1500\nG1 X3.4 Y${M.min(pr.d-20,120)} F5000\nG1 X3.4 Y20 E12 F1500\nG92 E0`,
+    machine_end_gcode:`G1 E-2 F1800\nG1 Z${zTop} F600\nG1 X5 Y${pr.d-5} F3000\nM84 ; motors off`};
+  SLICE.busy=true;SLICE.gcode=null;['bSlDl','bSlWave'].forEach(id=>{const e=$(id);if(e)e.disabled=1});const bt=$('bSlRun');if(bt)bt.disabled=1;
+  slStatus('⧉ Loading the slicing engine (about 6 MB the first time)…','#fc0');sS('> ⧉ SLICING…');
+  const onProg=p=>{slStatus(`⧉ Slicing… ${M.round(p*100)}%`,'#fc0')};
+  let r;
+  try{
+    try{r=await slRunWorker(stl.slice(),params,onProg);SLICE.modeUsed='worker'}
+    catch(e){console.warn('[slice] worker path failed, slicing on the main thread:',e.message);slStatus('⧉ Slicing (this can pause the page for a moment)…','#fc0');await new Promise(r=>setTimeout(r,30));r=await slRunMain(stl,params,onProg);SLICE.modeUsed='main'}
+  }catch(e){SLICE.busy=false;if(bt)bt.disabled=0;slStatus('✕ Slicing failed: '+e.message,'#f55');sS('> ⧉ SLICE ERR: '+e.message);return}
+  SLICE.busy=false;if(bt)bt.disabled=0;
+  if(!r.gcode||r.gcode.length<200){slStatus('✕ The slicer returned no G-code for this part.','#f55');return}
+  SLICE.gcode=slAnnotate(r.gcode,params);SLICE.name=(window.srcFN||'model')+'-p3dk-'+mat.toLowerCase()+'-'+lh+'mm';SLICE.sup=sup;
+  const grams=r.stats.filament_mm*M.PI*.875*.875/1000*dens,t=r.stats.time_estimate||0,hh=M.floor(t/3600),mm=M.round(t%3600/60);
+  const warn=(r.warnings||[]).length?' ⚠ '+r.warnings.join(', '):'';
+  slStatus(`✓ ${r.stats.layers} layers · ${(r.stats.filament_mm/1000).toFixed(2)} m (${grams.toFixed(0)} g ${mat}) · about ${hh?hh+' h ':''}${mm} min${warn}`,warn?'#fc0':'#0f9');
+  ['bSlDl','bSlWave'].forEach(id=>{const e=$(id);if(e)e.disabled=0});
+  await window.loadGcode(SLICE.gcode,SLICE.name+'.gcode');
+  if(sup==='waves'){const p=$('pWave');const pb=p?.querySelector('.pb');if(pb&&pb.classList.contains('hi'))p.querySelector('.ph')?.click();await window.waveRun()}
+  sS(`> ⧉ SLICED: ${r.stats.layers} LAYERS`);
+};
+window.sliceDownload=()=>{if(!SLICE.gcode){sS('> ⧉ SLICE FIRST');return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([SLICE.gcode],{type:'text/plain'}));a.download=SLICE.name+'.gcode';a.click();sS('> ⧉ G-CODE SAVED')};
+window.sliceToWave=async()=>{if(!SLICE.gcode){sS('> ⧉ SLICE FIRST');return}await window.loadGcode(SLICE.gcode,SLICE.name+'.gcode');const p=$('pWave');const pb=p?.querySelector('.pb');if(pb&&pb.classList.contains('hi'))p.querySelector('.ph')?.click();sS('> ⧉ SENT TO WAVE FORGE')};
+window.SLICE=SLICE;window.slAnnotate=slAnnotate;
 
 </script>
 </body>

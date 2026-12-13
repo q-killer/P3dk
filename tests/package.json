@@ -10,11 +10,12 @@
   },
   "dependencies": {
     "@mkkellogg/gaussian-splats-3d": "0.4.7",
+    "gaussian-splat-lite": "1.11.1",
     "manifold-3d": "4.0.0",
-    "three": "0.187.0",
-    "playwright": "1.63.0",
     "pixelmatch": "6.0.0",
+    "playwright": "1.63.0",
     "pngjs": "7.0.0",
-    "gaussian-splat-lite": "1.11.1"
+    "three": "0.187.0",
+    "three-slicer": "0.4.5"
   }
 }
