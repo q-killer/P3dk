@@ -914,7 +914,7 @@ window.healMesh=()=>{if(!msh)return;
     for(const T2 of closed){const map=new Map(),vp=[],tv=[];for(const t of T2)for(const v of t){let j=map.get(v);if(j===undefined){j=vp.length/3;map.set(v,j);vp.push(Vx[v*3],Vx[v*3+1],Vx[v*3+2])}tv.push(j)}
       try{const mf=m.track(wasm.Manifold.ofMesh(new wasm.Mesh({numProp:3,vertProperties:new Float32Array(vp),triVerts:new Uint32Array(tv)})));if(!mf.isEmpty())ms.push(mf)}catch(e){failed++}}
     if(failed)throw new Error(failed+' PART'+(failed>1?'S':'')+' STILL HAVE TANGLED EDGES');if(!ms.length)throw new Error('NOTHING SOLID LEFT');
-    let r=ms[0];for(let i=1;i<ms.length;i++)r=m.track(r.add(ms[i]));if(r.getProperties().volume<=0)throw new Error('NO VOLUME LEFT');return manifold2geo(r)})}
+    let r=ms[0];for(let i=1;i<ms.length;i++)r=m.track(r.add(ms[i]));if(r.volume()<=0)throw new Error('NO VOLUME LEFT');return manifold2geo(r)})}
   catch(e){sS('> HEAL ERR: COULDN\'T MAKE IT WATERTIGHT ('+e.message+'). MODEL LEFT AS IT WAS');return}
   const did=[filled&&filled+' HOLE'+(filled>1?'S':'')+' FILLED',flips&&flips+' TRIANGLE'+(flips>1?'S':'')+' TURNED',inverted&&'INSIDE-OUT FIXED',dup&&dup+' DUPLICATE'+(dup>1?'S':'')+' REMOVED',(deg+bad)&&(deg+bad)+' BROKEN TRIANGLE'+(deg+bad>1?'S':'')+' REMOVED',loose&&loose+' LOOSE TRIANGLE'+(loose>1?'S':'')+' REMOVED',closed.length>1&&closed.length+' SEPARATE PARTS'].filter(Boolean);
   ng.computeVertexNormals();msh.geometry.dispose();msh.geometry=ng;mem.sv(ng);uH();sS('> ⊕ HEALED: '+(did.length?did.join(', '):'NOTHING TO FIX')+' — WATERTIGHT')};
@@ -1348,8 +1348,8 @@ window.applySlice=async(keepAOnly=false)=>{
       let hA=m.track(base.intersect(cutter));
       // Half B = base SUBTRACT cutter
       let hB=m.track(base.subtract(cutter));
-      const bv=base.getProperties().volume;
-      if(hA.getProperties().volume<bv*0.005||hB.getProperties().volume<bv*0.005)throw new Error('cut too close to the edge, one half would be empty');
+      const bv=base.volume();
+      if(hA.volume()<bv*0.005||hB.volume()<bv*0.005)throw new Error('cut too close to the edge, one half would be empty');
 
       // Add alignment pins if requested
       if(addPins&&pinCount>0){
@@ -1380,7 +1380,7 @@ window.applySlice=async(keepAOnly=false)=>{
           // Skip a pin (and its hole) unless it sits fully inside the part with a little wall around it
           const chkG=new T.CylinderGeometry(holeR+0.4,holeR+0.4,pinH,16).toNonIndexed();chkG.computeVertexNormals();chkG.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(pinQ));chkG.translate(px,py,pz);
           const chkM=m.track(geo2manifold(chkG));chkG.dispose();
-          if(m.track(base.intersect(chkM)).getProperties().volume<chkM.getProperties().volume*0.97){pinsSkipped++;continue}
+          if(m.track(base.intersect(chkM)).volume()<chkM.volume()*0.97){pinsSkipped++;continue}
           // Hole in half B (subtract slightly larger cylinder)
           const holeG=new T.CylinderGeometry(holeR,holeR,pinH,16).toNonIndexed();holeG.computeVertexNormals();
           holeG.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(pinQ));holeG.translate(px,py,pz);
@@ -1437,10 +1437,10 @@ window.hollowMesh=async()=>{
     ['normal','uv','color'].forEach(a=>ig.deleteAttribute(a));ig=BGU.mergeVertices(ig,.001);
     offsetInward(ig,thick);
     const ng=withManifold(m=>{const outer=m.track(geo2manifold(og));let inner;try{inner=m.track(geo2manifold(ig))}catch(e){throw new Error('wall too thick for this shape')}
-      const ov=outer.getProperties().volume,iv=inner.getProperties().volume;
+      const ov=outer.volume(),iv=inner.volume();
       // A wall thicker than the part's local radius turns the inner surface inside out; refuse rather than make a broken shell
-      if(!(iv>ov*0.01)||!(iv<ov)||m.track(inner.subtract(outer)).getProperties().volume>iv*0.01)throw new Error('wall too thick for this shape');
-      const sh=m.track(outer.subtract(inner));if(sh.isEmpty()||!(sh.getProperties().volume<ov*0.995))throw new Error('wall too thick for this shape');return manifold2geo(sh)});
+      if(!(iv>ov*0.01)||!(iv<ov)||m.track(inner.subtract(outer)).volume()>iv*0.01)throw new Error('wall too thick for this shape');
+      const sh=m.track(outer.subtract(inner));if(sh.isEmpty()||!(sh.volume()<ov*0.995))throw new Error('wall too thick for this shape');return manifold2geo(sh)});
     ig.dispose();og.dispose();msh.scale.set(1,1,1);msh.position.set(0,0,0);msh.rotation.set(0,0,0);['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));msh.geometry.dispose();msh.geometry=ng;mem.sv(ng);uH();sS('> \u2714 SHELL CREATED');sD=true}catch(e){sS('> HOLLOW ERR: '+e.message)}
 };
 // ── TPMS LATTICES (Manifold levelSet) ───────────────────────────────────────────
