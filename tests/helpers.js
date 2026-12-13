@@ -14,7 +14,7 @@ window.__an = (g) => {
   let open = 0, nonman = 0; for (const c of und.values()) { if (c === 1) open++; else if (c > 2) nonman++; }
   let flipped = 0; for (const c of dir.values()) if (c > 1) flipped++;
   geo.computeBoundingBox(); const bb = geo.boundingBox; const s = bb.getSize(new T.Vector3());
-  let mstat = null; try { mstat = window.withManifold(m => { const mf = m.track(window.geo2manifold(geo)); const pr = mf.getProperties(); return { ok: !mf.isEmpty(), vol: +pr.volume.toFixed(2), genus: mf.genus() }; }); } catch (e) { mstat = { err: e.message }; }
+  let mstat = null; try { mstat = window.withManifold(m => { const mf = m.track(window.geo2manifold(geo)); const vol = mf.getProperties ? mf.getProperties().volume : mf.volume(); return { ok: !mf.isEmpty(), vol: +vol.toFixed(2), genus: mf.genus() }; }); } catch (e) { mstat = { err: e.message }; }
   return { tris: p.count/3, open, nonman, flipped, degen, watertight: open===0 && nonman===0, vol: +vol.toFixed(2), size: [s.x,s.y,s.z].map(v=>+v.toFixed(2)), manifold: mstat, scale: window.msh ? [window.msh.scale.x, window.msh.scale.y, window.msh.scale.z] : null };
 };
 window.__sts = () => document.getElementById('sts').textContent;
