@@ -68,6 +68,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:499;b
 .r{display:flex;justify-content:space-between;align-items:center;gap:4px}
 .lb{font-size:9px;color:var(--dm);letter-spacing:1px;flex-shrink:0;font-weight:bold}
 .vl{font-size:10px;color:var(--ac);font-weight:bold;min-width:30px;text-align:right}
+.nt.nh{color:rgba(0,255,200,.55)}.lm .nt.nh{color:#00695c}
 .nt{font-size:8px;color:rgba(100,200,255,.7);padding:4px 6px;border:1px dashed rgba(0,200,255,.3);line-height:1.5}
 input[type=number]{width:46px;background:var(--bg);color:var(--ac);border:1px solid var(--bh);padding:3px;font:bold 10px monospace;outline:none;text-align:center}
 input[type=range]{accent-color:#f0f;width:100%;cursor:pointer}
@@ -78,7 +79,7 @@ select{width:100%;background:var(--bg);color:var(--dm);border:1px solid var(--bh
 .dv{border:none;border-top:1px dashed rgba(0,220,255,.3);margin:2px 0}
 .btn{background:var(--bb);color:var(--ac);border:1px solid var(--bh);padding:6px;width:100%;cursor:pointer;font:bold 9px 'Courier New';letter-spacing:1px;transition:all .12s;text-shadow:0 0 5px var(--bh)}
 .btn:hover:not(:disabled){background:var(--bl);border-color:var(--fg);box-shadow:0 0 12px var(--bh);color:#fff}
-.btn:disabled{border-color:#223;color:#446;cursor:not-allowed;text-shadow:none}
+.btn:disabled{opacity:.45;filter:saturate(.5);cursor:not-allowed;text-shadow:none}.lm .btn:disabled{opacity:.7}
 .m{color:#ff66ff;border-color:rgba(255,0,255,.55)}.m:hover:not(:disabled){background:rgba(255,0,255,.18);border-color:#f0f}
 .g{color:#0f9;border-color:rgba(0,255,153,.5)}.g:hover:not(:disabled){background:rgba(0,255,153,.18)}
 .r2{color:#f77;border-color:rgba(255,80,80,.5)}.r2:hover:not(:disabled){background:rgba(255,80,80,.18)}
@@ -263,7 +264,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
     <div class="pb hi">
       <div class=fw><button class="btn m" style="width:100%">[ &#x21E9; OPEN FILE ]</button><input type=file id=F accept=".stl,.obj,.ply,.3mf,.glb,.gltf,.splat,.ksplat"></div>
       <div class=r style="margin-top:3px"><input type=text id=loadURL placeholder="https://..." style="flex:1;font-size:8px"><button class=btn onclick="window.loadURL(document.getElementById('loadURL').value)" style="margin-left:3px;white-space:nowrap">[ &#x21D2; GO ]</button></div>
-      <div class=nt style="color:rgba(0,255,200,.4);margin-top:2px">&#x21E9; drag any file onto the 3D view</div>
+      <div class="nt nh" style="margin-top:2px">&#x21E9; drag any file onto the 3D view</div>
       <div class=g2 style="margin-top:3px"><button class=btn id=bRst onclick="window.rstM()" disabled>[ &#8635; RESTORE ]</button><button class="btn r2" id=bHeal onclick="window.healMesh()" disabled>[ &#8853; HEAL ]</button></div>
       <div id=mWarn class="nt hi" style="color:var(--w)">&#9651; LARGE MESH &mdash; decimated</div>
       <div class=dv></div>
@@ -281,7 +282,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=dv></div>
       <div class=g2><button class=btn id=bW onclick="window.tog('w')">[ &#x1F578; WIRE ]</button><button class=btn id=bG onclick="window.tog('g')">[ &#x1F47B; GHOST ]</button><button class="btn on" id=bGr onclick="window.tog('gr')">[ &#x25A6; GRID ]</button><button class=btn id=bSt onclick="window.tog('s')">[ &#x2605; STARS ]</button></div>
       <div class=dv></div>
-      <div class=nt style="color:rgba(0,255,200,.6)">&#x1F4F7; CAMERA FEED &mdash; live video underlay.</div>
+      <div class="nt nh">&#x1F4F7; CAMERA FEED &mdash; live video underlay.</div>
       <div id=camPermNote class=nt style="display:none"></div>
       <div class=g2><button class=btn id=bCamF onclick="window.togCam('environment')">[ &#x1F4F7; REAR CAM ]</button><button class=btn id=bCamU onclick="window.togCam('user')">[ &#x1F934; FRONT CAM ]</button></div>
       <div class=r style="margin-top:3px"><span class=lb>&#x03B1; CAM OPACITY</span><span class=vl id=camAlpV>1.0</span></div><input type=range id=CAM_ALPHA min=0.1 max=1 step=0.05 value=1 oninput="window.uS(this,'camAlpV');window.setCamAlpha(+this.value)">
@@ -303,7 +304,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x00F8; STRUT</span><span class=vl id=wv>2.0</span></div><input type=range id=W min=.1 max=50 step=.1 value=2 oninput="window.uS(this,'wv');if(window.uPrv)window.uPrv()">
       <div class=r><span class=lb>&#x2207; DEPTH mm</span><span class=vl id=xv>5.0</span></div><input type=range id=XV min=-10 max=10 step=.5 value=5 oninput="window.uS(this,'xv');if(window.uPrv)window.uPrv()">
       <div class=dv></div>
-      <button class="btn g" id=XCT onclick="window.exeC()" disabled style="padding:9px">[ &#x26A1; EXECUTE CUT ]</button>
+      <button class="btn g" id=XCT onclick="window.exeC()" disabled title="Click a face on the model first (CTRL+click adds more)" style="padding:9px">[ &#x26A1; EXECUTE CUT ]</button>
       <button class=btn id=bExcl onclick="window.togExcl()" disabled>[ &#x22A1; DRAW EXCL ]</button><button class="btn r2" id=bClrExcl onclick="window.clrExcl()" style="display:none">[ &#x2715; CLEAR EXCL ]</button>
     </div>
   </div>
@@ -391,7 +392,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
     <div class="ph cl" onclick="window.tP(this)"><span>&#x25CE; INDRA'S NET</span><span class=tg>DEPTH&#x2192;STL</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
       <div class=nt id=xrCapNote>&#x23F3; [SYS: CHK_XR]</div>
-      <div class=nt style="color:rgba(0,255,200,.5)">&#x1F4A1; Hold 30&ndash;60cm. Move slowly. Auto-stops when stable.</div>
+      <div class="nt nh">&#x1F4A1; Hold 30&ndash;60cm. Move slowly. Auto-stops when stable.</div>
       <div class=dv></div>
       <div class=r><span class=lb>&#x03C3; VOXEL mm</span><span class=vl id=xrVxV>4</span></div><input type=range id=XR_VX min=2 max=15 step=1 value=4 oninput="window.uS(this,'xrVxV')">
       <div class=r><span class=lb>&#x221E; FRAMES</span><span class=vl id=xrFrV>80</span></div><input type=range id=XR_FR min=20 max=200 step=10 value=80 oninput="window.uS(this,'xrFrV')">
@@ -402,7 +403,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=g2><button class="btn g" id=bXrStart onclick="window.startXRScan()">[ &#x1F4F7; START SCAN ]</button><button class="btn r2" id=bXrStop onclick="window.stopXRScan()" disabled>[ &#x23F9; STOP ]</button></div>
       <button class="btn m" id=bXrBake onclick="window.bakeXRMesh()" disabled style="margin-top:4px">[ &#x2234; BAKE MESH ]</button>
       <div class=dv></div>
-      <div class=nt style="color:rgba(0,255,200,.4)">&#x2139; Android Chrome+ARCore &middot; iOS: WebXR Viewer &middot; Desktop: use Splat Forge</div>
+      <div class="nt nh">&#x2139; Android Chrome+ARCore &middot; iOS: WebXR Viewer &middot; Desktop: use Splat Forge</div>
     </div>
   </div>
   <div class=pnl id=pSplat>
