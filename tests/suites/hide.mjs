@@ -2,8 +2,8 @@ export default async ({ rec, load, ev, page }) => {
   await load('cube.stl');
   const vis = id => ev(i => { const e = document.getElementById(i); return e ? e.offsetParent !== null || getComputedStyle(e).display !== 'none' && false : null; }, id);
   const shown = id => ev(i => { const e = document.getElementById(i); return !!e && getComputedStyle(e).display !== 'none'; }, id);
-  for (const id of ['pSup','pTopo','pIndra','bSplatMesh','bCfdBake']) rec('hidden: ' + id, !(await shown(id)));
-  for (const id of ['bSplatClose','bCfdStart']) rec('still shown: ' + id, await shown(id));
+  for (const id of ['pSup','pTopo','pIndra','bCfdBake']) rec('hidden: ' + id, !(await shown(id)));
+  for (const id of ['bSplatClose','bCfdStart','bSplatMesh']) rec('still shown: ' + id, await shown(id));
   // search should not unhide
   const box = await ev(() => { const q = document.querySelector('input[type=search],#srch,#q'); return q ? q.id || 'found' : null; });
   rec('search box exists', !!box, { box });

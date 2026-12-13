@@ -13,7 +13,7 @@ for (const s of suites) {
   if (!fs.existsSync(f) || r.status !== 0) { rows.push({ suite: s, pass: 0, fail: 1, skip: 0 }); fresh.push({ suite: s, feature: 'suite crashed or timed out', detail: (r.stdout || '').toString().slice(-500) }); continue; }
   const j = JSON.parse(fs.readFileSync(f, 'utf8')); const res = j.results;
   const fails = res.filter(x => x.pass === false); rows.push({ suite: s, pass: res.filter(x => x.pass === true).length, fail: fails.length, skip: res.filter(x => x.pass === null).length, seconds: Math.round((Date.now() - t0) / 1000) });
-  for (const x of fails) if (!known[x.feature]) fresh.push({ suite: s, feature: x.feature, detail: JSON.stringify(x.detail).slice(0, 300) });
+  for (const x of fails) if (!known[x.feature]) fresh.push({ suite: s, feature: x.feature, detail: String(JSON.stringify(x.detail)).slice(0, 300) });
 }
 console.log('\n' + BROWSER + ' results'); console.table(rows);
 const tot = rows.reduce((a, r) => ({ pass: a.pass + r.pass, fail: a.fail + r.fail, skip: a.skip + r.skip }), { pass: 0, fail: 0, skip: 0 });

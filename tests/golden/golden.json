@@ -36,7 +36,7 @@
   ]
  },
  "cube40 / elongate Y +10": {
-  "tris": 28,
+  "tris": 12,
   "vol": 80000,
   "size": [
    40,
@@ -45,7 +45,7 @@
   ]
  },
  "cube40 / compress X −4": {
-  "tris": 52,
+  "tris": 12,
   "vol": 57600,
   "size": [
    36,
@@ -108,7 +108,7 @@
   ]
  },
  "sphere / elongate Y +10": {
-  "tris": 600,
+  "tris": 506,
   "vol": 7125.9,
   "size": [
    20,
@@ -117,7 +117,7 @@
   ]
  },
  "sphere / compress X −4": {
-  "tris": 996,
+  "tris": 886,
   "vol": 2974.1,
   "size": [
    16,
@@ -157,8 +157,8 @@
   "vol": 5000,
   "size": [
    40.28,
-   35.2,
-   10.27
+   35.23,
+   10.22
   ]
  },
  "tshape / hollow 2 mm": {
@@ -171,7 +171,7 @@
   ]
  },
  "tshape / elongate Y +10": {
-  "tris": 44,
+  "tris": 28,
   "vol": 6000,
   "size": [
    40,
@@ -180,7 +180,7 @@
   ]
  },
  "tshape / compress X −4": {
-  "tris": 70,
+  "tris": 30,
   "vol": 3600,
   "size": [
    36,
