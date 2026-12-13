@@ -802,6 +802,8 @@ function geo2manifold(geo){
   const mesh=new wasm.Mesh({numProp:3,vertProperties:vp,triVerts:new Uint32Array(idx.array)});
   const mm=mesh.merge()||mesh;return wasm.Manifold.ofMesh?wasm.Manifold.ofMesh(mm):new wasm.Manifold(mm);
 }
+// manifold-3d 4.0 dropped Manifold.ofMesh in favour of the constructor
+const meshToManifold=mesh=>wasm.Manifold.ofMesh?wasm.Manifold.ofMesh(mesh):new wasm.Manifold(mesh);
 // manifold2geo: converts a manifold-3d Manifold back to a THREE.BufferGeometry.
 // getMesh() returns vertProperties (interleaved position+normal floats) and triVerts.
 // numProp is typically 3 (xyz) or 6 (xyz+normal) depending on the manifold operation.
@@ -912,7 +914,7 @@ window.healMesh=()=>{if(!msh)return;
   let ng,failed=0;
   try{ng=withManifold(m=>{const ms=[];
     for(const T2 of closed){const map=new Map(),vp=[],tv=[];for(const t of T2)for(const v of t){let j=map.get(v);if(j===undefined){j=vp.length/3;map.set(v,j);vp.push(Vx[v*3],Vx[v*3+1],Vx[v*3+2])}tv.push(j)}
-      try{const mf=m.track(wasm.Manifold.ofMesh(new wasm.Mesh({numProp:3,vertProperties:new Float32Array(vp),triVerts:new Uint32Array(tv)})));if(!mf.isEmpty())ms.push(mf)}catch(e){failed++}}
+      try{const mf=m.track(meshToManifold(new wasm.Mesh({numProp:3,vertProperties:new Float32Array(vp),triVerts:new Uint32Array(tv)})));if(!mf.isEmpty())ms.push(mf)}catch(e){failed++}}
     if(failed)throw new Error(failed+' PART'+(failed>1?'S':'')+' STILL HAVE TANGLED EDGES');if(!ms.length)throw new Error('NOTHING SOLID LEFT');
     let r=ms[0];for(let i=1;i<ms.length;i++)r=m.track(r.add(ms[i]));if(r.volume()<=0)throw new Error('NO VOLUME LEFT');return manifold2geo(r)})}
   catch(e){sS('> HEAL ERR: COULDN\'T MAKE IT WATERTIGHT ('+e.message+'). MODEL LEFT AS IT WAS');return}
