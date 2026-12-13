@@ -28,5 +28,10 @@ export default async function ({ page, rec, load, ev }) {
   const col = await ev(() => { const r = document.getElementById('ui').getBoundingClientRect(); return { top: Math.round(r.top), h: innerHeight }; });
   await ev(() => window.togUI()); await w(1500);
   s = await look(); rec('Layout: hide and show the panel in portrait', col.top >= col.h - 2 && sheet(s), { collapsed: col, after: s });
-  await page.setViewportSize({ width: 1400, height: 900 });
+  // Gear link: visible in the panel header in both layouts, opens /gear in a new tab
+  const gear = async () => ev(() => { const a = document.getElementById('gearL'); if (!a) return null; const r = a.getBoundingClientRect(), t = document.getElementById('thT').getBoundingClientRect();
+    return { href: a.getAttribute('href'), target: a.target, visible: r.width > 0 && r.height > 0 && r.bottom <= innerHeight && r.right <= innerWidth, besideTheme: Math.abs(r.top - t.top) < 12 && r.right <= t.left }; });
+  let g = await gear(); rec('Gear link: shows in the portrait panel header', !!g && g.visible && g.besideTheme, g);
+  await page.setViewportSize({ width: 1400, height: 900 }); await w(500);
+  g = await gear(); rec('Gear link: shows in the side panel header and opens /gear in a new tab', !!g && g.visible && g.besideTheme && g.href === '/gear' && g.target === '_blank', g);
 }
