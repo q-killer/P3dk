@@ -2998,24 +2998,35 @@ window.loadSplat=async(urlOrBuf,fileName)=>{
   try{
     removeSplats();
     const name=(fileName||(typeof urlOrBuf==='string'?urlOrBuf.split('?')[0]:'')||'').toLowerCase(),ext=name.split('.').pop();
-    if(ext==='ksplat'){
-      // .ksplat is the older viewer's own format: keep using it for these files
+    // The older viewer (gaussian-splats-3d): used for .ksplat, and as a fallback where Gaussian-Splat-Lite can't start (seen in WebKit)
+    const viaGS3D=async(fmt)=>{
       const gs=await loadGS3D();
       splatDropIn=new gs.DropInViewer({gpuAcceleratedSort:true,selfDrivenMode:false,renderer:rn,camera:cm,useBuiltInControls:false,sharedMemoryForWorkers:false,integerBasedSort:true,splatSortDistanceMapPrecision:16,freeIntermediateSplatData:false});
       sc.add(splatDropIn);
       const alpha=+($('SP_ALPHA')||{value:5}).value;
       const path=typeof urlOrBuf==='string'?urlOrBuf:URL.createObjectURL(new Blob([urlOrBuf]));
-      await splatDropIn.addSplatScenes([{path,splatAlphaRemovalThreshold:alpha,format:1,progressiveLoad:typeof urlOrBuf==='string'}]);
+      await splatDropIn.addSplatScenes([{path,splatAlphaRemovalThreshold:alpha,format:fmt,progressiveLoad:typeof urlOrBuf==='string'}]);
       window._splatUpdate=()=>splatDropIn?.update?.();window.__splatEngine='gaussian-splats-3d';
-    }else{
+    };
+    if(ext==='ksplat')await viaGS3D(1);
+    else{
       // PLY, SPZ, SOG, RAD and .splat: Gaussian-Splat-Lite on P3dK's own renderer
-      const L=await loadGSL();
-      if(!gslRenderer){gslRenderer=new L.GaussianSplatRenderer({renderer:rn});sc.add(gslRenderer)}
-      let bytes=typeof urlOrBuf==='string'?await (await fetch(urlOrBuf)).arrayBuffer():urlOrBuf;
-      let fname=name||'model.ply';
-      if(ext==='splat'){bytes=splatToPly(bytes instanceof Uint8Array?bytes.slice().buffer:bytes);fname=fname.replace(/\.splat$/,'.ply')}
-      splatLite=new L.SplatMesh({fileBytes:bytes,fileName:fname});
-      sc.add(splatLite);await splatLite.initialized;window.__splatEngine='gaussian-splat-lite';
+      try{
+        const L=await loadGSL();
+        if(!gslRenderer){gslRenderer=new L.GaussianSplatRenderer({renderer:rn});sc.add(gslRenderer)}
+        let bytes=typeof urlOrBuf==='string'?await (await fetch(urlOrBuf)).arrayBuffer():urlOrBuf;
+        let fname=name||'model.ply';
+        if(ext==='splat'){bytes=splatToPly(bytes instanceof Uint8Array?bytes.slice().buffer:bytes);fname=fname.replace(/\.splat$/,'.ply')}
+        // Safari can fail to start a worker whose blob URL is revoked straight away, so hold revokes until the splat is up
+        const rv=URL.revokeObjectURL,held=[];URL.revokeObjectURL=u=>held.push(u);
+        try{splatLite=new L.SplatMesh({fileBytes:bytes,fileName:fname});sc.add(splatLite);await splatLite.initialized}
+        finally{URL.revokeObjectURL=rv;setTimeout(()=>held.forEach(u=>rv.call(URL,u)),5000)}
+        window.__splatEngine='gaussian-splat-lite';
+      }catch(e){
+        if(!['splat','ply'].includes(ext))throw e;
+        console.warn('Gaussian-Splat-Lite failed, using the older viewer:',e.message);removeSplats();
+        await viaGS3D(ext==='splat'?0:2);
+      }
     }
     splatLoadedUrl=typeof urlOrBuf==='string'?urlOrBuf:'';
     if($('bSplatMesh'))$('bSplatMesh').disabled=0;
