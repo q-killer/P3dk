@@ -1490,9 +1490,9 @@ window.fitBed=async()=>{
   if(!wasm){sS('> MANIFOLD ENGINE REQUIRED FOR BED FIT');return}
   msh.updateMatrixWorld(true);const src=msh.geometry.clone();src.applyMatrix4(msh.matrixWorld);src.computeBoundingBox();
   const p=fitPlan(src.boundingBox),{b}=p;
-  if(!Number.isFinite(p.total)){src.dispose();sS(`> BED FIT ERR: ${b.w}×${b.d}×${b.h} BED IS TOO SMALL FOR A ${b.g} mm EDGE GAP`+(p.pins?' AND PINS':''));return}
+  if(!Number.isFinite(p.total)){src.dispose();bedSt('Bed is too small for the edge gap'+(p.pins?' and pins':'')+'.','#f55');sS(`> BED FIT ERR: ${b.w}×${b.d}×${b.h} BED IS TOO SMALL FOR A ${b.g} mm EDGE GAP`+(p.pins?' AND PINS':''));return}
   if(p.total===1){src.dispose();window.__fitLast={grid:[1,1,1],pieces:[],bed:b};bedSt('✔ Fits the bed as one piece.','#0f9');sS(`> ✔ ALREADY FITS ${b.w}×${b.d}×${b.h} — NO CUTS NEEDED`);return}
-  if(p.total>FIT_MAX){src.dispose();sS(`> BED FIT ERR: ${p.total} PIECES (MAX ${FIT_MAX}). SCALE THE PART DOWN OR USE A BIGGER BED`);return}
+  if(p.total>FIT_MAX){src.dispose();bedSt(`${p.total} pieces is too many (max ${FIT_MAX}). Scale the part down or use a bigger bed.`,'#f55');sS(`> BED FIT ERR: ${p.total} PIECES (MAX ${FIT_MAX}). SCALE THE PART DOWN OR USE A BIGGER BED`);return}
   sS(`> ⊞ SPLITTING INTO ${p.total} PIECES...`);await new Promise(r=>setTimeout(r,30));
   const pinDia=+($('PIN_D')||{value:4}).value,pinCount=+($('PIN_N')||{value:2}).value|0,pinR=pinDia/2,holeR=pinR+0.2;
   let skipped=0,placed=0;

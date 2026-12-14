@@ -72,9 +72,11 @@ export default async ({ rec, load, ev, page, downloads, TESTS, DL }) => {
 
   // A bed too small for the gap and pins is refused, and a huge piece count is refused
   await load('cube40.stl'); await setBed(20, 20, 20, 8, true);
-  r = await fit(); rec('Bed fit: bed too small for gap and pins is refused', !r.zip && /TOO SMALL/.test(r.sts), { sts: r.sts });
+  r = await fit(); let note = await ev(() => document.getElementById('bedSt').textContent);
+  rec('Bed fit: bed too small for gap and pins is refused', !r.zip && /too small/i.test(r.sts + note), { sts: r.sts, note });
   await setBed(20, 20, 20, 0, false); await ev(() => window.upS(1000, 'x'));
-  r = await fit(); rec('Bed fit: more than 64 pieces is refused', !r.zip && /MAX 64/.test(r.sts), { sts: r.sts });
+  r = await fit(); note = await ev(() => document.getElementById('bedSt').textContent); // the status line can read SAVED after the resize
+  rec('Bed fit: more than 64 pieces is refused', !r.zip && /max 64/i.test(r.sts + note), { sts: r.sts, note });
 
   // Leave the shared pin settings as other suites expect them
   await setBed(220, 220, 250, 5, false, 2); await ev(() => { try { localStorage.removeItem('p3dk.bed'); } catch (e) {} });
