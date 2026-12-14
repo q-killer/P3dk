@@ -21,6 +21,7 @@ node run.mjs fuzz         # one suite
 | ops | repair, undo/redo, twist, smooth, hollow, elongate |
 | cut | every pattern, emboss, Skin Deep, cleaver halves, pins |
 | fit | printer-bed setting and presets, split to fit the bed (piece count, sizes, pins, ZIP contents, watertight pieces) |
+| connect | splitter connectors (pins, push-fit plugs, loose tenons, magnet sockets; round and square): watertight halves, socket volumes, the fit gap, bed fit with each type, saved settings |
 | matrix | every operation on several shapes must stay printable (watertight, manifold, positive volume, no broken triangles), and its output must match `golden/golden.json` |
 | fuzz | broken and extreme meshes, seeded random meshes, extreme settings on every tool, rapid repeated clicks |
 | misc | supports, splats, CFD, command palette, search, visuals |

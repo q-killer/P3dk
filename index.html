@@ -5,7 +5,7 @@
   FEATURES: Load STL/OBJ/PLY/3MF/GLB | manifold CSG | 12 patterns | face select
             hole detect | skin-deep | twist/slice/hollow | kinetic hole/boss
             Support Foundry (columns+Fibonacci vines) | Topology Opt (SIMP) | Elongate
-            Occam Cleaver (both halves + alignment pins + bed fit: split into pieces that fit a printer bed, ZIP export)
+            Occam Cleaver (both halves + connectors: pins, push-fit plugs, loose tenons, magnet sockets + bed fit: split into pieces that fit a printer bed, ZIP export)
             ◉ INDRA'S NET — WebXR depth scan → TSDF → watertight STL
             ✶ SPLAT FORGE — Gaussian splat viewer (.ply/.spz/.sog/.rad/.splat via Gaussian-Splat-Lite; .ksplat via gaussian-splats-3d) + mesh conversion
             ViewCube | undo/redo | IDB session | day/night theme
@@ -20,7 +20,7 @@
 <meta charset=UTF-8>
 <meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>P3dK // Free Browser 3D-Print Workbench: STL Repair, Booleans, Lattices</title>
-<meta name=description content="P3dK is a free 3D-printing workbench that runs entirely in your browser. Repair STLs, run manifold booleans, add lattice and Fibonacci patterns, and slice with alignment pins, then export STL, 3MF or GLB. No install, no account, no upload.">
+<meta name=description content="P3dK is a free 3D-printing workbench that runs entirely in your browser. Repair STLs, run manifold booleans, add lattice and Fibonacci patterns, and split parts with pins, tenons or magnet sockets, then export STL, 3MF or GLB. No install, no account, no upload.">
 <link rel=canonical href="https://p3dk.com/">
 <meta name=theme-color content="#050508">
 <meta name='impact-site-verification' value='161d66ac-1d8c-4241-8040-392800d40259'>
@@ -32,7 +32,7 @@
 <meta name=twitter:card content=summary>
 <meta name=twitter:title content="P3dK // Free Browser 3D-Print Workbench">
 <meta name=twitter:description content="Repair, cut and pattern your STLs in the browser. Zero install, nothing leaves your machine.">
-<script type=application/ld+json>{"@context":"https://schema.org","@type":"WebApplication","name":"P3dK","url":"https://p3dk.com/","applicationCategory":"DesignApplication","operatingSystem":"Any (web browser)","browserRequirements":"Requires WebGL and WebAssembly","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Browser-based 3D printing workbench: STL/OBJ/PLY/3MF/GLB import, manifold boolean operations, lattice and pattern generation, slicing with alignment pins, and export."}</script>
+<script type=application/ld+json>{"@context":"https://schema.org","@type":"WebApplication","name":"P3dK","url":"https://p3dk.com/","applicationCategory":"DesignApplication","operatingSystem":"Any (web browser)","browserRequirements":"Requires WebGL and WebAssembly","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Browser-based 3D printing workbench: STL/OBJ/PLY/3MF/GLB import, manifold boolean operations, lattice and pattern generation, part splitting with pins, push-fit plugs, loose tenons or magnet sockets, and export."}</script>
 <link rel=icon type=image/svg+xml href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NCA0NCI+PHJlY3Qgd2lkdGg9IjQ0IiBoZWlnaHQ9IjQ0IiBmaWxsPSIjMDEwMDEwIiByeD0iNiIvPjxjaXJjbGUgY3g9IjIyIiBjeT0iMjIiIHI9IjE4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmMGYiIHN0cm9rZS13aWR0aD0iMS40IiBzdHJva2UtZGFzaGFycmF5PSI3IDMiLz48ZWxsaXBzZSBjeD0iMjIiIGN5PSIyMiIgcng9IjExIiByeT0iMTgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmZiIgc3Ryb2tlLXdpZHRoPSIxLjEiLz48Y2lyY2xlIGN4PSIyMiIgY3k9IjIyIiByPSIzIiBmaWxsPSIjZjBmIi8+PHRleHQgeD0iMjIiIHk9IjI3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjkiIGZvbnQtd2VpZ2h0PSJib2xkIj5QM2RLPC90ZXh0Pjwvc3ZnPg==">
 <style>
 /* ── CORE: theme variables ─────────────────────────────────────────────── */
@@ -320,17 +320,22 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x2702; X%</span><span class=vl id=slxv>100</span></div><input type=range id=SLX min=1 max=100 value=100 oninput="window.uS(this,'slxv');window.prvSlice()">
       <div class=r><span class=lb>&#x2702; Y%</span><span class=vl id=slyv>100</span></div><input type=range id=SLY min=1 max=100 value=100 oninput="window.uS(this,'slyv');window.prvSlice()">
       <div class=r><span class=lb>&#x2702; Z%</span><span class=vl id=slzv>100</span></div><input type=range id=SLZ min=1 max=100 value=100 oninput="window.uS(this,'slzv');window.prvSlice()">
-      <div class=r><span class=lb>&#x2295; PIN &#x00F8; mm</span><span class=vl id=pinDV>4</span></div><input type=range id=PIN_D min=1 max=12 step=0.5 value=4 oninput="window.uS(this,'pinDV')">
-      <div class=r><span class=lb>&#x2295; PIN COUNT</span><span class=vl id=pinNV>2</span></div><input type=range id=PIN_N min=0 max=6 step=1 value=2 oninput="window.uS(this,'pinNV')">
-      <label class=cr><input type=checkbox id=cbPins checked> &#x2295; ALIGNMENT PINS</label>
+      <div class=r><span class=lb>&#x2295; CONNECTOR</span></div>
+      <div class=g2><select id=CONN_T onchange="window.connType(this.value)" title="How the two sides of each cut join"><option value=pin selected>PINS</option><option value=plug>PUSH-FIT PLUGS</option><option value=tenon>LOOSE TENONS</option><option value=magnet>MAGNET SOCKETS</option></select><select id=CONN_S onchange="window.connSave()" title="Square connectors can't turn in their sockets"><option value=round selected>ROUND</option><option value=square>SQUARE</option></select></div>
+      <div class=r><span class=lb id=pinDL>&#x2295; PIN &#x00F8; mm</span><span class=vl id=pinDV>4</span></div><input type=range id=PIN_D min=1 max=12 step=0.5 value=4 oninput="window.uS(this,'pinDV');window.connSave()">
+      <div class=r><span class=lb id=connLL>&#x2295; PIN LENGTH mm</span><span class=vl id=connLV>15</span></div><input type=range id=CONN_L min=1 max=40 step=0.5 value=15 oninput="window.uS(this,'connLV');window.connSave()">
+      <div class=r><span class=lb>&#x2295; COUNT PER CUT</span><span class=vl id=pinNV>2</span></div><input type=range id=PIN_N min=0 max=6 step=1 value=2 oninput="window.uS(this,'pinNV');window.connSave()">
+      <div class=r><span class=lb>&#x2295; FIT mm</span><span class=vl id=connFV>0.20</span></div><input type=range id=CONN_F min=0 max=0.6 step=0.05 value=0.2 oninput="window.uS(this,'connFV');window.connSave()" title="Gap between each connector and its socket, per side. 0.2 suits most printers; try 0.1 for a tighter fit or 0.3 if parts won't go together">
+      <label class=cr><input type=checkbox id=cbPins checked onchange="window.connSave()"> &#x2295; CONNECTORS ON CUTS</label>
+      <div id=connSt class="nt nh">Pins are printed on one side and go into holes in the other.</div>
       <div class=g2 style="margin-top:4px"><button class="btn g" onclick="window.applySlice()">[ &#x1F52A; SLICE &#x2192; 2&#xD7; STL ]</button><button class=btn onclick="window.applySlice(true)">[ &#x1F52A; KEEP A ]</button></div>
       <div class=dv></div>
       <div class=r><span class=lb>&#x229E; PRINTER BED mm</span><span class=vl id=bedV>220&times;220&times;250</span></div>
       <select id=BED_PR onchange="window.bedPreset(this.value)" style="width:100%" title="Saved in this browser"><option value="220,220,250" selected>MOST PRINTERS (220&times;220&times;250)</option><option value="256,256,256">Bambu Lab A1 / P1 / X1 / P2S</option><option value="250,220,270">Prusa CORE One</option><option value="250,210,220">Prusa MK4 / MK4S</option><option value="235,235,265">Elegoo Neptune 4 / 4 Pro</option><option value="180,180,180">MINI (A1 mini, Prusa MINI)</option><option value=custom>CUSTOM</option></select>
       <div class=r style="margin-top:3px"><span class=lb>W</span><input type=number id=BED_W value=220 min=20 max=2000 oninput="window.bedSet(1)"><span class=lb>D</span><input type=number id=BED_D value=220 min=20 max=2000 oninput="window.bedSet(1)"><span class=lb>H</span><input type=number id=BED_H value=250 min=20 max=2000 oninput="window.bedSet(1)"></div>
       <div class=r><span class=lb>&#x229F; EDGE GAP mm</span><span class=vl id=bedGV>5</span></div><input type=range id=BED_G min=0 max=20 step=1 value=5 oninput="window.uS(this,'bedGV');window.bedSet()">
-      <button class="btn g" onclick="window.fitBed()" title="Cuts the part into the fewest equal pieces that each fit the bed, with the alignment pins above, and downloads them as one ZIP">[ &#x229E; SPLIT TO FIT BED &#x2192; ZIP ]</button>
-      <div id=bedSt class="nt nh">Pieces follow the pin settings above.</div>
+      <button class="btn g" onclick="window.fitBed()" title="Cuts the part into the fewest equal pieces that each fit the bed, with the connectors above, and downloads them as one ZIP">[ &#x229E; SPLIT TO FIT BED &#x2192; ZIP ]</button>
+      <div id=bedSt class="nt nh">Pieces follow the connector settings above.</div>
       <div class=dv></div>
       <div class=r><span class=lb>&#x03B4; WALL mm</span><span class=vl id=hlwv>2.0</span></div><input type=range id=HLW min=.5 max=10 step=.5 value=2 oninput="window.uS(this,'hlwv')"><button class="btn m" onclick="window.hollowMesh()">[ &#x25A1; HOLLOW ]</button>
       <div class=dv></div>
@@ -1350,24 +1355,82 @@ window.prvSlice=()=>{
   const sg=new T.BoxGeometry(sw.x||.01,sw.y||.01,sw.z||.01);sg.translate(bb.min.x+sw.x/2,bb.min.y+sw.y/2,bb.min.z+sw.z/2);
   window.slicePrv=new T.Mesh(sg,new T.MeshBasicMaterial({color:0x00ffff,wireframe:true,transparent:true,opacity:.4}));window.slicePrv.applyMatrix4(msh.matrixWorld);sc.add(window.slicePrv);
 };
+// ── CONNECTORS: how the two sides of a cut join ─────────────────────────────────────
+// Each connector sits on a cut plane at point `at` and points along axis ai, from side A (the lower
+// piece) into side B. z below is the distance from the cut plane along that axis (negative = in A).
+//   pin    printed on A, sticks L/2 into a hole in B; the hole is `fit` wider on every side and deeper
+//   plug   a pin tapered to 80% at the tip; its socket has the same taper and half the fit gap, so it grips
+//   tenon  a loose part L long, printed separately; each side gets a socket L/2+fit deep
+//   magnet each side gets a pocket L+fit deep for a disc magnet Ø × L (L = magnet thickness)
+// Square shapes use Ø as the side length. Nothing sticks out of a part for tenons and magnets.
+const CONN_TYPES={
+  pin:{name:'PIN',d:4,l:15,lt:'LENGTH',hint:'Pins are printed on one side and go into holes in the other.'},
+  plug:{name:'PLUG',d:6,l:12,lt:'LENGTH',hint:'Tapered plugs are printed on one side and press into tapered sockets. The gap is half the fit, so they grip.'},
+  tenon:{name:'TENON',d:5,l:16,lt:'LENGTH',hint:'Both sides get sockets. The tenons print separately, lying flat, in their own STL.'},
+  magnet:{name:'MAGNET',d:6,l:3,lt:'THICKNESS',hint:'Both sides get pockets for disc magnets this size. Glue them in so facing magnets attract.'}
+};
+const connGet=()=>{const v=(id,d)=>{const x=+($(id)||{value:d}).value;return Number.isFinite(x)?x:d},t=($('CONN_T')||{}).value;
+  return{on:($('cbPins')||{checked:true}).checked,type:CONN_TYPES[t]?t:'pin',sq:($('CONN_S')||{}).value==='square',d:M.max(.5,v('PIN_D',4)),l:M.max(.5,v('CONN_L',15)),n:M.max(0,v('PIN_N',2)|0),fit:M.min(2,M.max(0,v('CONN_F',.2)))}};
+// How far a connector sticks out of side A (bed fit plans pieces that much shorter)
+const connProt=c=>c.on&&c.n>0&&(c.type==='pin'||c.type==='plug')?c.l/2:0;
+// Prisms as [r at z0, r at z1, z0, z1]: add = glued to A, sub = cut from both sides, subB = cut from B.
+// dA/dB: how deep the connector reaches into A/B; rr: radius it needs, with a 0.6 mm wall.
+const connSpec=c=>{const r=c.d/2,f=c.fit,L=c.l;let s;
+  if(c.type==='plug'){const h=L/2,rt=r*.8,k=(r-rt)/h,g=f/2,d=h+f+.2;s={dA:1,dB:d,add:[[r+k,rt,-1,h]],subB:[[r+g+k*.5,M.max(.1,rt+g-k*(f+.2)),-.5,d]]}}
+  else if(c.type==='tenon'){const h=L/2+f;s={dA:h,dB:h,sub:[[r+f,r+f,-h,h]]}}
+  else if(c.type==='magnet'){const h=L+f;s={dA:h,dB:h,sub:[[r+f,r+f,-h,h]]}}
+  else{const h=L/2;s={dA:1,dB:h+f,add:[[r,r,-1,h]],subB:[[r+f,r+f,-.5,h+f]]}}
+  s.rr=M.max(...[...(s.add||[]),...(s.sub||[]),...(s.subB||[])].flatMap(q=>[q[0],q[1]]))+.6;return s};
+// One prism along axis ai through `at`: radius r0 at z0 to r1 at z1 (square: half the side)
+const connPrism=(m,c,ai,at,r0,r1,z0,z1)=>{const W=wasm.Manifold,k=c.sq?M.SQRT2:1;
+  let p=m.track(W.cylinder(z1-z0,r0*k,r1*k,c.sq?4:32));p=m.track(p.translate([0,0,z0]));
+  if(c.sq)p=m.track(p.rotate([0,0,45]));
+  if(ai===0)p=m.track(p.rotate([0,90,0]));else if(ai===1)p=m.track(p.rotate([-90,0,0]));
+  return m.track(p.translate([at.x,at.y,at.z]))};
+// Adds one connector to sides A and B, or returns null when it wouldn't sit fully inside `whole` with a wall round it
+const connAt=(m,c,ai,at,whole,A,B,s=connSpec(c))=>{
+  const chk=connPrism(m,c,ai,at,s.rr,s.rr,-(s.dA+.6),s.dB+.6);
+  if(m.track(whole.intersect(chk)).volume()<chk.volume()*.97)return null;
+  for(const q of s.add||[])A=m.track(A.add(connPrism(m,c,ai,at,...q)));
+  for(const q of s.sub||[]){const p=connPrism(m,c,ai,at,...q);A=m.track(A.subtract(p));B=m.track(B.subtract(p))}
+  for(const q of s.subB||[])B=m.track(B.subtract(connPrism(m,c,ai,at,...q)));
+  return{A,B}};
+// n loose tenons in a row, lying along X (scene Y is up); round ones get a flat 10% of Ø to sit on
+const connLoose=(m,c,n)=>{const r=c.d/2,L=c.l,gap=c.d+3;let u=null;
+  for(let i=0;i<n;i++){let t=connPrism(m,c,0,new T.Vector3(-L/2,0,(i-(n-1)/2)*gap),r,r,0,L);
+    if(!c.sq)t=m.track(t.trimByPlane([0,1,0],-r*.8));u=u?m.track(u.add(t)):t}
+  return u};
+// Status words for what was made, e.g. " · 4 MAGNET SOCKETS: GLUE IN 8 MAGNETS Ø6×3 mm"
+const connMsg=(c,placed,skipped)=>{const N=CONN_TYPES[c.type].name,pl=x=>x>1?'S':'',f=x=>+(+x).toFixed(2);let t='';
+  if(placed)t=c.type==='magnet'?` · ${placed} MAGNET SOCKET${pl(placed)}: GLUE IN ${placed*2} MAGNETS ${c.sq?'':'Ø'}${f(c.d)}×${f(c.l)} mm`:
+    ` · ${placed} ${N}${pl(placed)}`+(c.type==='tenon'?' (PRINT tenons.stl)':'');
+  return t+(skipped?` (${skipped} ${N}${pl(skipped)} SKIPPED, NO ROOM)`:'')};
+let connCur='pin',connSizes={};
+const connUI=c=>{const k=CONN_TYPES[c.type],tx=(id,v)=>{const e=$(id);if(e)e.textContent=v};
+  tx('pinDL',`⊕ ${k.name} ${c.sq?'SIDE':'Ø'} mm`);tx('connLL',`⊕ ${k.name} ${k.lt} mm`);tx('connSt',k.hint)};
+const connShow=()=>['PIN_D:pinDV','CONN_L:connLV','PIN_N:pinNV','CONN_F:connFV'].forEach(q=>{const[i,v]=q.split(':');$(i)&&window.uS($(i),v)});
+window.connSave=()=>{const c=connGet();connSizes[c.type]={d:c.d,l:c.l};connUI(c);
+  try{localStorage.setItem('p3dk.conn',JSON.stringify({type:c.type,sq:c.sq,fit:c.fit,n:c.n,on:c.on,sizes:connSizes}))}catch(e){}
+  if(msh)window.prvFit?.()};
+// Each connector type remembers its own size and length (a 6×3 magnet is a poor pin)
+window.connType=v=>{if(!CONN_TYPES[v])return;const c=connGet();connSizes[connCur]={d:c.d,l:c.l};connCur=v;
+  const z=connSizes[v]||CONN_TYPES[v];if($('CONN_T'))$('CONN_T').value=v;$('PIN_D').value=z.d;$('CONN_L').value=z.l;connShow();window.connSave()};
+(()=>{try{const s=JSON.parse(localStorage.getItem('p3dk.conn')||'null');if(s&&CONN_TYPES[s.type]){connSizes=s.sizes||{};connCur=s.type;
+    const z=connSizes[s.type]||CONN_TYPES[s.type];$('CONN_T').value=s.type;$('CONN_S').value=s.sq?'square':'round';
+    $('PIN_D').value=z.d;$('CONN_L').value=z.l;if(s.fit>=0)$('CONN_F').value=s.fit;if(s.n>=0)$('PIN_N').value=s.n;$('cbPins').checked=s.on!==false;connShow()}}catch(e){}
+  if($('CONN_T'))connUI(connGet())})();
 window.applySlice=async(keepAOnly=false)=>{
   if(!msh)return;if(!window.slicePrv){sS('> SLICE ERR: MOVE A CUT SLIDER BELOW 100% FIRST');return}
   if(!wasm){sS('> MANIFOLD ENGINE REQUIRED FOR DUAL SLICE');return}
   sS('> ✂ SLICING — GENERATING BOTH HALVES...');await new Promise(r=>setTimeout(r,30));
   try{
     const tg=window.slicePrv.geometry.clone();tg.applyMatrix4(window.slicePrv.matrixWorld);
-    const addPins=($('cbPins')||{checked:true}).checked;
-    const pinDia=+($('PIN_D')||{value:4}).value;
-    const pinCount=+($('PIN_N')||{value:2}).value|0;let pinsSkipped=0;
+    const c=connGet();let pinsSkipped=0,placed=0;
 
     // Compute cut plane geometry in world space
     tg.computeBoundingBox();const cutBB=tg.boundingBox;
     const cutCtr=cutBB.getCenter(new T.Vector3());
-
-    // Build COMPLEMENT box (everything outside the slice box)
-    // Find which axis is the thin one (slice direction)
     const cutSz=cutBB.getSize(new T.Vector3());
-    const bigBox=5000;
     // The main model bbox
     msh.geometry.computeBoundingBox();const mBB=msh.geometry.boundingBox;
 
@@ -1383,46 +1446,25 @@ window.applySlice=async(keepAOnly=false)=>{
       const bv=base.volume();
       if(hA.volume()<bv*0.005||hB.volume()<bv*0.005)throw new Error('cut too close to the edge, one half would be empty');
 
-      // Add alignment pins if requested
-      if(addPins&&pinCount>0){
-        // Place pins along the cut face — distributed evenly
-        // Find the cut face center and two tangent directions
-        const cSz=new T.Vector3(cutSz.x,cutSz.y,cutSz.z);
-        // Determine slice axis (smallest dimension of cut box is the normal)
+      // Connectors spaced evenly across the cut face, each skipped unless it has room
+      let loose=null;
+      if(c.on&&c.n>0){
         // Slice axis = the one the user cut (<100%); the cut plane is the slice box's far face
-        const sliceAx=['x','y','z'].find(a=>cutBB.max[a]<mBB.max[a]-1e-3)||(cSz.x<cSz.y&&cSz.x<cSz.z?'x':cSz.y<cSz.z?'y':'z');
-        cutCtr[sliceAx]=cutBB.max[sliceAx];
-        const pinH=15; // pin total height — half sticks out each side
-        const pinR=pinDia/2;
-        // Pin hole is slightly larger for press fit clearance
-        const holeR=pinR+0.2;
-        // Place pins evenly spaced on the cut face
-        for(let p=0;p<pinCount;p++){
-          const frac=(p+1)/(pinCount+1);
+        const sliceAx=['x','y','z'].find(a=>cutBB.max[a]<mBB.max[a]-1e-3)||(cutSz.x<cutSz.y&&cutSz.x<cutSz.z?'x':cutSz.y<cutSz.z?'y':'z');
+        cutCtr[sliceAx]=cutBB.max[sliceAx];const ai='xyz'.indexOf(sliceAx),cs=connSpec(c),done=[];
+        for(let p=0;p<c.n;p++){
+          const frac=(p+1)/(c.n+1);
           let px=cutCtr.x,py=cutCtr.y,pz=cutCtr.z;
           if(sliceAx==='x'){py=mBB.min.y+(mBB.max.y-mBB.min.y)*frac;pz=cutCtr.z}
           else if(sliceAx==='y'){px=mBB.min.x+(mBB.max.x-mBB.min.x)*frac;pz=cutCtr.z}
           else{px=mBB.min.x+(mBB.max.x-mBB.min.x)*frac;py=cutCtr.y}
-          // Pin cylinder (goes into half A)
-          const pinAxis=sliceAx==='x'?new T.Vector3(1,0,0):sliceAx==='y'?new T.Vector3(0,1,0):new T.Vector3(0,0,1);
-          const pinQ=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),pinAxis);
-          const pinG=new T.CylinderGeometry(pinR,pinR,pinH,16).toNonIndexed();pinG.computeVertexNormals();
-          pinG.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(pinQ));pinG.translate(px,py,pz);
-          const pinM=m.track(geo2manifold(pinG));pinG.dispose();
-          // Skip a pin (and its hole) unless it sits fully inside the part with a little wall around it
-          const chkG=new T.CylinderGeometry(holeR+0.4,holeR+0.4,pinH,16).toNonIndexed();chkG.computeVertexNormals();chkG.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(pinQ));chkG.translate(px,py,pz);
-          const chkM=m.track(geo2manifold(chkG));chkG.dispose();
-          if(m.track(base.intersect(chkM)).volume()<chkM.volume()*0.97){pinsSkipped++;continue}
-          // Hole in half B (subtract slightly larger cylinder)
-          const holeG=new T.CylinderGeometry(holeR,holeR,pinH,16).toNonIndexed();holeG.computeVertexNormals();
-          holeG.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(pinQ));holeG.translate(px,py,pz);
-          const holeM=m.track(geo2manifold(holeG));holeG.dispose();
-          // Add pin to A, subtract hole from B
-          hA=m.track(hA.add(pinM));
-          hB=m.track(hB.subtract(holeM));
+          // Skip one that would touch an earlier one (big magnets close together) or has no room
+          const at=new T.Vector3(px,py,pz),j=done.some(q=>q.distanceTo(at)<2*cs.rr-.6)?null:connAt(m,c,ai,at,base,hA,hB,cs);
+          if(!j){pinsSkipped++;continue}hA=j.A;hB=j.B;placed++;done.push(at);
         }
+        if(c.type==='tenon'&&placed&&!keepAOnly)loose=manifold2geo(connLoose(m,c,placed));
       }
-      return{A:manifold2geo(hA),B:manifold2geo(hB)};
+      return{A:manifold2geo(hA),B:manifold2geo(hB),L:loose};
     });
 
     tg.dispose();
@@ -1431,8 +1473,8 @@ window.applySlice=async(keepAOnly=false)=>{
       // Just keep half A as the main mesh
       msh.scale.set(1,1,1);msh.position.set(0,0,0);msh.rotation.set(0,0,0);
       ['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));
-      msh.geometry.dispose();msh.geometry=ng.A;ng.B.dispose();
-      clrAll();mem.sv(ng.A);sD=true;uH();sS('> ✔ SLICE — HALF A KEPT'+(pinsSkipped?' ('+pinsSkipped+' PIN'+(pinsSkipped>1?'S':'')+' SKIPPED, NO ROOM)':''));return;
+      msh.geometry.dispose();msh.geometry=ng.A;ng.B.dispose();window.__connLast={type:c.type,placed,skipped:pinsSkipped,loose:0};
+      clrAll();mem.sv(ng.A);sD=true;uH();sS('> ✔ SLICE — HALF A KEPT'+connMsg(c,placed,pinsSkipped));return;
     }
 
     // Export both halves as separate STL downloads
@@ -1442,25 +1484,27 @@ window.applySlice=async(keepAOnly=false)=>{
     const fn=window.srcFN;
     const zA=zUpGeo(ng.A),zB=zUpGeo(ng.B);
     dl(stlExp.parse(new T.Mesh(zA),{binary:true}),fn+'-halfA.stl');
-    setTimeout(()=>dl(stlExp.parse(new T.Mesh(zB),{binary:true}),fn+'-halfB.stl'),400);zA.dispose();zB.dispose();
+    const bB=stlExp.parse(new T.Mesh(zB),{binary:true});setTimeout(()=>dl(bB,fn+'-halfB.stl'),400);zA.dispose();zB.dispose();
+    if(ng.L){const zL=zUpGeo(ng.L),bL=stlExp.parse(new T.Mesh(zL),{binary:true});setTimeout(()=>dl(bL,fn+'-tenons.stl'),800);zL.dispose();ng.L.dispose()}
+    window.__connLast={type:c.type,placed,skipped:pinsSkipped,loose:ng.L?placed:0};
     ng.A.dispose();ng.B.dispose();
     clrAll();
     msh.scale.set(1,1,1);msh.position.set(0,0,0);msh.rotation.set(0,0,0);
     ['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));
-    sD=true;uH();window.fx?.(1200);sS('> ✔ SPLIT — halfA.stl + halfB.stl downloading'+(pinsSkipped?' ('+pinsSkipped+' PIN'+(pinsSkipped>1?'S':'')+' SKIPPED, NO ROOM)':''));
+    sD=true;uH();window.fx?.(1200);sS('> ✔ SPLIT — halfA.stl + halfB.stl'+(ng.L?' + tenons.stl':'')+' downloading'+connMsg(c,placed,pinsSkipped));
   }catch(e){sS('> SLICE ERR: '+e.message);console.error(e)}
 };
 // ── BED FIT: cut a part into the fewest equal pieces that each fit a printer bed ────────
 // Bed W×D×H is in the Z-up frame P3dK exports: W = scene X, D = scene Z, H = scene Y.
-// Pins follow the cleaver's settings: each pin is glued to the lower piece of a cut and
-// sticks FIT_PIN_H/2 out of it, so a cut axis plans its pieces FIT_PIN_H/2 shorter.
-const FIT_PIN_H=15,FIT_MAX=64,FIT_AX={x:'w',y:'h',z:'d'};
+// Connectors follow the cleaver's settings: a pin or plug is glued to the lower piece of a cut and
+// sticks out of it (connProt), so a cut axis plans its pieces that much shorter. Tenons and magnets stick out of nothing.
+const FIT_MAX=64,FIT_AX={x:'w',y:'h',z:'d'};
 const bedGet=()=>{const n=(id,d)=>{const v=+($(id)||{value:d}).value;return Number.isFinite(v)&&v>0?v:d};return{w:n('BED_W',220),d:n('BED_D',220),h:n('BED_H',250),g:M.max(0,+($('BED_G')||{value:5}).value||0)}};
 const bedShow=b=>{const v=$('bedV');if(v)v.textContent=`${b.w}×${b.d}×${b.h}`;const pr=$('BED_PR');if(pr){const k=[b.w,b.d,b.h].join(',');pr.value=[...pr.options].some(o=>o.value===k)?k:'custom'}};
 const bedSt=(t,c)=>{const e=$('bedSt');if(e){e.textContent=t;e.style.color=c||''}};
 // fitPlan: pieces per scene axis for a world-space bounding box
 const fitPlan=bb=>{
-  const b=bedGet(),pins=($('cbPins')||{checked:true}).checked&&(+($('PIN_N')||{value:2}).value|0)>0,prot=pins?FIT_PIN_H/2:0;
+  const b=bedGet(),c=connGet(),pins=c.on&&c.n>0,prot=connProt(c);
   const ax=['x','y','z'].map(a=>{const U=b[FIT_AX[a]]-2*b.g,L=bb.max[a]-bb.min[a];let n=1;
     if(L>U+1e-6)n=U-prot<1?Infinity:M.ceil(L/(U-prot)-1e-9);return{a,U,L,n,min:bb.min[a]}});
   return{b,pins,prot,ax,total:ax.reduce((t,a)=>t*a.n,1)};
@@ -1470,7 +1514,7 @@ window.prvFit=()=>{
   if(window.fitPrv){sc.remove(window.fitPrv);window.fitPrv.geometry.dispose();window.fitPrv=null}
   if(!msh){bedSt('Load a part to see how it splits.');return}
   msh.updateMatrixWorld(true);msh.geometry.computeBoundingBox();const bb=msh.geometry.boundingBox.clone().applyMatrix4(msh.matrixWorld),p=fitPlan(bb);
-  if(!Number.isFinite(p.total)){bedSt('Bed is too small for the edge gap'+(p.pins?' and pins':'')+'.','#f55');return}
+  if(!Number.isFinite(p.total)){bedSt('Bed is too small for the edge gap'+(p.prot?' and connectors':'')+'.','#f55');return}
   if(p.total===1){bedSt('✔ Fits the bed as one piece.','#0f9');return}
   bedSt(`→ ${fitTxt(p)} = ${p.total} PIECES`+(p.total>FIT_MAX?` (max ${FIT_MAX})`:''),p.total>FIT_MAX?'#f55':'#0ff');
   // Cut planes as magenta outlines over the part's bounds
@@ -1490,11 +1534,11 @@ window.fitBed=async()=>{
   if(!wasm){sS('> MANIFOLD ENGINE REQUIRED FOR BED FIT');return}
   msh.updateMatrixWorld(true);const src=msh.geometry.clone();src.applyMatrix4(msh.matrixWorld);src.computeBoundingBox();
   const p=fitPlan(src.boundingBox),{b}=p;
-  if(!Number.isFinite(p.total)){src.dispose();bedSt('Bed is too small for the edge gap'+(p.pins?' and pins':'')+'.','#f55');sS(`> BED FIT ERR: ${b.w}×${b.d}×${b.h} BED IS TOO SMALL FOR A ${b.g} mm EDGE GAP`+(p.pins?' AND PINS':''));return}
+  if(!Number.isFinite(p.total)){src.dispose();bedSt('Bed is too small for the edge gap'+(p.prot?' and connectors':'')+'.','#f55');sS(`> BED FIT ERR: ${b.w}×${b.d}×${b.h} BED IS TOO SMALL FOR A ${b.g} mm EDGE GAP`+(p.prot?' AND CONNECTORS':''));return}
   if(p.total===1){src.dispose();window.__fitLast={grid:[1,1,1],pieces:[],bed:b};bedSt('✔ Fits the bed as one piece.','#0f9');sS(`> ✔ ALREADY FITS ${b.w}×${b.d}×${b.h} — NO CUTS NEEDED`);return}
   if(p.total>FIT_MAX){src.dispose();bedSt(`${p.total} pieces is too many (max ${FIT_MAX}). Scale the part down or use a bigger bed.`,'#f55');sS(`> BED FIT ERR: ${p.total} PIECES (MAX ${FIT_MAX}). SCALE THE PART DOWN OR USE A BIGGER BED`);return}
   sS(`> ⊞ SPLITTING INTO ${p.total} PIECES...`);await new Promise(r=>setTimeout(r,30));
-  const pinDia=+($('PIN_D')||{value:4}).value,pinCount=+($('PIN_N')||{value:2}).value|0,pinR=pinDia/2,holeR=pinR+0.2;
+  const c=connGet(),cs=connSpec(c),pinCount=c.n;
   let skipped=0,placed=0;
   try{
     const res=withManifold(m=>{
@@ -1508,43 +1552,43 @@ window.fitBed=async()=>{
         cells=next});
       cells=cells.filter(c=>!c.mf.isEmpty()&&c.mf.volume()>bv*1e-4);
       const byIx=new Map(cells.map(c=>[c.ix.join(','),c]));
-      // 2) Pins across every shared cut face: pin glued to the lower cell, hole in the upper one.
+      // 2) Connectors across every shared cut face: side A is the lower cell, side B the upper one.
       //    Candidates run along the face's long side, then its short side, then off-centre lines;
-      //    a pin is kept only clear of earlier pins/holes (keep-out boxes) and fully inside both cells.
+      //    a connector is kept only clear of earlier ones (keep-out boxes) and fully inside both cells.
       const keep=[],hit=(a,b)=>[0,1,2].every(t=>a.min[t]<b.max[t]&&b.min[t]<a.max[t]);
       if(p.pins)for(const lo of cells)for(let ai=0;ai<3;ai++){
         const hix=lo.ix.slice();hix[ai]++;const hi=byIx.get(hix.join(','));if(!hi)continue;
-        const ax=p.ax[ai],c=ax.min+ax.L*(lo.ix[ai]+1)/ax.n,A=lo.mf.boundingBox(),B=hi.mf.boundingBox(),cr=holeR+0.4;
+        const ax=p.ax[ai],cut=ax.min+ax.L*(lo.ix[ai]+1)/ax.n,A=lo.mf.boundingBox(),B=hi.mf.boundingBox(),cr=cs.rr;
         const tg=[0,1,2].filter(t=>t!==ai).map(t=>({t,a:M.max(A.min[t],B.min[t]),b:M.min(A.max[t],B.max[t])}));
         if(tg.some(r=>r.b-r.a<2*cr)){skipped+=pinCount;continue}
         tg.sort((r,s)=>(s.b-s.a)-(r.b-r.a));
-        const both=m.track(lo.mf.add(hi.mf)),dir=new T.Vector3().setComponent(ai,1),q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir);
-        const cyl=(r,at)=>{const g=new T.CylinderGeometry(r,r,FIT_PIN_H,16).toNonIndexed();g.computeVertexNormals();g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(q));g.translate(at.x,at.y,at.z);const mf=m.track(geo2manifold(g));g.dispose();return mf};
+        const both=m.track(lo.mf.add(hi.mf));
         const lerp=(r,f)=>r.a+(r.b-r.a)*f,cand=[];
         for(const[u,w,f]of[[0,1,.5],[1,0,.5],[0,1,.25],[0,1,.75],[1,0,.25],[1,0,.75]])for(let k=0;k<pinCount;k++){
-          const at=new T.Vector3();at.setComponent(ai,c);at.setComponent(tg[u].t,lerp(tg[u],(k+1)/(pinCount+1)));at.setComponent(tg[w].t,lerp(tg[w],f));cand.push(at)}
+          const at=new T.Vector3();at.setComponent(ai,cut);at.setComponent(tg[u].t,lerp(tg[u],(k+1)/(pinCount+1)));at.setComponent(tg[w].t,lerp(tg[w],f));cand.push(at)}
         let got=0;
         for(const at of cand){if(got>=pinCount)break;
-          const bx={min:[0,1,2].map(t=>at.getComponent(t)-(t===ai?FIT_PIN_H/2:cr)),max:[0,1,2].map(t=>at.getComponent(t)+(t===ai?FIT_PIN_H/2:cr))};
+          const bx={min:[0,1,2].map(t=>at.getComponent(t)-(t===ai?cs.dA:cr)),max:[0,1,2].map(t=>at.getComponent(t)+(t===ai?cs.dB:cr))};
           if(keep.some(k=>hit(k,bx)))continue;
-          const chk=cyl(cr,at);if(m.track(both.intersect(chk)).volume()<chk.volume()*0.97)continue;
-          lo.mf=m.track(lo.mf.add(cyl(pinR,at)));hi.mf=m.track(hi.mf.subtract(cyl(holeR,at)));keep.push(bx);got++;placed++}
+          const j=connAt(m,c,ai,at,both,lo.mf,hi.mf,cs);if(!j)continue;
+          lo.mf=j.A;hi.mf=j.B;keep.push(bx);got++;placed++}
         skipped+=pinCount-got;
       }
-      return cells.map(c=>({ix:c.ix,geo:manifold2geo(c.mf),vol:c.mf.volume()}));
+      return{cells:cells.map(q=>({ix:q.ix,geo:manifold2geo(q.mf),vol:q.mf.volume()})),loose:c.type==='tenon'&&placed?manifold2geo(connLoose(m,c,placed)):null};
     });
     // 3) Export every piece Z-up as STL in one ZIP and check it fits the bed
     const stlExp=new STLExporter(),fn=window.srcFN,files=[],pieces=[];let fits=true;
     const pad=n=>String(n).padStart(2,'0');
-    res.forEach((r,i)=>{const z=zUpGeo(r.geo);z.computeBoundingBox();const s=z.boundingBox.getSize(new T.Vector3());
+    res.cells.forEach((r,i)=>{const z=zUpGeo(r.geo);z.computeBoundingBox();const s=z.boundingBox.getSize(new T.Vector3());
       const ok=s.x<=b.w-2*b.g+0.01&&s.y<=b.d-2*b.g+0.01&&s.z<=b.h-2*b.g+0.01;fits=fits&&ok;
       const name=`${fn}-part${pad(i+1)}-x${r.ix[0]+1}y${r.ix[2]+1}z${r.ix[1]+1}.stl`;
       files.push([name,stlExp.parse(new T.Mesh(z),{binary:true})]);pieces.push({name,size:[s.x,s.y,s.z].map(v=>+v.toFixed(2)),vol:+r.vol.toFixed(2),fits:ok});z.dispose();r.geo.dispose()});
+    if(res.loose){const z=zUpGeo(res.loose);files.push([`${fn}-tenons-x${placed}.stl`,stlExp.parse(new T.Mesh(z),{binary:true})]);z.dispose();res.loose.dispose()}
     const zip=mkZip(files,'application/zip'),a=document.createElement('a');a.href=URL.createObjectURL(zip);a.download=`${fn}-fit-${b.w}x${b.d}x${b.h}.zip`;a.click();
-    window.__fitLast={grid:[p.ax[0].n,p.ax[2].n,p.ax[1].n],pieces,bed:b,pins:placed,skipped,fits};
+    window.__fitLast={grid:[p.ax[0].n,p.ax[2].n,p.ax[1].n],pieces,bed:b,pins:placed,skipped,fits,conn:c.type,loose:res.loose?placed:0};
     clrAll();
-    const sk=skipped?` (${skipped} PIN${skipped>1?'S':''} SKIPPED, NO ROOM)`:'';
-    bedSt(`${pieces.length} pieces, ${fitTxt(p)} grid`+(placed?`, ${placed} pins`:''),fits?'#0f9':'#f55');
+    const sk=connMsg(c,placed,skipped),cn=CONN_TYPES[c.type].name.toLowerCase();
+    bedSt(`${pieces.length} pieces, ${fitTxt(p)} grid`+(placed?`, ${placed} ${cn}${placed>1?'s':''}`+(c.type==='magnet'?` (${placed*2} magnets)`:c.type==='tenon'?' in their own STL':''):''),fits?'#0f9':'#f55');
     sS(fits?`> ✔ ${pieces.length} PIECES FIT ${b.w}×${b.d}×${b.h} — ZIP DOWNLOADING${sk}`:`> ⚠ ${pieces.length} PIECES, SOME LARGER THAN THE BED — ZIP DOWNLOADING${sk}`);
   }catch(e){sS('> BED FIT ERR: '+e.message);console.error(e)}finally{src.dispose()}
 };
