@@ -5,7 +5,7 @@
   FEATURES: Load STL/OBJ/PLY/3MF/GLB | manifold CSG | 12 patterns | face select
             hole detect | skin-deep | twist/slice/hollow | kinetic hole/boss
             Support Foundry (columns+Fibonacci vines) | Topology Opt (SIMP) | Elongate
-            Occam Cleaver (both halves + alignment pins + zip export)
+            Occam Cleaver (both halves + alignment pins + bed fit: split into pieces that fit a printer bed, ZIP export)
             ◉ INDRA'S NET — WebXR depth scan → TSDF → watertight STL
             ✶ SPLAT FORGE — Gaussian splat viewer (.ply/.spz/.sog/.rad/.splat via Gaussian-Splat-Lite; .ksplat via gaussian-splats-3d) + mesh conversion
             ViewCube | undo/redo | IDB session | day/night theme
@@ -225,7 +225,7 @@ addEventListener('pagehide',()=>{w.camStop();w.killWorkers()});
 // Using a factory so each stub reports its own name in the status bar.
 const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
 [
-  'rstM','healMesh','doX','tog','syM','hollowMesh','applyTwist','prvSlice','applySlice',
+  'rstM','healMesh','doX','tog','syM','hollowMesh','applyTwist','prvSlice','applySlice','fitBed','prvFit','bedSet','bedPreset',
   'applyRounding','minkowskiOp','latticeOp','togSkin','togExcl','clrExcl','exeC','startDrag','togLock',
   'togSnap','doU','doD','togPR','upS','uPrv','prvTwist','snapCam',
   'scanOvh','genSup','rmvSup','topoRun','topoPreview','elongateDo','topoMerge','mrgSup',
@@ -324,6 +324,13 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x2295; PIN COUNT</span><span class=vl id=pinNV>2</span></div><input type=range id=PIN_N min=0 max=6 step=1 value=2 oninput="window.uS(this,'pinNV')">
       <label class=cr><input type=checkbox id=cbPins checked> &#x2295; ALIGNMENT PINS</label>
       <div class=g2 style="margin-top:4px"><button class="btn g" onclick="window.applySlice()">[ &#x1F52A; SLICE &#x2192; 2&#xD7; STL ]</button><button class=btn onclick="window.applySlice(true)">[ &#x1F52A; KEEP A ]</button></div>
+      <div class=dv></div>
+      <div class=r><span class=lb>&#x229E; PRINTER BED mm</span><span class=vl id=bedV>220&times;220&times;250</span></div>
+      <select id=BED_PR onchange="window.bedPreset(this.value)" style="width:100%" title="Saved in this browser"><option value="220,220,250" selected>MOST PRINTERS (220&times;220&times;250)</option><option value="256,256,256">Bambu Lab A1 / P1 / X1 / P2S</option><option value="250,220,270">Prusa CORE One</option><option value="250,210,220">Prusa MK4 / MK4S</option><option value="235,235,265">Elegoo Neptune 4 / 4 Pro</option><option value="180,180,180">MINI (A1 mini, Prusa MINI)</option><option value=custom>CUSTOM</option></select>
+      <div class=r style="margin-top:3px"><span class=lb>W</span><input type=number id=BED_W value=220 min=20 max=2000 oninput="window.bedSet(1)"><span class=lb>D</span><input type=number id=BED_D value=220 min=20 max=2000 oninput="window.bedSet(1)"><span class=lb>H</span><input type=number id=BED_H value=250 min=20 max=2000 oninput="window.bedSet(1)"></div>
+      <div class=r><span class=lb>&#x229F; EDGE GAP mm</span><span class=vl id=bedGV>5</span></div><input type=range id=BED_G min=0 max=20 step=1 value=5 oninput="window.uS(this,'bedGV');window.bedSet()">
+      <button class="btn g" onclick="window.fitBed()" title="Cuts the part into the fewest equal pieces that each fit the bed, with the alignment pins above, and downloads them as one ZIP">[ &#x229E; SPLIT TO FIT BED &#x2192; ZIP ]</button>
+      <div id=bedSt class="nt nh">Pieces follow the pin settings above.</div>
       <div class=dv></div>
       <div class=r><span class=lb>&#x03B4; WALL mm</span><span class=vl id=hlwv>2.0</span></div><input type=range id=HLW min=.5 max=10 step=.5 value=2 oninput="window.uS(this,'hlwv')"><button class="btn m" onclick="window.hollowMesh()">[ &#x25A1; HOLLOW ]</button>
       <div class=dv></div>
@@ -545,6 +552,7 @@ const _cmds={
   '/3mf':()=>window.doX('3mf'),
   '/step':()=>window.doX('step'),
   '/hollow':()=>window.hollowMesh(),
+  '/fit':()=>window.fitBed(),
   '/round':()=>window.minkowskiOp('round'),
   '/lattice':()=>window.latticeOp('infill'),
   '/scan':()=>window.scanOvh(),
@@ -1027,17 +1035,17 @@ window.loadURL=async(url)=>{
 // Print formats (STL/PLY/OBJ/3MF) are Z-up; the viewer is Y-up. Bake scale and rotate back on export.
 const zUpGeo=(geo,mw)=>{const g=geo.clone();if(mw)g.applyMatrix4(mw);g.applyMatrix4(new T.Matrix4().makeRotationX(M.PI/2));return g};
 window.zUpGeo=zUpGeo;
-// Minimal stored ZIP writer (no compression) for 3MF packages
-const mkZip=files=>{
+// Minimal stored ZIP writer (no compression) for 3MF packages and bed-fit piece sets; entries are text or binary (DataView/ArrayBuffer/Uint8Array)
+const mkZip=(files,type='model/3mf')=>{
   const enc=new TextEncoder(),crcT=new Uint32Array(256).map((_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0});
   const crc=d=>{let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=crcT[(c^d[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
   const parts=[],cds=[];let off=0;
-  for(const[nm,txt]of files){const name=enc.encode(nm),data=enc.encode(txt),c=crc(data);
+  for(const[nm,txt]of files){const name=enc.encode(nm),data=typeof txt==='string'?enc.encode(txt):txt instanceof Uint8Array?txt:ArrayBuffer.isView(txt)?new Uint8Array(txt.buffer,txt.byteOffset,txt.byteLength):new Uint8Array(txt),c=crc(data);
     const lh=new DataView(new ArrayBuffer(30));lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint32(14,c,true);lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);lh.setUint16(26,name.length,true);
     const cd=new DataView(new ArrayBuffer(46));cd.setUint32(0,0x02014b50,true);cd.setUint16(4,20,true);cd.setUint16(6,20,true);cd.setUint32(16,c,true);cd.setUint32(20,data.length,true);cd.setUint32(24,data.length,true);cd.setUint16(28,name.length,true);cd.setUint32(42,off,true);
     parts.push(new Uint8Array(lh.buffer),name,data);cds.push(new Uint8Array(cd.buffer),name);off+=30+name.length+data.length}
   const cdLen=cds.reduce((a,b)=>a+b.length,0),eo=new DataView(new ArrayBuffer(22));eo.setUint32(0,0x06054b50,true);eo.setUint16(8,files.length,true);eo.setUint16(10,files.length,true);eo.setUint32(12,cdLen,true);eo.setUint32(16,off,true);
-  return new Blob([...parts,...cds,new Uint8Array(eo.buffer)],{type:'model/3mf'});
+  return new Blob([...parts,...cds,new Uint8Array(eo.buffer)],{type});
 };
 // Weld corners by their written (4-decimal) position so PLY/OBJ/3MF hold one connected part, and drop zero-area triangles
 const weldIdx=g=>{const p=g.attributes.position,map=new Map(),V=[],I=[];
@@ -1219,6 +1227,7 @@ const clrAll=()=>{
   if(window.slicePrv){sc.remove(window.slicePrv);window.slicePrv.geometry.dispose();window.slicePrv=null}
   if(window.slicePrv2){sc.remove(window.slicePrv2);window.slicePrv2.geometry.dispose();window.slicePrv2=null}
   if(window.twistPrv){sc.remove(window.twistPrv);window.twistPrv.geometry.dispose();window.twistPrv=null}
+  if(window.fitPrv){sc.remove(window.fitPrv);window.fitPrv.geometry.dispose();window.fitPrv=null}
 };
 window.clrAll=clrAll;
 window.togExcl=()=>{if(!selFaces.length)return;exclMode=!exclMode;$('bExcl').classList.toggle('on',exclMode);sS(exclMode?'> DRAG ON FACE (exclusion zone)':'> EXCLUSION OFF')};
@@ -1440,6 +1449,104 @@ window.applySlice=async(keepAOnly=false)=>{
     ['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));
     sD=true;uH();window.fx?.(1200);sS('> ✔ SPLIT — halfA.stl + halfB.stl downloading'+(pinsSkipped?' ('+pinsSkipped+' PIN'+(pinsSkipped>1?'S':'')+' SKIPPED, NO ROOM)':''));
   }catch(e){sS('> SLICE ERR: '+e.message);console.error(e)}
+};
+// ── BED FIT: cut a part into the fewest equal pieces that each fit a printer bed ────────
+// Bed W×D×H is in the Z-up frame P3dK exports: W = scene X, D = scene Z, H = scene Y.
+// Pins follow the cleaver's settings: each pin is glued to the lower piece of a cut and
+// sticks FIT_PIN_H/2 out of it, so a cut axis plans its pieces FIT_PIN_H/2 shorter.
+const FIT_PIN_H=15,FIT_MAX=64,FIT_AX={x:'w',y:'h',z:'d'};
+const bedGet=()=>{const n=(id,d)=>{const v=+($(id)||{value:d}).value;return Number.isFinite(v)&&v>0?v:d};return{w:n('BED_W',220),d:n('BED_D',220),h:n('BED_H',250),g:M.max(0,+($('BED_G')||{value:5}).value||0)}};
+const bedShow=b=>{const v=$('bedV');if(v)v.textContent=`${b.w}×${b.d}×${b.h}`;const pr=$('BED_PR');if(pr){const k=[b.w,b.d,b.h].join(',');pr.value=[...pr.options].some(o=>o.value===k)?k:'custom'}};
+const bedSt=(t,c)=>{const e=$('bedSt');if(e){e.textContent=t;e.style.color=c||''}};
+// fitPlan: pieces per scene axis for a world-space bounding box
+const fitPlan=bb=>{
+  const b=bedGet(),pins=($('cbPins')||{checked:true}).checked&&(+($('PIN_N')||{value:2}).value|0)>0,prot=pins?FIT_PIN_H/2:0;
+  const ax=['x','y','z'].map(a=>{const U=b[FIT_AX[a]]-2*b.g,L=bb.max[a]-bb.min[a];let n=1;
+    if(L>U+1e-6)n=U-prot<1?Infinity:M.ceil(L/(U-prot)-1e-9);return{a,U,L,n,min:bb.min[a]}});
+  return{b,pins,prot,ax,total:ax.reduce((t,a)=>t*a.n,1)};
+};
+const fitTxt=p=>{const[x,y,z]=p.ax;return `${x.n}×${z.n}×${y.n}`};
+window.prvFit=()=>{
+  if(window.fitPrv){sc.remove(window.fitPrv);window.fitPrv.geometry.dispose();window.fitPrv=null}
+  if(!msh){bedSt('Load a part to see how it splits.');return}
+  msh.updateMatrixWorld(true);msh.geometry.computeBoundingBox();const bb=msh.geometry.boundingBox.clone().applyMatrix4(msh.matrixWorld),p=fitPlan(bb);
+  if(!Number.isFinite(p.total)){bedSt('Bed is too small for the edge gap'+(p.pins?' and pins':'')+'.','#f55');return}
+  if(p.total===1){bedSt('✔ Fits the bed as one piece.','#0f9');return}
+  bedSt(`→ ${fitTxt(p)} = ${p.total} PIECES`+(p.total>FIT_MAX?` (max ${FIT_MAX})`:''),p.total>FIT_MAX?'#f55':'#0ff');
+  // Cut planes as magenta outlines over the part's bounds
+  const v=[],pad=2;
+  for(const{a,n,min,L}of p.ax)for(let k=1;k<n;k++){const c=min+L*k/n,[u,w]=['x','y','z'].filter(q=>q!==a);
+    const q=(uu,ww)=>{const o={};o[a]=c;o[u]=uu;o[w]=ww;return[o.x,o.y,o.z]};
+    const u0=bb.min[u]-pad,u1=bb.max[u]+pad,w0=bb.min[w]-pad,w1=bb.max[w]+pad;
+    v.push(...q(u0,w0),...q(u1,w0),...q(u1,w0),...q(u1,w1),...q(u1,w1),...q(u0,w1),...q(u0,w1),...q(u0,w0))}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));
+  window.fitPrv=new T.LineSegments(g,new T.LineBasicMaterial({color:0xff00ff,transparent:true,opacity:.8}));sc.add(window.fitPrv);
+};
+window.bedSet=()=>{const b=bedGet();bedShow(b);try{localStorage.setItem('p3dk.bed',JSON.stringify(b))}catch(e){}window.prvFit()};
+window.bedPreset=v=>{if(v==='custom')return;const[w,d,h]=v.split(',').map(Number);$('BED_W').value=w;$('BED_D').value=d;$('BED_H').value=h;window.bedSet()};
+(()=>{try{const s=JSON.parse(localStorage.getItem('p3dk.bed')||'null');if(s&&s.w>0&&s.d>0&&s.h>0){$('BED_W').value=s.w;$('BED_D').value=s.d;$('BED_H').value=s.h;if(s.g>=0&&$('BED_G')){$('BED_G').value=s.g;window.uS($('BED_G'),'bedGV')}}}catch(e){}bedShow(bedGet())})();
+window.fitBed=async()=>{
+  if(!msh){sS('> LOAD A MESH FIRST');return}
+  if(!wasm){sS('> MANIFOLD ENGINE REQUIRED FOR BED FIT');return}
+  msh.updateMatrixWorld(true);const src=msh.geometry.clone();src.applyMatrix4(msh.matrixWorld);src.computeBoundingBox();
+  const p=fitPlan(src.boundingBox),{b}=p;
+  if(!Number.isFinite(p.total)){src.dispose();sS(`> BED FIT ERR: ${b.w}×${b.d}×${b.h} BED IS TOO SMALL FOR A ${b.g} mm EDGE GAP`+(p.pins?' AND PINS':''));return}
+  if(p.total===1){src.dispose();window.__fitLast={grid:[1,1,1],pieces:[],bed:b};bedSt('✔ Fits the bed as one piece.','#0f9');sS(`> ✔ ALREADY FITS ${b.w}×${b.d}×${b.h} — NO CUTS NEEDED`);return}
+  if(p.total>FIT_MAX){src.dispose();sS(`> BED FIT ERR: ${p.total} PIECES (MAX ${FIT_MAX}). SCALE THE PART DOWN OR USE A BIGGER BED`);return}
+  sS(`> ⊞ SPLITTING INTO ${p.total} PIECES...`);await new Promise(r=>setTimeout(r,30));
+  const pinDia=+($('PIN_D')||{value:4}).value,pinCount=+($('PIN_N')||{value:2}).value|0,pinR=pinDia/2,holeR=pinR+0.2;
+  let skipped=0,placed=0;
+  try{
+    const res=withManifold(m=>{
+      const base=m.track(geo2manifold(src)),bv=base.volume();
+      // 1) Cut into grid cells with planes at equal spacing on each axis
+      let cells=[{mf:base,ix:[0,0,0]}];
+      p.ax.forEach(({n,min,L},ai)=>{if(n<2)return;const nrm=[0,0,0];nrm[ai]=1;const next=[];
+        for(const c of cells){let cur=c.mf;for(let k=1;k<n;k++){const[pos,neg]=cur.splitByPlane(nrm,min+L*k/n);m.track(pos);m.track(neg);
+            const ix=c.ix.slice();ix[ai]=k-1;next.push({mf:neg,ix});cur=pos}
+          const ix=c.ix.slice();ix[ai]=n-1;next.push({mf:cur,ix})}
+        cells=next});
+      cells=cells.filter(c=>!c.mf.isEmpty()&&c.mf.volume()>bv*1e-4);
+      const byIx=new Map(cells.map(c=>[c.ix.join(','),c]));
+      // 2) Pins across every shared cut face: pin glued to the lower cell, hole in the upper one.
+      //    Candidates run along the face's long side, then its short side, then off-centre lines;
+      //    a pin is kept only clear of earlier pins/holes (keep-out boxes) and fully inside both cells.
+      const keep=[],hit=(a,b)=>[0,1,2].every(t=>a.min[t]<b.max[t]&&b.min[t]<a.max[t]);
+      if(p.pins)for(const lo of cells)for(let ai=0;ai<3;ai++){
+        const hix=lo.ix.slice();hix[ai]++;const hi=byIx.get(hix.join(','));if(!hi)continue;
+        const ax=p.ax[ai],c=ax.min+ax.L*(lo.ix[ai]+1)/ax.n,A=lo.mf.boundingBox(),B=hi.mf.boundingBox(),cr=holeR+0.4;
+        const tg=[0,1,2].filter(t=>t!==ai).map(t=>({t,a:M.max(A.min[t],B.min[t]),b:M.min(A.max[t],B.max[t])}));
+        if(tg.some(r=>r.b-r.a<2*cr)){skipped+=pinCount;continue}
+        tg.sort((r,s)=>(s.b-s.a)-(r.b-r.a));
+        const both=m.track(lo.mf.add(hi.mf)),dir=new T.Vector3().setComponent(ai,1),q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir);
+        const cyl=(r,at)=>{const g=new T.CylinderGeometry(r,r,FIT_PIN_H,16).toNonIndexed();g.computeVertexNormals();g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(q));g.translate(at.x,at.y,at.z);const mf=m.track(geo2manifold(g));g.dispose();return mf};
+        const lerp=(r,f)=>r.a+(r.b-r.a)*f,cand=[];
+        for(const[u,w,f]of[[0,1,.5],[1,0,.5],[0,1,.25],[0,1,.75],[1,0,.25],[1,0,.75]])for(let k=0;k<pinCount;k++){
+          const at=new T.Vector3();at.setComponent(ai,c);at.setComponent(tg[u].t,lerp(tg[u],(k+1)/(pinCount+1)));at.setComponent(tg[w].t,lerp(tg[w],f));cand.push(at)}
+        let got=0;
+        for(const at of cand){if(got>=pinCount)break;
+          const bx={min:[0,1,2].map(t=>at.getComponent(t)-(t===ai?FIT_PIN_H/2:cr)),max:[0,1,2].map(t=>at.getComponent(t)+(t===ai?FIT_PIN_H/2:cr))};
+          if(keep.some(k=>hit(k,bx)))continue;
+          const chk=cyl(cr,at);if(m.track(both.intersect(chk)).volume()<chk.volume()*0.97)continue;
+          lo.mf=m.track(lo.mf.add(cyl(pinR,at)));hi.mf=m.track(hi.mf.subtract(cyl(holeR,at)));keep.push(bx);got++;placed++}
+        skipped+=pinCount-got;
+      }
+      return cells.map(c=>({ix:c.ix,geo:manifold2geo(c.mf),vol:c.mf.volume()}));
+    });
+    // 3) Export every piece Z-up as STL in one ZIP and check it fits the bed
+    const stlExp=new STLExporter(),fn=window.srcFN,files=[],pieces=[];let fits=true;
+    const pad=n=>String(n).padStart(2,'0');
+    res.forEach((r,i)=>{const z=zUpGeo(r.geo);z.computeBoundingBox();const s=z.boundingBox.getSize(new T.Vector3());
+      const ok=s.x<=b.w-2*b.g+0.01&&s.y<=b.d-2*b.g+0.01&&s.z<=b.h-2*b.g+0.01;fits=fits&&ok;
+      const name=`${fn}-part${pad(i+1)}-x${r.ix[0]+1}y${r.ix[2]+1}z${r.ix[1]+1}.stl`;
+      files.push([name,stlExp.parse(new T.Mesh(z),{binary:true})]);pieces.push({name,size:[s.x,s.y,s.z].map(v=>+v.toFixed(2)),vol:+r.vol.toFixed(2),fits:ok});z.dispose();r.geo.dispose()});
+    const zip=mkZip(files,'application/zip'),a=document.createElement('a');a.href=URL.createObjectURL(zip);a.download=`${fn}-fit-${b.w}x${b.d}x${b.h}.zip`;a.click();
+    window.__fitLast={grid:[p.ax[0].n,p.ax[2].n,p.ax[1].n],pieces,bed:b,pins:placed,skipped,fits};
+    clrAll();
+    const sk=skipped?` (${skipped} PIN${skipped>1?'S':''} SKIPPED, NO ROOM)`:'';
+    bedSt(`${pieces.length} pieces, ${fitTxt(p)} grid`+(placed?`, ${placed} pins`:''),fits?'#0f9':'#f55');
+    sS(fits?`> ✔ ${pieces.length} PIECES FIT ${b.w}×${b.d}×${b.h} — ZIP DOWNLOADING${sk}`:`> ⚠ ${pieces.length} PIECES, SOME LARGER THAN THE BED — ZIP DOWNLOADING${sk}`);
+  }catch(e){sS('> BED FIT ERR: '+e.message);console.error(e)}finally{src.dispose()}
 };
 // offsetInward: moves every vertex of a merged, indexed geometry inward by thick (least-squares offset). Used by Hollow and Lattice infill.
 function offsetInward(ig,thick){
