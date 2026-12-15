@@ -3,12 +3,13 @@
 import { spawnSync } from 'child_process'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const TESTS = path.dirname(fileURLToPath(import.meta.url)); const BROWSER = process.env.BROWSER || 'chromium';
 const args = process.argv.slice(2); const writeKnown = args.includes('--write-known');
-const ALL = ['io', 'export', 'orient', 'roundtrip', 'ops', 'cut', 'fit', 'connect', 'matrix', 'fuzz', 'misc', 'layout', 'hide', 'slice', 'slicer', 'screenshot'];
+const ALL = ['io', 'export', 'orient', 'roundtrip', 'ops', 'cut', 'fit', 'connect', 'matrix', 'fuzz', 'misc', 'layout', 'hide', 'slice', 'slicer', 'tools', 'ui', 'gcode', 'screenshot'];
 const suites = args.filter(a => !a.startsWith('--')).length ? args.filter(a => !a.startsWith('--')) : ALL;
 const KF = path.join(TESTS, 'known-failures.json'); const known = fs.existsSync(KF) ? JSON.parse(fs.readFileSync(KF, 'utf8')) : {};
 const rows = []; let fresh = [];
 for (const s of suites) {
   const t0 = Date.now(); const r = spawnSync(process.execPath, [path.join(TESTS, 'run.mjs'), s], { cwd: TESTS, env: process.env, stdio: ['ignore', 'pipe', 'inherit'], timeout: 40 * 60000 });
+  process.stdout.write('\n── ' + s + ' ──\n' + (r.stdout || '').toString()); // every PASS/FAIL line shows in the CI log
   const f = path.join(TESTS, 'results', BROWSER + '-' + s + '.json');
   if (!fs.existsSync(f) || r.status !== 0) { rows.push({ suite: s, pass: 0, fail: 1, skip: 0 }); fresh.push({ suite: s, feature: 'suite crashed or timed out', detail: (r.stdout || '').toString().slice(-500) }); continue; }
   const j = JSON.parse(fs.readFileSync(f, 'utf8')); const res = j.results;

@@ -2,5 +2,7 @@
  "Support Foundry: supports can be merged into the model for export": "hidden feature (supports), Dec 11",
  "Support Foundry: merge (called directly) gives a watertight model": "hidden feature (supports), Dec 11",
  "Architect's Compass: topology bake runs": "hidden feature (topology), Dec 11",
- "Heal / repair nonmanifold.stl into a watertight mesh": "two cubes touching on one edge can't be one watertight solid; Repair keeps two valid parts (Dec 12)"
+ "Heal / repair nonmanifold.stl into a watertight mesh": "two cubes touching on one edge can't be one watertight solid; Repair keeps two valid parts (Dec 12)",
+ "Right-click menu: ALIGN VIEW and HEAL FLUSH are connected to code": "bug found Dec 15, 2026: the menu calls window.ctxAct, which is never defined, so both buttons do nothing. Not fixed yet",
+ "Saved session: after a reload the last part comes back": "bug found Dec 15, 2026: restSess() returns early when no part is loaded, which is always the case right after a reload, so the saved part never comes back. Not fixed yet"
 }
