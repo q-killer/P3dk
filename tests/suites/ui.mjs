@@ -176,6 +176,8 @@ export default async ({ rec, load, ev, near, page, downloads, logs, FIX, TESTS }
     const g = await p.evaluate(() => { const a = [...document.querySelectorAll('a[href]')]; return { title: document.title, links: a.map(x => ({ href: x.getAttribute('href'), rel: x.rel, target: x.target })) }; }); await p.close();
     const shop = g.links.filter(l => /amazon\./.test(l.href)); const placeholders = g.links.filter(l => /^AFF_/.test(l.href)); const back = g.links.some(l => l.href === '/' || /p3dk\.com\/?$/.test(l.href));
     rec('Gear page: every shop link carries the p3dk-20 tag, opens in a new tab and is marked sponsored', shop.length > 0 && shop.every(l => /tag=p3dk-20/.test(l.href) && l.target === '_blank' && /sponsored/.test(l.rel)), { shopLinks: shop.length, bad: shop.filter(l => !/tag=p3dk-20/.test(l.href) || l.target !== '_blank' || !/sponsored/.test(l.rel)) });
+    const impact = g.links.filter(l => /\.sjv\.io\//.test(l.href)); const brands = ['elegoo.sjv.io', 'crealityofficialstore.sjv.io'];
+    rec('Gear page: ELEGOO and Creality Impact links are live, open in a new tab and are marked sponsored noopener', brands.every(b => impact.some(l => l.href.includes(b))) && impact.every(l => /^https:\/\//.test(l.href) && l.target === '_blank' && /sponsored/.test(l.rel) && /noopener/.test(l.rel)), { impact });
     rec('Gear page: no unfinished AFF_ placeholder links are live, and there is a link back to the workbench', placeholders.length === 0 && back, { placeholders, back, title: g.title });
   });
   await safe('Site files', async () => {
