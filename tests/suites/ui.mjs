@@ -5,7 +5,7 @@ import fs from 'fs'; import path from 'path';
 export default async ({ rec, load, ev, near, page, downloads, logs, FIX, TESTS }) => {
   const REPO = path.resolve(TESTS, '..');
   const w = ms => page.waitForTimeout(ms);
-  const sts = () => ev(() => window.__sts());
+  const sts = async () => { await w(200); return ev(() => window.__sts()); }; // the status line updates on the next frame
   const safe = async (name, fn) => { try { await fn(); } catch (e) { rec(name, false, { threw: e.message }); } };
   const blur = () => ev(() => { document.activeElement?.blur?.(); document.body.focus(); });
   const vol = async () => Math.abs((await ev(() => window.__an())).vol);
@@ -92,7 +92,9 @@ export default async ({ rec, load, ev, near, page, downloads, logs, FIX, TESTS }
   await safe('Search by option text', async () => {
     await page.fill('#srch', 'gyroid'); await ev(() => window.srh('gyroid')); const vis = await ev(() => [...document.querySelectorAll('.pnl')].filter(p => p.style.display !== 'none').map(p => p.id));
     rec('Search finds a word inside a drop-down ("gyroid" shows the lattice and slicer panels)', vis.includes('pAdv') && vis.includes('pSlice'), { visiblePanels: vis });
-    await page.fill('#srch', ''); await ev(() => window.srh(''));
+    const box = await ev(() => { const s = document.getElementById('srch'), p = s.closest('.pnl'); return { panelHidden: !!p && getComputedStyle(p).display === 'none', width: s.getBoundingClientRect().width }; });
+    rec('Search: the search box stays on screen while you type a word', !box.panelHidden && box.width > 0, box);
+    await ev(() => { const s = document.getElementById('srch'); s.value = ''; window.srh(''); });
   });
 
   // ── Size lock ───────────────────────────────────────────────────────────────────────────

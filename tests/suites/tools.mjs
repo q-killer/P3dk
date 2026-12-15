@@ -4,7 +4,7 @@
 import fs from 'fs'; import path from 'path'; import { execFileSync } from 'child_process';
 export default async ({ rec, load, loadPath, ev, near, page, exp, OUT, FIX }) => {
   const w = ms => page.waitForTimeout(ms);
-  const an = () => ev(() => ({ an: window.msh ? window.__an() : null, sts: window.__sts() }));
+  const an = async () => { await w(150); return ev(() => ({ an: window.msh ? window.__an() : null, sts: window.__sts() })); }; // the status line updates on the next frame
   const printable = a => !!a && a.tris > 0 && a.watertight && !!a.manifold?.ok && a.vol > 0 && a.size.every(Number.isFinite) && a.flipped === 0;
   const safe = async (name, fn) => { try { await fn(); } catch (e) { rec(name, false, { threw: e.message }); } };
   const work = path.join(OUT, 'tools-work'); fs.mkdirSync(work, { recursive: true });
@@ -13,11 +13,11 @@ export default async ({ rec, load, loadPath, ev, near, page, exp, OUT, FIX }) =>
   const mk = async (file, mode, r) => { await load(file); await ev(([m, x]) => { document.getElementById('MK_R').value = x; return window.minkowskiOp(m); }, [mode, r]); await w(300); return an(); };
   await safe('Round edges: 40 mm cube, 1 mm radius', async () => {
     const r = await mk('cube40.stl', 'round', 1); const a = r.an;
-    rec('Round edges: 40 mm cube, 1 mm radius keeps the size and trims the edges', printable(a) && a.size.every(s => Math.abs(s - 40) < 0.1) && a.vol < 63995 && a.vol > 63800 && /DONE/.test(r.sts), { vol: a?.vol, size: a?.size, expected: '≈63,898 (a perfect 1 mm round)', sts: r.sts });
+    rec('Round edges: 40 mm cube, 1 mm radius keeps the size and trims the edges', printable(a) && a.size.every(s => Math.abs(s - 40) < 0.1) && a.vol < 63995 && a.vol > 63800 && /DONE|SAVED/.test(r.sts), { vol: a?.vol, size: a?.size, expected: '≈63,898 (a perfect 1 mm round)', sts: r.sts });
   });
   await safe('Fillet corners: T-shape', async () => {
     const o = (await load('tshape.stl')).an; const r = await mk('tshape.stl', 'fillet', 1); const a = r.an;
-    rec('Fillet corners: T-shape keeps its size and fills the two inside corners', printable(a) && a.size.every((s, i) => Math.abs(s - o.size[i]) < 0.1) && a.vol > o.vol + 1 && a.vol < o.vol + 30 && /DONE/.test(r.sts), { before: o.vol, after: a?.vol, size: a?.size, expectedGain: '≈4.3 mm³ (two 10 mm corners)', sts: r.sts });
+    rec('Fillet corners: T-shape keeps its size and fills the two inside corners', printable(a) && a.size.every((s, i) => Math.abs(s - o.size[i]) < 0.1) && a.vol > o.vol + 1 && a.vol < o.vol + 30 && /DONE|SAVED/.test(r.sts), { before: o.vol, after: a?.vol, size: a?.size, expectedGain: '≈4.3 mm³ (two 10 mm corners)', sts: r.sts });
   });
   await safe('Grow', async () => {
     const r = await mk('cube40.stl', 'out', 1); const a = r.an;
@@ -29,7 +29,8 @@ export default async ({ rec, load, loadPath, ev, near, page, exp, OUT, FIX }) =>
   });
   await safe('Round: radius too big', async () => {
     await load('cube.stl'); // MK_R is a slider capped at 5 mm, so lift the cap to ask for 12 mm on a 20 mm cube
-    const r2 = await ev(() => { const e = document.getElementById('MK_R'); e.max = 20; e.value = 12; return window.minkowskiOp('in').then(() => ({ sts: window.__sts(), an: window.__an() })); });
+    const r2 = await ev(() => { const e = document.getElementById('MK_R'); e.max = 20; e.value = 12; return window.minkowskiOp('in').then(() => ({ an: window.__an() })); });
+    await page.waitForTimeout(300); r2.sts = await ev(() => window.__sts()); // the status line updates on the next frame
     rec('Shrink: a radius bigger than the part is refused with a message and the part is kept', /ERR/.test(r2.sts) && r2.an.tris === 12 && near(Math.abs(r2.an.vol), 8000), { sts: r2.sts, tris: r2.an.tris, vol: r2.an.vol });
     await ev(() => { const e = document.getElementById('MK_R'); e.max = 5; e.value = 1; });
   });
@@ -47,7 +48,7 @@ export default async ({ rec, load, loadPath, ev, near, page, exp, OUT, FIX }) =>
     await load('cube40.stl'); const t0 = Date.now();
     await ev(tp => { document.getElementById('LT_T').value = tp; document.getElementById('LT_C').value = 10; document.getElementById('LT_W').value = 1.2; document.getElementById('LT_S').value = 1.6; return window.latticeOp('infill'); }, t); await w(300);
     const r = await an(); const a = r.an;
-    rec('Lattice infill: ' + t + ' keeps a 40 mm skin, is lighter and stays printable', printable(a) && a.size.every(s => Math.abs(s - 40) < 0.1) && a.vol < 64000 * 0.9 && a.vol > 64000 * 0.2 && /DONE/.test(r.sts), { vol: a?.vol, tris: a?.tris, size: a?.size, genus: a?.manifold?.genus, ms: Date.now() - t0, sts: r.sts });
+    rec('Lattice infill: ' + t + ' keeps a 40 mm skin, is lighter and stays printable', printable(a) && a.size.every(s => Math.abs(s - 40) < 0.1) && a.vol < 64000 * 0.9 && a.vol > 64000 * 0.2 && /DONE|SAVED/.test(r.sts), { vol: a?.vol, tris: a?.tris, size: a?.size, watertight: a?.watertight, open: a?.open, nonman: a?.nonman, flipped: a?.flipped, degen: a?.degen, manifold: a?.manifold, ms: Date.now() - t0, sts: r.sts });
   });
   await safe('Lattice whole part', async () => {
     await load('cube40.stl');
@@ -78,7 +79,7 @@ export default async ({ rec, load, loadPath, ev, near, page, exp, OUT, FIX }) =>
   for (const [file, faces, size] of [['cube.stl', 6, [20, 20, 20]], ['tshape.stl', null, [40, 10, 35]], ['sphere.stl', null, null]]) await safe('STEP ' + file, async () => {
     await load(file); const f = await exp('step'); if (!f) return rec('STEP export: ' + file, false, 'no download');
     stepFiles[file] = f; const s = stepCheck(f); const sts = await ev(() => window.__sts());
-    const ok = s.header && s.shells === 1 && s.solids === 1 && s.badEdges === 0 && s.edges > 0 && (faces === null || s.faces === faces) && (size === null || size.every((v, i) => Math.abs(v - s.size[i]) < 0.05)) && /\.STEP/.test(sts) && f.endsWith('.step');
+    const ok = s.header && s.shells === 1 && s.solids === 1 && s.badEdges === 0 && s.edges > 0 && (faces === null || s.faces === faces) && (size === null || size.every((v, i) => Math.abs(v - s.size[i]) < 0.05)) && f.endsWith('.step'); // the status line can already read SAVED (autosave), so the .step file is the proof
     rec('STEP export: ' + file + ' is one closed solid' + (faces ? ' with ' + faces + ' flat faces' : '') + (size ? ', ' + size.join('×') + ' mm Z-up' : ''), ok, { ...s, sts });
   });
   await safe('STEP: too many triangles', async () => {

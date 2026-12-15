@@ -4,7 +4,7 @@ import fs from 'fs'; import path from 'path';
 export default async ({ rec, load, loadPath, ev, page, downloads, OUT }) => {
   const W = path.join(OUT, 'gcode-work'); fs.mkdirSync(W, { recursive: true });
   const w = ms => page.waitForTimeout(ms);
-  const sts = () => ev(() => window.__sts());
+  const sts = async () => { await w(200); return ev(() => window.__sts()); }; // the status line updates on the next frame
   const safe = async (name, fn) => { try { await fn(); } catch (e) { rec(name, false, { threw: e.message }); } };
   const slice = async (set) => {
     await ev(x => { for (const [k, v] of Object.entries(x || {})) { const e = document.getElementById(k); if (e.type === 'checkbox') e.checked = v; else e.value = v; } window.SLICE.gcode = null; return window.sliceRun(); }, set);
@@ -54,7 +54,7 @@ export default async ({ rec, load, loadPath, ev, page, downloads, OUT }) => {
   // ── Wave Forge from a file ──────────────────────────────────────────────────────────────
   const src = await (async () => { await slice(defaults); return ev(() => window.SLICE.gcode); })();
   const gfile = path.join(W, 'tshape.gcode'), gcofile = path.join(W, 'tshape.gco'); fs.writeFileSync(gfile, src || ''); fs.writeFileSync(gcofile, src || '');
-  const state = () => ev(() => ({ sts: window.__sts(), wave: !document.getElementById('bWave').disabled, dl: !document.getElementById('bWaveDl').disabled, close: !document.getElementById('bWaveClose').disabled, st: document.getElementById('waveSt').textContent, lv: document.getElementById('wvLv').textContent, max: +document.getElementById('WV_L').max }));
+  const state = async () => { await w(200); return ev(() => ({ sts: window.__sts(), wave: !document.getElementById('bWave').disabled, dl: !document.getElementById('bWaveDl').disabled, close: !document.getElementById('bWaveClose').disabled, st: document.getElementById('waveSt').textContent, lv: document.getElementById('wvLv').textContent, max: +document.getElementById('WV_L').max })); };
   await safe('Wave open', async () => {
     await ev(() => window.waveClose()); await loadPath(gfile, 1500); const a = await state();
     rec('Wave Forge: opening a .gcode file loads it for preview', /G-CODE LOADED/.test(a.sts) && a.wave && !a.dl && a.close && a.max > 20, a);
