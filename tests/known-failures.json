@@ -5,5 +5,8 @@
  "Heal / repair nonmanifold.stl into a watertight mesh": "two cubes touching on one edge can't be one watertight solid; Repair keeps two valid parts (Dec 12)",
  "Right-click menu: ALIGN VIEW and HEAL FLUSH are connected to code": "bug found Dec 15, 2026: the menu calls window.ctxAct, which is never defined, so both buttons do nothing. Not fixed yet",
  "Saved session: after a reload the last part comes back": "bug found Dec 15, 2026: restSess() returns early when no part is loaded, which is always the case right after a reload, so the saved part never comes back. Not fixed yet",
- "Search: the search box stays on screen while you type a word": "bug found Dec 15, 2026: srh() hides every .pnl except the first child of #ui, but the first child is #hdr, so the search box's own panel is hidden as soon as a word is typed. Not fixed yet"
+ "Search: the search box stays on screen while you type a word": "bug found Dec 15, 2026: srh() hides every .pnl except the first child of #ui, but the first child is #hdr, so the search box's own panel is hidden as soon as a word is typed. Not fixed yet",
+ "Lattice infill: lidinoid keeps a 40 mm skin, is lighter and stays printable": "bug found Dec 15, 2026: the result has no open edges, but the app's own Manifold engine rejects it (Not manifold), so later tools can't work on the part. Not fixed yet",
+ "Lattice infill: fischerKoch keeps a 40 mm skin, is lighter and stays printable": "bug found Dec 15, 2026: the result has no open edges, but the app's own Manifold engine rejects it (Not manifold), so later tools can't work on the part. Not fixed yet",
+ "Lattice infill: splitP keeps a 40 mm skin, is lighter and stays printable": "bug found Dec 15, 2026: the result has no open edges, but the app's own Manifold engine rejects it (Not manifold), so later tools can't work on the part. Not fixed yet"
 }
