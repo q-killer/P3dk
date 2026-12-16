@@ -179,7 +179,7 @@ export default async ({ rec, load, ev, near, page, downloads, logs, FIX, TESTS }
     const impact = g.links.filter(l => /\.sjv\.io\//.test(l.href)); const brands = ['elegoo.sjv.io', 'crealityofficialstore.sjv.io'];
     rec('Gear page: ELEGOO and Creality Impact links are live, open in a new tab and are marked sponsored noopener', brands.every(b => impact.some(l => l.href.includes(b))) && impact.every(l => /^https:\/\//.test(l.href) && l.target === '_blank' && /sponsored/.test(l.rel) && /noopener/.test(l.rel)), { impact });
     const cards = await (async () => { const q = await page.context().newPage(); await q.goto('http://app.local/gear.html', { waitUntil: 'load' }); const c = await q.evaluate(() => [...document.querySelectorAll('.card')].map(x => ({ name: x.querySelector('h3')?.textContent, thumb: !!x.querySelector('.th svg[aria-label]'), cta: x.querySelectorAll('a.cta[rel~=sponsored]').length }))); await q.close(); return c; })();
-    rec('Gear page: every product card has a thumbnail and one sponsored buy button', cards.length >= 8 && cards.every(c => c.thumb && c.cta === 1), { cards });
+    rec('Gear page: every product card has a thumbnail and one sponsored buy button', cards.length >= 16 && cards.every(c => c.thumb && c.cta === 1), { cards });
     rec('Gear page: no unfinished AFF_ placeholder links are live, and there is a link back to the workbench', placeholders.length === 0 && back, { placeholders, back, title: g.title });
   });
   await safe('Site files', async () => {
