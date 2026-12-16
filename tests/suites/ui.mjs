@@ -178,14 +178,17 @@ export default async ({ rec, load, ev, near, page, downloads, logs, FIX, TESTS }
     rec('Gear page: every shop link carries the p3dk-20 tag, opens in a new tab and is marked sponsored', shop.length > 0 && shop.every(l => /tag=p3dk-20/.test(l.href) && l.target === '_blank' && /sponsored/.test(l.rel)), { shopLinks: shop.length, bad: shop.filter(l => !/tag=p3dk-20/.test(l.href) || l.target !== '_blank' || !/sponsored/.test(l.rel)) });
     const impact = g.links.filter(l => /\.sjv\.io\//.test(l.href)); const brands = ['elegoo.sjv.io', 'crealityofficialstore.sjv.io'];
     rec('Gear page: ELEGOO and Creality Impact links are live, open in a new tab and are marked sponsored noopener', brands.every(b => impact.some(l => l.href.includes(b))) && impact.every(l => /^https:\/\//.test(l.href) && l.target === '_blank' && /sponsored/.test(l.rel) && /noopener/.test(l.rel)), { impact });
+    const stores = g.links.filter(l => /^\/go\/polymaker$|tidd\.ly\//.test(l.href));
+    rec('Gear page: Polymaker and Anycubic store links are live, open in a new tab and are marked sponsored noopener', stores.length >= 2 && ['/go/polymaker', 'tidd.ly'].every(b => stores.some(l => l.href.includes(b))) && stores.every(l => /^(https:\/\/|\/go\/)/.test(l.href) && l.target === '_blank' && /sponsored/.test(l.rel) && /noopener/.test(l.rel)), { stores });
     const cards = await (async () => { const q = await page.context().newPage(); await q.goto('http://app.local/gear.html', { waitUntil: 'load' }); const c = await q.evaluate(() => [...document.querySelectorAll('.card')].map(x => ({ name: x.querySelector('h3')?.textContent, thumb: !!x.querySelector('.th svg[aria-label]'), cta: x.querySelectorAll('a.cta[rel~=sponsored]').length }))); await q.close(); return c; })();
-    rec('Gear page: every product card has a thumbnail and one sponsored buy button', cards.length >= 18 && cards.every(c => c.thumb && c.cta === 1), { cards });
+    rec('Gear page: every product card has a thumbnail and one sponsored buy button', cards.length >= 20 && cards.every(c => c.thumb && c.cta === 1), { cards });
     rec('Gear page: no unfinished AFF_ placeholder links are live, and there is a link back to the workbench', placeholders.length === 0 && back, { placeholders, back, title: g.title });
   });
   await safe('Site files', async () => {
     const read = f => { try { return fs.readFileSync(path.join(REPO, f), 'utf8'); } catch { return ''; } };
     const red = read('_redirects'), robots = read('robots.txt'), map = read('sitemap.xml'), hdr = read('_headers'), ign = read('.assetsignore');
     rec('Site: old /p3dk7.html links send people to the workbench', /^\/p3dk7\.html\s+\/\s+301/m.test(red), { _redirects: red });
+    rec('Site: /go/polymaker forwards to the Polymaker ambassador link', /^\/go\/polymaker\s+https:\/\/shop\.polymaker\.com\/JONHINMAN\s+302/m.test(red), { _redirects: red });
     rec('Site: robots.txt and sitemap.xml point at p3dk.com', /sitemap/i.test(robots) && /https:\/\/p3dk\.com\//.test(map) && /p3dk\.com\/gear/.test(map), { robots, sitemap: map.slice(0, 300) });
     rec('Site: camera allowed for the page itself only, microphone and location blocked', /camera=\(self\)/.test(hdr) && /microphone=\(\)/.test(hdr) && /geolocation=\(\)/.test(hdr), { _headers: hdr });
     rec('Site: tests and CI files are kept off p3dk.com', /^tests$/m.test(ign) && /^\.github$/m.test(ign), {});
