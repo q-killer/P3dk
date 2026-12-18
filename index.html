@@ -457,6 +457,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x25A1; WALLS</span><span class=vl id=slWV>2</span></div><input type=range id=SL_W min=1 max=6 step=1 value=2 oninput="window.uS(this,'slWV')">
       <div class=r><span class=lb>&#x25A6; INFILL %</span><span class=vl id=slInV>15</span></div><input type=range id=SL_IN min=0 max=100 step=5 value=15 oninput="window.uS(this,'slInV')">
       <div class=g2><select id=SL_PAT><option value=gyroid selected>GYROID</option><option value=grid>GRID</option><option value=honeycomb>HONEYCOMB</option><option value=cubic>CUBIC</option><option value=rectilinear>LINES</option></select><label class="cr" style="margin:0"><input type=checkbox id=cbSlBrim> &#x25CE; BRIM</label></div>
+      <label class=cr title="Vase mode: one wall that climbs in a smooth spiral with no seam, on a solid bottom. No top, no infill."><input type=checkbox id=cbSlVase> &#x26B1; VASE MODE (SPIRAL, ONE WALL)</label>
       <div id=slMc style="display:none">
         <div class=dv></div>
         <div class=r><span class=lb>&#x25D0; COLORS (CANVAS)</span><span class=vl id=slMcV>1</span></div><input type=range id=SL_NC min=1 max=4 step=1 value=1 oninput="window.uS(this,'slMcV');window.slicePaintUI()">
@@ -578,6 +579,13 @@ const _cmds={
   '/xr':()=>window.startXRScan(),
   '/bake':()=>window.bakeXRMesh(),
 };
+// Panels to search: every .pnl in #ui except the one that holds the search box (the first child of #ui is the header,
+// so ':not(:first-child)' used to hide the search box itself as soon as a letter was typed).
+const srPanels=()=>[...document.querySelectorAll('#ui .pnl')].filter(p=>!p.contains(document.getElementById('srch')));
+const SR_ITEMS='.r,.btn,.g2,.g3,select,.cr,.lb,.vl';
+let srOpen=null; // which panels were open before the search, so clearing it puts them back
+const srReset=()=>{srPanels().forEach(p=>{p.style.display='';p.querySelectorAll(SR_ITEMS).forEach(e=>e.style.display='')});
+  if(srOpen){srOpen.forEach((open,pb)=>pb.classList.toggle('hi',!open));srOpen=null}};
 window.srh=(q)=>{
   const v=q.toLowerCase().trim();
   const srch=document.getElementById('srch');
@@ -585,27 +593,19 @@ window.srh=(q)=>{
     // Slash command mode: show autocomplete hint in placeholder
     const hint=Object.keys(_cmds).filter(k=>k.startsWith(v)).join('  ');
     if(srch)srch.placeholder=hint||'[ NO MATCH ]';
-    document.querySelectorAll('.pnl:not(:first-child)').forEach(p=>p.style.display='');
+    srReset();
     return;
   }
   if(srch)srch.placeholder='[ SEARCH — / for commands ]';
-  if(!v){
-    document.querySelectorAll('.pnl:not(:first-child)').forEach(p=>{
-      p.style.display='';
-      p.querySelectorAll('.r,.btn,.g2,.g3,select,.cr,.lb,.vl').forEach(e=>e.style.display='');
-    });
-    return;
-  }
-  // Fuzzy panel filter — auto-opens matching panels
-  document.querySelectorAll('.pnl:not(:first-child)').forEach(p=>{
-    let hit=false;
-    p.querySelectorAll('.r,.btn,.g2,.g3,select,.cr,.lb,.vl').forEach(e=>{
-      const match=e.innerText?.toLowerCase().includes(v)||(e.options&&Array.from(e.options).some(o=>o.text.toLowerCase().includes(v)));
-      e.style.display=match?'':'none';
-      if(match)hit=true;
-    });
+  if(v.length<2){srReset();return} // one letter matches nearly everything, so filtering starts at two
+  if(!srOpen){srOpen=new Map();srPanels().forEach(p=>{const pb=p.querySelector('.pb');if(pb)srOpen.set(pb,!pb.classList.contains('hi'))})}
+  // Fuzzy panel filter: a panel whose title matches shows whole; otherwise only its matching rows show. Matching panels open.
+  const has=e=>e.innerText?.toLowerCase().includes(v)||(e.options&&Array.from(e.options).some(o=>o.text.toLowerCase().includes(v)));
+  srPanels().forEach(p=>{
+    const head=p.querySelector('.ph'),whole=!!head&&head.innerText.toLowerCase().includes(v);let hit=whole;
+    p.querySelectorAll(SR_ITEMS).forEach(e=>{const m=whole||has(e);e.style.display=m?'':'none';if(m)hit=true});
     p.style.display=hit?'':'none';
-    if(hit){const pb=p.querySelector('.pb');if(pb)pb.classList.remove('hi')}
+    const pb=p.querySelector('.pb');if(pb)pb.classList.toggle('hi',!(hit||srOpen.get(pb)));
   });
 };
 // Execute slash command on Enter; clear on Escape
@@ -4215,6 +4215,33 @@ window.slicePieces=async()=>{
 };
 window.slicePrinter=v=>{const p=SL_PRINTERS[v];const el=$('slBed');if(el&&p)el.textContent=`${p.w}×${p.d}×${p.h} mm`;const mc=$('slMc');if(mc)mc.style.display=p&&p.mc?'':'none';if(!(p&&p.mc)&&SLICE.paintOn)SLICE.paintOn=false;slPaintUI()};
 // Elegoo's own CC2 start, end, swap and layer G-code (ElegooSlicer, date 2026-01-16-001), with its placeholders filled in.
+// Vase mode: the flat slice's first bottom_shell_layers layers (solid bottom, skirt, brim), then the spiral slice from that layer on.
+// The spiral is lowered one layer so its first lap climbs from the top of the bottom, and that lap's flow ramps from 0 to full,
+// as OrcaSlicer does; otherwise the first lap would start a layer up and end two layers up with only one layer of plastic.
+function slVase(rf,rs,P){
+  const B=P.bottom_shell_layers,lh=P.layer_height,ret=P.retract_length||0,F=rf.gcode.split('\n'),S=rs.gcode.split('\n');
+  const at=(L,n)=>L.findIndex(l=>new RegExp('^; LAYER '+n+' Z').test(l));
+  const iF=at(F,B),iS=at(S,B);if(iF<0||iS<0)return rf; // shorter than its bottom: the flat slice is the whole print
+  const zTop=+F[at(F,B-1)].match(/Z([\d.]+)/)[1],out=F.slice(0,iF);
+  if(ret)out.push(`G1 E-${ret.toFixed(4)} F1800`);out.push(`G1 Z${(zTop+.4).toFixed(3)} F9000`,'; P3dK: vase mode, the spiral starts here');
+  const iN=at(S,B+1)<0?S.length:at(S,B+1),num=v=>(+v.toFixed(3)).toString();
+  let len=0,px=null,py=null;const segs=[];
+  for(let i=iS;i<iN;i++){const c=S[i];if(!/^G[01] /.test(c))continue;const X=c.match(/X(-?[\d.]+)/),Y=c.match(/Y(-?[\d.]+)/),E=c.match(/E(-?[\d.]+)/);
+    if(X&&Y){if(E&&+E[1]>0&&px!==null){const d=M.hypot(+X[1]-px,+Y[1]-py);segs[i]=[len,len+d];len+=d}px=+X[1];py=+Y[1]}}
+  let moved=false,started=false;
+  for(let i=iS;i<S.length;i++){let l=S[i];
+    if(!started){ // the first lap's own approach: skip its retract and Z moves, travel at the hop height, then drop and unretract
+      if(/^G0 /.test(l)&&!moved){out.push(l.replace(/ Z-?[\d.]+/,''),`G1 Z${num(zTop)} F9000`);if(ret)out.push(`G1 E${ret.toFixed(4)} F1800`);moved=true;continue}
+      if(/^G1 (Z|E)-?[\d.]+( F[\d.]+)?\s*$/.test(l))continue;
+      if(/^G1 .*X.*E\d/.test(l)){started=true;if(!moved){out.push(`G1 Z${num(zTop)} F9000`);if(ret)out.push(`G1 E${ret.toFixed(4)} F1800`);moved=true}}
+    }
+    if(/^G[0-3] /.test(l))l=l.replace(/Z(-?[\d.]+)/,(m,z)=>'Z'+num(M.max(zTop,+z-lh)));
+    if(i<iN&&segs[i]&&len>0){const t=(segs[i][0]+segs[i][1])/2/len;l=l.replace(/E(-?[\d.]+)/,(m,e)=>'E'+(+e*t).toFixed(5))}
+    out.push(l)}
+  const g=out.join('\n');let fil=0;for(const m of g.matchAll(/^G[0-3] [^;\n]*E(\d[\d.]*)/gm))fil+=+m[1];
+  const kF=(rf.stats.time_estimate||0)/M.max(1,slTime(rf.gcode)); // the engine's time over our plain count, used to scale the bottom's time
+  return{gcode:g,stats:{...rs.stats,filament_mm:fil,time_estimate:(rs.stats.time_estimate||0)+slTime(F.slice(0,iF).join('\n'))*kF},warnings:[...new Set([...(rf.warnings||[]),...(rs.warnings||[])])]};
+}
 // Print time from the G-code itself (the engine gives none on its multi-color path): each move's length over its feed rate, swaps not counted.
 function slTime(g){let x=0,y=0,z=0,f=1800,t=0;for(const l of g.split('\n')){if(!/^G[0-3] /.test(l))continue;const c=l.split(';')[0];
   const F=c.match(/F([\d.]+)/);if(F)f=+F[1]||f;const X=c.match(/X(-?[\d.]+)/),Y=c.match(/Y(-?[\d.]+)/),Z=c.match(/Z(-?[\d.]+)/),E=c.match(/E(-?[\d.]+)/);
@@ -4320,6 +4347,9 @@ window.sliceRun=async()=>{
   const sup=$('SL_SUP')?.value||'off',lh=+($('SL_LH')?.value||.2),walls=+($('SL_W')?.value||2),inf=+($('SL_IN')?.value||15);
   const nc=slNC();
   if(nc>1&&sup!=='off'){slStatus(sup==='waves'?'✕ Waves work with one color for now. Set colors to 1, or supports to none.':'✕ The engine can\'t make supports for a multi-color print yet. Set supports to none, or colors to 1.','#f55');sS('> ⧉ MULTI-COLOR NEEDS SUPPORTS OFF');return}
+  const vase=!!$('cbSlVase')?.checked;
+  if(vase&&nc>1){slStatus('✕ Vase mode prints one color. Set colors to 1, or turn vase mode off.','#f55');sS('> ⧉ VASE MODE IS ONE COLOR');return}
+  if(vase&&sup!=='off'){slStatus('✕ Vase mode prints with no supports. Set supports to none, or turn vase mode off.','#f55');sS('> ⧉ VASE MODE NEEDS SUPPORTS OFF');return}
   let f=slFrame();const{sx,sy,sz}=f;
   if(sx>pr.w-10||sy>pr.d-10||sz>pr.h){slStatus(`✕ Part is ${sx.toFixed(0)}×${sy.toFixed(0)}×${sz.toFixed(0)} mm, too big for the ${pr.n} (${pr.w}×${pr.d}×${pr.h} mm). Scale it down first.`,'#f55');sS('> ⧉ TOO BIG FOR THE BED');return}
   if(cc2&&pr.w/2+sx/2>246&&pr.d/2-sy/2<20){slStatus('✕ The part reaches the front-right corner, where the Centauri Carbon 2 keeps its purge chute. Scale it down a little.','#f55');return}
@@ -4335,6 +4365,7 @@ window.sliceRun=async()=>{
   if(cc2){params.gcode_flavor='klipper';params.machine_start_gcode='';params.machine_end_gcode=''}
   else{params.machine_start_gcode=`G28 ; home all axes\nG1 Z5 F3000\nG92 E0\nG1 X3 Y20 Z0.3 F5000 ; prime line\nG1 X3 Y${M.min(pr.d-20,120)} E12 F1500\nG1 X3.4 Y${M.min(pr.d-20,120)} F5000\nG1 X3.4 Y20 E12 F1500\nG92 E0`;
     params.machine_end_gcode=`G1 E-2 F1800\nG1 Z${zTop} F600\nG1 X5 Y${pr.d-5} F3000\nM84 ; motors off`}
+  if(vase)Object.assign(params,{wall_loops:1,infill_density:0,top_shell_layers:0}); // a solid bottom, then one wall
   if(nc>1)Object.assign(params,{extruder_count:nc,extruder_nozzle_temp:new Array(nc).fill(tN),enable_prime_tower:true,wipe_tower_real:true,
     prime_tower_x:tower.x,prime_tower_y:tower.y,prime_tower_width:35,prime_volume:45,flush_volumes_matrix:new Array(nc*nc).fill(0)}); // the CC2 purges into its chute (Elegoo: purge_in_prime_tower = 0)
   SLICE.busy=true;SLICE.gcode=null;['bSlDl','bSlWave'].forEach(id=>{const e=$(id);if(e)e.disabled=1});const bt=$('bSlRun');if(bt)bt.disabled=1;
@@ -4343,7 +4374,11 @@ window.sliceRun=async()=>{
   let r;
   try{
     if(nc>1){f=await slPrep(f)}
-    r=await slCall({cmd:'slice',stl:f.stl,params},onProg);SLICE.modeUsed=SLICE.mode;
+    if(vase){ // the engine's spiral starts at the first layer with no bottom, so the bottom comes from a flat slice and the spiral sits on it
+      const rf=await slCall({cmd:'slice',stl:f.stl,params},p=>onProg(p/2));
+      const rs=await slCall({cmd:'slice',stl:f.stl,params:{...params,spiral_mode:true}},p=>onProg(.5+p/2));r=slVase(rf,rs,params);
+    }else r=await slCall({cmd:'slice',stl:f.stl,params},onProg);
+    SLICE.modeUsed=SLICE.mode;
   }catch(e){SLICE.busy=false;if(bt)bt.disabled=0;slStatus('✕ Slicing failed: '+e.message,'#f55');sS('> ⧉ SLICE ERR: '+e.message);return}
   SLICE.busy=false;if(bt)bt.disabled=0;
   if(!r.gcode||r.gcode.length<200){slStatus('✕ The slicer returned no G-code for this part.','#f55');return}
@@ -4354,13 +4389,13 @@ window.sliceRun=async()=>{
     const o=slCC2(g,{mat,nc,layers:r.stats.layers,bb,flush:+($('SL_FL')?.value||280)});g=o.g;swaps=o.swaps;
   }
   SLICE.gcode=slAnnotate(g,params);SLICE.swaps=swaps;
-  SLICE.name=(window.srcFN||'model')+'-p3dk-'+(cc2?'cc2-':'')+mat.toLowerCase()+'-'+lh+'mm'+(swaps?'-'+nc+'color':'');SLICE.sup=sup;
+  SLICE.name=(window.srcFN||'model')+'-p3dk-'+(cc2?'cc2-':'')+mat.toLowerCase()+'-'+lh+'mm'+(swaps?'-'+nc+'color':'')+(vase?'-vase':'');SLICE.sup=sup;
   const t=r.stats.time_estimate||slTime(g),hh=M.floor(t/3600),mm=M.round(t%3600/60);
   const ws=(r.warnings||[]).filter(w=>w!=='sparse_infill_pattern_unsupported'),warn=ws.length?' ⚠ '+ws.join(', '):'';
   const purge=swaps&&cc2?swaps*(+($('SL_FL')?.value||280))/SL_FA:0,grams=(r.stats.filament_mm+purge)*SL_FA/1000*dens; // the CC2 purges into its chute at each swap
   const mc=nc>1?(swaps?` · ${swaps} filament swaps${purge?`, ${(purge/1000).toFixed(2)} m of the filament purged at them`:''} · straight-line infill`:' · nothing painted, so one color'):'';
-  slStatus(`✓ ${r.stats.layers} layers · ${((r.stats.filament_mm+purge)/1000).toFixed(2)} m (${grams.toFixed(0)} g ${mat}) · ${r.stats.time_estimate?'about':'at least'} ${hh?hh+' h ':''}${mm} min${swaps?' plus the swaps':''}${mc}${warn}`,warn?'#fc0':'#0f9');
-  ['bSlDl','bSlWave'].forEach(id=>{const e=$(id);if(e)e.disabled=0});if(swaps){const w=$('bSlWave');if(w)w.disabled=1}
+  slStatus(`✓ ${r.stats.layers} layers · ${((r.stats.filament_mm+purge)/1000).toFixed(2)} m (${grams.toFixed(0)} g ${mat}) · ${r.stats.time_estimate?'about':'at least'} ${hh?hh+' h ':''}${mm} min${swaps?' plus the swaps':''}${vase?' · vase mode':''}${mc}${warn}`,warn?'#fc0':'#0f9');
+  ['bSlDl','bSlWave'].forEach(id=>{const e=$(id);if(e)e.disabled=0});if(swaps||vase){const w=$('bSlWave');if(w)w.disabled=1}
   await window.loadGcode(SLICE.gcode,SLICE.name+'.gcode');
   if(sup==='waves'){const p=$('pWave');const pb=p?.querySelector('.pb');if(pb&&pb.classList.contains('hi'))p.querySelector('.ph')?.click();await window.waveRun()}
   sS(`> ⧉ SLICED: ${r.stats.layers} LAYERS`+(swaps?` · ${swaps} SWAPS`:''));
