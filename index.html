@@ -231,7 +231,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
   'scanOvh','genSup','rmvSup','topoRun','topoPreview','elongateDo','topoMerge','mrgSup',
   'startXRScan','stopXRScan','bakeXRMesh','loadSplat','splatToMesh','closeSplatViewer',
   'loadGcode','waveRun','waveDownload','waveClose','waveLayer',
-  'sliceRun','sliceDownload','sliceToWave','slicePrinter',
+  'sliceRun','sliceDownload','sliceToWave','slicePrinter','slicePaint','slicePieces','slicePaintClear','slicePaintUI',
   'togCam','setCamAlpha','updGrid',
   'cfdStart','cfdStop','cfdReset','cfdBakeDrag'
 ].forEach(f=>w[f]=stub(f));
@@ -451,12 +451,23 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
     <div class="pb hi">
       <div class=nt>Slice the current part to G-code right here, with real tree or grid supports, or with no supports and Wave Forge overhangs.</div>
       <div class=r><span class=lb>&#x2399; PRINTER</span><span class=vl id=slBed>235&times;235&times;265 mm</span></div>
-      <select id=SL_PR onchange="window.slicePrinter(this.value)" style="width:100%"><option value=n4 selected>Elegoo Neptune 4 / 4 Pro</option><option value=n4max>Elegoo Neptune 4 Max</option><option value=a1>Bambu Lab A1</option><option value=a1m>Bambu Lab A1 mini</option><option value=x1>Bambu Lab X1 / P1</option><option value=mk4>Prusa MK4</option><option value=e3>Creality Ender-3 V3</option><option value=k1>Creality K1</option></select>
+      <select id=SL_PR onchange="window.slicePrinter(this.value)" style="width:100%"><option value=n4 selected>Elegoo Neptune 4 / 4 Pro</option><option value=n4max>Elegoo Neptune 4 Max</option><option value=cc2>Elegoo Centauri Carbon 2</option><option value=a1>Bambu Lab A1</option><option value=a1m>Bambu Lab A1 mini</option><option value=x1>Bambu Lab X1 / P1</option><option value=mk4>Prusa MK4</option><option value=e3>Creality Ender-3 V3</option><option value=k1>Creality K1</option></select>
       <div class=g2><select id=SL_MAT><option selected>PLA</option><option>PETG</option><option>ABS</option><option>TPU</option></select><select id=SL_SUP><option value=off>NO SUPPORTS</option><option value=tree selected>TREE SUPPORTS</option><option value=grid>GRID SUPPORTS</option><option value=waves>WAVES (NO SUPPORTS)</option></select></div>
       <div class=r><span class=lb>&#x2261; LAYER mm</span><span class=vl id=slLhV>0.2</span></div><input type=range id=SL_LH min=.08 max=.32 step=.04 value=.2 oninput="window.uS(this,'slLhV')">
       <div class=r><span class=lb>&#x25A1; WALLS</span><span class=vl id=slWV>2</span></div><input type=range id=SL_W min=1 max=6 step=1 value=2 oninput="window.uS(this,'slWV')">
       <div class=r><span class=lb>&#x25A6; INFILL %</span><span class=vl id=slInV>15</span></div><input type=range id=SL_IN min=0 max=100 step=5 value=15 oninput="window.uS(this,'slInV')">
       <div class=g2><select id=SL_PAT><option value=gyroid selected>GYROID</option><option value=grid>GRID</option><option value=honeycomb>HONEYCOMB</option><option value=cubic>CUBIC</option><option value=rectilinear>LINES</option></select><label class="cr" style="margin:0"><input type=checkbox id=cbSlBrim> &#x25CE; BRIM</label></div>
+      <div id=slMc style="display:none">
+        <div class=dv></div>
+        <div class=r><span class=lb>&#x25D0; COLORS (CANVAS)</span><span class=vl id=slMcV>1</span></div><input type=range id=SL_NC min=1 max=4 step=1 value=1 oninput="window.uS(this,'slMcV');window.slicePaintUI()">
+        <div class=g2><label class=cr style="margin:0"><input type=color id=SL_C1 value="#00ffff" oninput="window.slicePaintUI()"> 1 BASE</label><label class=cr style="margin:0"><input type=color id=SL_C2 value="#ff00ff" oninput="window.slicePaintUI()"> 2</label><label class=cr style="margin:0"><input type=color id=SL_C3 value="#ffcc00" oninput="window.slicePaintUI()"> 3</label><label class=cr style="margin:0"><input type=color id=SL_C4 value="#ffffff" oninput="window.slicePaintUI()"> 4</label></div>
+        <div class=g2><select id=SL_CUR onchange="window.slicePaintUI()"><option value=1>PAINT: COLOR 1</option><option value=2 selected>PAINT: COLOR 2</option><option value=3>PAINT: COLOR 3</option><option value=4>PAINT: COLOR 4</option></select><select id=SL_TOOL><option value=smart selected>SMART FILL</option><option value=piece>WHOLE PIECE</option><option value=brush>BRUSH</option><option value=erase>ERASER</option></select></div>
+        <div class=r><span class=lb>&#x25EF; BRUSH mm</span><span class=vl id=slBrV>3</span></div><input type=range id=SL_BR min=1 max=15 step=1 value=3 oninput="window.uS(this,'slBrV')">
+        <div class=g3><button class="btn m" id=bSlPaint onclick="window.slicePaint()">[ &#x1F58C; PAINT ]</button><button class=btn id=bSlPieces onclick="window.slicePieces()">[ &#x25D0; PER PIECE ]</button><button class=btn id=bSlClr onclick="window.slicePaintClear()">[ &#x2715; CLEAR ]</button></div>
+        <div class=r><span class=lb>&#x2672; PURGE PER SWAP</span></div><select id=SL_FL style="width:100%"><option value=140>LIGHT &middot; 140 mm&#xB3;</option><option value=280 selected>NORMAL &middot; 280 mm&#xB3;</option><option value=420>HEAVY &middot; 420 mm&#xB3;</option></select>
+        <div id=slMcSt class=nt>Set 2 or more colors to paint the part.</div>
+        <div class=nt style="opacity:.6">The colors here are only for the preview: load the matching filaments in CANVAS slots 1 to 4. One material for all slots. The printer purges each swap into its chute; a small tower keeps the nozzle primed. Multi-color prints get no supports yet.</div>
+      </div>
       <div id=slSt class="nt hi"></div>
       <div class=dv></div>
       <div class=g3><button class="btn g" id=bSlRun onclick="window.sliceRun()">[ &#x29C9; SLICE ]</button><button class="btn y" id=bSlDl onclick="window.sliceDownload()" disabled>[ &#x21E9; .GCODE ]</button><button class="btn m" id=bSlWave onclick="window.sliceToWave()" disabled>[ &#x223F; WAVES ]</button></div>
@@ -4012,87 +4023,351 @@ window.waveClose=()=>{if(WAVE.group){sc.remove(WAVE.group);WAVE.group.traverse(o
 
 // ── SLICE FORGE: slice the part to G-code in the browser with three-slicer (AGPL-3.0-or-later, derived from OrcaSlicer).
 //    The engine loads from the CDN on first use and runs in a module worker; if the worker can't start it runs on this thread.
+//    Multi-color: faces are painted onto the engine's own triangle selector (state n = filament n), and the Centauri Carbon 2's
+//    start, end and filament-swap G-code is Elegoo's own (ElegooSlicer profile "Elegoo Centauri Carbon 2 0.4 nozzle", 2026-01-16).
 const TS_URL='https://cdn.jsdelivr.net/npm/three-slicer@0.4.5/engine/index.js';
-const SLICE={worker:null,gcode:null,name:'model',busy:false,main:null,modeUsed:''};
+const SLICE={worker:null,gcode:null,name:'model',busy:false,main:null,modeUsed:'',mode:'',seq:0,pend:{},pk:null,pL:null,counts:{},paintOn:false,ovG:null};
 const SL_PRINTERS={
   n4:{n:'Elegoo Neptune 4 / 4 Pro',w:235,d:235,h:265},n4max:{n:'Elegoo Neptune 4 Max',w:420,d:420,h:480},
+  cc2:{n:'Elegoo Centauri Carbon 2',w:256,d:256,h:256,mc:4,cc2:1},
   a1:{n:'Bambu Lab A1',w:256,d:256,h:256},a1m:{n:'Bambu Lab A1 mini',w:180,d:180,h:180},x1:{n:'Bambu Lab X1 / P1',w:256,d:256,h:256},
   mk4:{n:'Prusa MK4',w:250,d:210,h:220},e3:{n:'Creality Ender-3 V3',w:220,d:220,h:250},k1:{n:'Creality K1',w:220,d:220,h:250}};
 const SL_MAT={PLA:[210,60,1.24],PETG:[240,80,1.27],ABS:[250,100,1.04],TPU:[225,50,1.21]};
+// Elegoo's CC2 filament values from ElegooSlicer: [nozzle °C, bed °C, density, max volumetric mm³/s, nozzle range high °C]
+const SL_MAT_CC2={PLA:[210,60,1.25,21,240],PETG:[250,70,1.25,11,270],ABS:[270,90,1.1,18,280],TPU:[225,35,1.21,3.2,250]};
+const SL_FA=M.PI*.875*.875; // 1.75 mm filament cross-section, mm²
 const slStatus=(t,c)=>{const st=$('slSt');if(st){st.classList.remove('hi');st.textContent=t;st.style.color=c||'#0f9'}};
+const slMcStatus=(t,c)=>{const st=$('slMcSt');if(st){st.textContent=t;st.style.color=c||''}};
+const slNC=()=>{const p=SL_PRINTERS[$('SL_PR')?.value||'n4'];return p&&p.mc?M.max(1,M.min(p.mc,+($('SL_NC')?.value||1))):1};
+const slColor=n=>$('SL_C'+n)?.value||['#00ffff','#ff00ff','#ffcc00','#ffffff'][n-1];
+const SL_STATES=[2,3,4];
 // The kernel's own comments are sparse; add Orca-style layer markers and a settings footer so Wave Forge and the preview can read it.
 function slAnnotate(g,p){
   let prevZ=0;
   const out=g.replace(/^; LAYER (\d+) Z([\d.]+)\s*$/gm,(m,n,z)=>{const h=(+z-prevZ).toFixed(3);prevZ=+z;return `;LAYER_CHANGE\n;Z:${(+z).toFixed(3)}\n;HEIGHT:${h}\n${m}`});
   return out+`\n; generated by P3dK Slice Forge with three-slicer 0.4.5 (AGPL-3.0-or-later)\n; layer_height = ${p.layer_height}\n; line_width = ${p.line_width}\n; nozzle_diameter = ${p.nozzle_diameter}\n; filament_diameter = ${p.filament_diameter}\n; retraction_length = ${p.retract_length}\n; retraction_speed = 30\n; travel_speed = ${p.travel_speed}\n`;
 }
+// One handler for both the worker and the main-thread fallback (it is copied into the worker as source).
+function slHandle(S,d,prog){
+  const K=S.module,st=d.states||[];
+  const out=()=>{const c={},o={};for(const s of st){c[s]=K.selector_painted_count_state(s);o[s]=K.selector_overlay_state(s)}return{counts:c,ov:o}};
+  if(d.cmd==='prepare'){let kept=false;if(d.keep&&K.selector_reprepare)kept=!!K.selector_reprepare(d.stl);else K.selector_prepare(d.stl);return Object.assign({facets:K.selector_facet_count(),kept},out())}
+  if(d.cmd==='clear'){K.selector_clear();return out()}
+  if(d.cmd==='paint'){
+    for(const a of (d.list||[d.a])){
+      const s=a.state>1?a.state:0;
+      if(a.tool==='smart'){if(s)K.selector_seed_fill(a.facet,a.hx,a.hy,a.hz,a.angle,s);else K.selector_seed_fill_erase(a.facet,a.hx,a.hy,a.hz,a.angle)}
+      else if(a.tool==='piece'){if(s)K.selector_bucket_fill(a.facet,a.hx,a.hy,a.hz,180,true,s);else K.selector_bucket_fill_erase(a.facet,a.hx,a.hy,a.hz,180,true)}
+      else{
+        const stroke=Number.isFinite(a.px);
+        if(s&&a.tool!=='erase'){if(stroke&&K.selector_paint_stroke)K.selector_paint_stroke(a.facet,a.px,a.py,a.pz,a.hx,a.hy,a.hz,a.cx,a.cy,a.cz,a.r,s,0);else K.selector_paint_shape(a.facet,a.hx,a.hy,a.hz,a.cx,a.cy,a.cz,a.r,s,0)}
+        else{if(stroke&&K.selector_erase_stroke)K.selector_erase_stroke(a.facet,a.px,a.py,a.pz,a.hx,a.hy,a.hz,a.cx,a.cy,a.cz,a.r,0);else K.selector_erase_shape(a.facet,a.hx,a.hy,a.hz,a.cx,a.cy,a.cz,a.r,0)}
+      }
+    }
+    return out();
+  }
+  const r=S.slice(d.stl,d.params,{onProgress:(a,b)=>prog(a/b)}),t=r.stats||{};
+  return{gcode:r.gcode,stats:{layers:t.layers,filament_mm:t.filament_mm,time_estimate:t.time_estimate,over_bed:t.over_bed,filament_mm_by_tool:t.filament_mm_by_tool?Array.from(t.filament_mm_by_tool):null,filament_mm_purge:t.filament_mm_purge||0},warnings:r.warnings||[]};
+}
 function slWorker(){
   if(SLICE.worker)return SLICE.worker;
-  const src=`import{createSlicer}from'${TS_URL}';let S=null;
-self.onmessage=async e=>{try{S=S||await createSlicer();self.postMessage({type:'ready'});
-const r=S.slice(e.data.stl,e.data.params,{onProgress:(d,t)=>self.postMessage({type:'progress',d,t})});
-self.postMessage({type:'done',gcode:r.gcode,stats:{layers:r.stats.layers,filament_mm:r.stats.filament_mm,time_estimate:r.stats.time_estimate,over_bed:r.stats.over_bed},warnings:r.warnings||[]})}
-catch(err){self.postMessage({type:'error',error:String(err&&err.message||err)})}};self.postMessage({type:'boot'});`;
+  const src=`import{createSlicer}from'${TS_URL}';const slHandle=${slHandle.toString()};let S=null;
+self.onmessage=async e=>{const d=e.data;try{S=S||await createSlicer();self.postMessage({type:'ready'});
+const r=slHandle(S,d,p=>self.postMessage({type:'progress',id:d.id,p}));const tr=[];if(r.ov)for(const k in r.ov){const a=r.ov[k];if(a&&a.buffer&&a.byteLength)tr.push(a.buffer)}
+self.postMessage({type:'done',id:d.id,r},tr)}catch(err){self.postMessage({type:'error',id:d.id,error:String(err&&err.message||err)})}};self.postMessage({type:'boot'});`;
   const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
-  SLICE.worker=new Worker(url,{type:'module'});SLICE.workerURL=url;return SLICE.worker;
+  const w=new Worker(url,{type:'module'});SLICE.worker=w;SLICE.workerURL=url;SLICE.wUp=false;
+  const fail=msg=>{clearTimeout(SLICE.wTo);w.terminate();if(SLICE.worker===w)SLICE.worker=null;const p=SLICE.pend;SLICE.pend={};for(const k in p)p[k].rej(new Error(msg))};
+  SLICE.wTo=setTimeout(()=>{if(!SLICE.wUp)fail('slicer worker did not start')},20000);
+  w.onerror=e=>fail(e.message||'slicer worker failed');
+  w.onmessage=e=>{const d=e.data;if(d.type==='boot'||d.type==='ready'){SLICE.wUp=true;clearTimeout(SLICE.wTo);return}
+    const p=SLICE.pend[d.id];if(!p)return;
+    if(d.type==='progress'){p.onProg&&p.onProg(d.p);return}
+    delete SLICE.pend[d.id];if(d.type==='done')p.res(d.r);else p.rej(new Error(d.error))};
+  return w;
 }
-function slRunWorker(stl,params,onProg){
-  return new Promise((res,rej)=>{
-    let w;try{w=slWorker()}catch(e){rej(e);return}
-    let started=false;const to=setTimeout(()=>{if(!started){w.terminate();SLICE.worker=null;rej(new Error('slicer worker did not start'))}},20000);
-    w.onerror=e=>{clearTimeout(to);w.terminate();SLICE.worker=null;rej(new Error(e.message||'slicer worker failed'))};
-    w.onmessage=e=>{const d=e.data;if(d.type==='boot'||d.type==='ready'){started=true;clearTimeout(to);return}
-      if(d.type==='progress')onProg(d.d/d.t);else if(d.type==='done')res(d);else if(d.type==='error'){rej(new Error(d.error))}};
-    w.postMessage({stl,params},[stl.buffer]);
-  });
+async function slMain(d,onProg){SLICE.main=SLICE.main||await (await import(TS_URL)).createSlicer();return slHandle(SLICE.main,d,p=>onProg&&onProg(p))}
+// Send one command to the engine. The worker gets a copy of the STL, so a failed worker can be retried on this thread.
+async function slCall(d,onProg){
+  if(SLICE.mode!=='main'){
+    try{
+      const w=slWorker(),id=++SLICE.seq,msg=Object.assign({},d,{id});if(d.stl)msg.stl=d.stl.slice();
+      const r=await new Promise((res,rej)=>{SLICE.pend[id]={res,rej,onProg};w.postMessage(msg,msg.stl?[msg.stl.buffer]:[])});
+      SLICE.mode='worker';return r;
+    }catch(e){
+      if(SLICE.mode==='worker'&&SLICE.worker)throw e; // a real engine error, not a dead worker
+      console.warn('[slice] worker path failed, using the main thread:',e.message);
+      const hadPaint=SLICE.pk!==null;SLICE.mode='main';SLICE.pk=null;
+      if(hadPaint&&d.cmd!=='prepare')throw new Error('the slicing engine restarted, so the paint was lost. Paint again, please');
+    }
+  }
+  if(d.cmd==='slice'){slStatus('⧉ Slicing (this can pause the page for a moment)…','#fc0');await new Promise(r=>setTimeout(r,30))}
+  return slMain(d,onProg);
 }
-async function slRunMain(stl,params,onProg){
-  SLICE.main=SLICE.main||await (await import(TS_URL)).createSlicer();
-  const r=SLICE.main.slice(stl,params,{onProgress:(d,t)=>onProg(d/t)});
-  return {gcode:r.gcode,stats:r.stats,warnings:r.warnings||[]};
+// The part in the slicer's frame: Z up, centred on 0,0 and sitting on Z=0. L maps the mesh's local coordinates into that frame.
+function slFrame(){
+  msh.updateMatrixWorld(true);const g=zUpGeo(msh.geometry,msh.matrixWorld);g.computeBoundingBox();const b=g.boundingBox.clone();
+  const C=new T.Matrix4().makeTranslation(-(b.min.x+b.max.x)/2,-(b.min.y+b.max.y)/2,-b.min.z);g.applyMatrix4(C);
+  const L=C.clone().multiply(new T.Matrix4().makeRotationX(M.PI/2)).multiply(msh.matrixWorld);
+  const stl=new Uint8Array(new STLExporter().parse(new T.Mesh(g),{binary:true}).buffer.slice(0));g.dispose();
+  return{stl,L,sx:b.max.x-b.min.x,sy:b.max.y-b.min.y,sz:b.max.z-b.min.z};
 }
-window.slicePrinter=v=>{const p=SL_PRINTERS[v];const el=$('slBed');if(el&&p)el.textContent=`${p.w}×${p.d}×${p.h} mm`};
+const slKey=()=>msh?msh.geometry.uuid+':'+msh.geometry.attributes.position.count+':'+msh.geometry.attributes.position.version:null;
+const slPainted=()=>SL_STATES.some(s=>s<=slNC()&&(SLICE.counts[s]||0)>0);
+// Make sure the engine's selector holds this mesh. A moved part keeps its paint; a changed shape starts clean.
+async function slPrep(f){
+  f=f||slFrame();const key=slKey();let lost=false,r;
+  if(SLICE.pk!==key){lost=SLICE.pk!==null&&slPainted();r=await slCall({cmd:'prepare',stl:f.stl,states:SL_STATES});SLICE.pk=key;SLICE.pL=f.L}
+  else if(!f.L.equals(SLICE.pL)){r=await slCall({cmd:'prepare',stl:f.stl,keep:true,states:SL_STATES});SLICE.pL=f.L;if(!r.kept&&slPainted())lost=true}
+  if(r)slApply(r);
+  if(lost)slMcStatus('The part changed shape, so its paint was cleared.','#fc0');
+  return f;
+}
+// Painted faces are drawn as a thin overlay that follows the part.
+function slApply(r){
+  if(r.counts)Object.assign(SLICE.counts,r.counts);
+  if(r.ov){
+    if(!SLICE.ovG){SLICE.ovG=new T.Group();SLICE.ovG.name='slicePaint';sc.add(SLICE.ovG)}
+    const G=SLICE.ovG,inv=SLICE.pL.clone().invert();
+    for(const k in r.ov){
+      let m=G.children.find(c=>c.userData.st===+k);const a=r.ov[k];
+      if(!m){m=new T.Mesh(new T.BufferGeometry(),new T.MeshBasicMaterial({color:slColor(+k),side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));
+        m.userData.st=+k;m.raycast=()=>{};m.frustumCulled=false;m.matrixAutoUpdate=false;
+        m.onBeforeRender=()=>{if(!msh||m.userData.key!==slKey()){m.visible=false;return}m.matrixWorld.multiplyMatrices(msh.matrixWorld,m.userData.inv)};G.add(m)}
+      m.geometry.dispose();m.geometry=new T.BufferGeometry();if(a&&a.length)m.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(a),3));
+      m.userData.inv=inv;m.userData.key=SLICE.pk;
+    }
+  }
+  slPaintUI();
+}
+function slPaintUI(){
+  const nc=slNC(),cur=$('SL_CUR');
+  if(cur){[...cur.options].forEach(o=>{o.disabled=+o.value>nc});if(+cur.value>nc)cur.value='1'}
+  for(let i=1;i<=4;i++){const s=$('SL_C'+i);if(s)s.disabled=i>nc}
+  if(SLICE.ovG)SLICE.ovG.children.forEach(m=>{m.material.color.set(slColor(m.userData.st));m.visible=m.userData.st<=nc&&!!m.geometry.attributes.position&&m.userData.key===slKey()});
+  const parts=SL_STATES.filter(s=>s<=nc).map(s=>`color ${s}: ${(SLICE.counts[s]||0)?'painted':'none'}`);
+  if(nc>1)slMcStatus(`Unpainted faces print in color 1. ${parts.join(' · ')}.`+(SLICE.paintOn?' Click the part to paint; drag off the part to turn the view.':''));
+  else slMcStatus('Set 2 or more colors to paint the part.');
+  const b=$('bSlPaint');if(b){b.classList.toggle('on',SLICE.paintOn);b.textContent=SLICE.paintOn?'[ ✓ DONE PAINTING ]':'[ 🖌 PAINT ]'}
+}
+window.slicePaintUI=slPaintUI;
+const slRay=new T.Raycaster(),slMs=new T.Vector2();
+function slHit(e){
+  if(!msh)return null;slMs.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);slRay.setFromCamera(slMs,cm);
+  const h=slRay.intersectObject(msh,false)[0];if(!h||h.faceIndex==null)return null;
+  const P=msh.worldToLocal(h.point.clone()).applyMatrix4(SLICE.pL),C=msh.worldToLocal(cm.position.clone()).applyMatrix4(SLICE.pL);
+  return{f:h.faceIndex,P,C};
+}
+function slStroke(h,prev){
+  const tool=$('SL_TOOL')?.value||'smart',a={tool,state:+($('SL_CUR')?.value||2),facet:h.f,hx:h.P.x,hy:h.P.y,hz:h.P.z,cx:h.C.x,cy:h.C.y,cz:h.C.z,r:+($('SL_BR')?.value||3),angle:30};
+  if(prev){a.px=prev.x;a.py=prev.y;a.pz=prev.z}
+  if(SLICE.pBusy){if(SLICE.pNext&&Number.isFinite(SLICE.pNext.px)){a.px=SLICE.pNext.px;a.py=SLICE.pNext.py;a.pz=SLICE.pNext.pz}SLICE.pNext=a;return}
+  slSend(a);
+}
+async function slSend(a){
+  SLICE.pBusy=true;
+  try{slApply(await slCall({cmd:'paint',a,states:SL_STATES}))}catch(e){slMcStatus('Paint failed: '+e.message,'#f55')}
+  SLICE.pBusy=false;if(SLICE.pNext){const n=SLICE.pNext;SLICE.pNext=null;slSend(n)}
+}
+let slDown=null;
+const slOnUI=e=>!!(e.target.closest&&e.target.closest('#ui,#hud,#ab,#fh,#ctx'));
+window.addEventListener('pointerdown',e=>{
+  if(!SLICE.paintOn||!msh||e.button!==0||slOnUI(e))return;
+  if(!SLICE.pL||SLICE.pk!==slKey()){slMs.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);slRay.setFromCamera(slMs,cm);
+    if(slRay.intersectObject(msh,false).length){e.stopImmediatePropagation();e.preventDefault()}
+    slPrep().catch(err=>slMcStatus('Paint failed: '+err.message,'#f55'));return}
+  const h=slHit(e);if(!h)return;
+  e.stopImmediatePropagation();e.preventDefault();slDown={last:h.P};slStroke(h,null);
+},true);
+window.addEventListener('pointermove',e=>{
+  if(!slDown)return;e.stopImmediatePropagation();
+  const t=$('SL_TOOL')?.value;if(t!=='brush'&&t!=='erase')return;
+  const h=slHit(e);if(h){slStroke(h,slDown.last);slDown.last=h.P}
+},true);
+window.addEventListener('pointerup',e=>{if(slDown){slDown=null;e.stopImmediatePropagation()}},true);
+window.slicePaint=async()=>{
+  if(!msh){sS('> LOAD A MESH FIRST');return}
+  if(SLICE.paintOn){SLICE.paintOn=false;slPaintUI();sS('> ⧉ PAINT OFF');return}
+  if(slNC()<2){const n=$('SL_NC');if(n){n.value=2;window.uS(n,'slMcV')}}
+  slMcStatus('Loading the slicing engine (about 6 MB the first time)…','#fc0');
+  try{await slPrep()}catch(e){slMcStatus('Paint failed: '+e.message,'#f55');return}
+  SLICE.paintOn=true;if($('SL_CUR')&&+$('SL_CUR').value<2)$('SL_CUR').value='2';slPaintUI();sS('> ⧉ PAINT ON: CLICK THE PART');
+};
+window.slicePaintClear=async()=>{if(SLICE.pk===null){SLICE.counts={};slPaintUI();return}try{slApply(await slCall({cmd:'clear',states:SL_STATES}))}catch(e){slMcStatus('Clear failed: '+e.message,'#f55')}};
+// One color per separate piece: pieces are found by shared corners, the biggest piece keeps color 1.
+window.slicePieces=async()=>{
+  if(!msh){sS('> LOAD A MESH FIRST');return}
+  const nc=slNC()<2?2:slNC();if(slNC()<2){const n=$('SL_NC');if(n){n.value=nc;window.uS(n,'slMcV')}}
+  const pos=msh.geometry.attributes.position,idx=msh.geometry.index,nt=idx?idx.count/3:pos.count/3,vi=k=>idx?idx.getX(k):k;
+  const par=new Int32Array(nt).map((_,i)=>i),fd=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i},seen=new Map();
+  for(let t=0;t<nt;t++)for(let c=0;c<3;c++){const v=vi(t*3+c),k=`${pos.getX(v).toFixed(4)},${pos.getY(v).toFixed(4)},${pos.getZ(v).toFixed(4)}`;const o=seen.get(k);if(o===undefined)seen.set(k,t);else{const a=fd(o),b=fd(t);if(a!==b)par[a]=b}}
+  const groups=new Map();for(let t=0;t<nt;t++){const r=fd(t);if(!groups.has(r))groups.set(r,{t,n:0});groups.get(r).n++}
+  const list=[...groups.values()].sort((a,b)=>b.n-a.n);
+  if(list.length<2){slMcStatus('This part is one piece. Paint it with the smart fill or the brush instead.','#fc0');return}
+  try{
+    const f=await slPrep();await slCall({cmd:'clear',states:SL_STATES});
+    const v=new T.Vector3(),pts=[];
+    list.forEach((g,i)=>{const col=i%nc+1;if(col<2)return;const c=new T.Vector3();for(let k=0;k<3;k++){v.fromBufferAttribute(pos,vi(g.t*3+k));c.add(v)}c.multiplyScalar(1/3).applyMatrix4(SLICE.pL);
+      pts.push({tool:'piece',state:col,facet:g.t,hx:c.x,hy:c.y,hz:c.z})});
+    slApply(await slCall({cmd:'paint',list:pts,states:SL_STATES}));
+    slMcStatus(`${list.length} pieces found and colored in turn with ${nc} colors.`+(list.length>nc?' Some pieces share a color.':''));sS(`> ⧉ ${list.length} PIECES COLORED`);
+  }catch(e){slMcStatus('Color per piece failed: '+e.message,'#f55')}
+};
+window.slicePrinter=v=>{const p=SL_PRINTERS[v];const el=$('slBed');if(el&&p)el.textContent=`${p.w}×${p.d}×${p.h} mm`;const mc=$('slMc');if(mc)mc.style.display=p&&p.mc?'':'none';if(!(p&&p.mc)&&SLICE.paintOn)SLICE.paintOn=false;slPaintUI()};
+// Elegoo's own CC2 start, end, swap and layer G-code (ElegooSlicer, date 2026-01-16-001), with its placeholders filled in.
+// Print time from the G-code itself (the engine gives none on its multi-color path): each move's length over its feed rate, swaps not counted.
+function slTime(g){let x=0,y=0,z=0,f=1800,t=0;for(const l of g.split('\n')){if(!/^G[0-3] /.test(l))continue;const c=l.split(';')[0];
+  const F=c.match(/F([\d.]+)/);if(F)f=+F[1]||f;const X=c.match(/X(-?[\d.]+)/),Y=c.match(/Y(-?[\d.]+)/),Z=c.match(/Z(-?[\d.]+)/),E=c.match(/E(-?[\d.]+)/);
+  const nx=X?+X[1]:x,ny=Y?+Y[1]:y,nz=Z?+Z[1]:z,d=M.hypot(nx-x,ny-y,nz-z)||(E?M.abs(+E[1]):0);t+=d/(f/60);x=nx;y=ny;z=nz}return t}
+function slCC2(g,o){
+  const mat=SL_MAT_CC2[o.mat]||SL_MAT_CC2.PLA,[tN,tB,,mvs,tHi]=mat,nc=o.nc,L=g.split('\n'),out=[];
+  const mvsF=x=>(x*60/2/2.5043),eF=M.trunc(60*mvs/SL_FA),flushL=(o.flush/SL_FA).toFixed(2),f3=x=>(+x.toFixed(3)).toString();
+  const mm=[M.max(10,o.bb[0]),M.max(10,o.bb[1])],mx=[M.min(243,o.bb[2]),M.min(245,o.bb[3])];
+  let pcx=M.max(3,M.ceil((mx[0]-mm[0])/22)+1),pcy=M.max(3,M.ceil((mx[1]-mm[1])/22)+1),algo='bicubic';
+  if(pcx*pcy<=6)algo='lagrange';else{pcx=M.max(pcx,4);pcy=M.max(pcy,4)}
+  const layers=o.layers,start=`;===== CC2_START_GCODE ================
+;===== date: 2026-01-16-001 =====================
+; (Elegoo's Centauri Carbon 2 start G-code, placeholders filled in by P3dK Slice Forge)
+G90
+M104 S140
+M140 S${tB}
+M190 S${tB} A
+M106 S0
+BED_MESH_CALIBRATE mesh_min=${f3(mm[0])},${f3(mm[1])} mesh_max=${f3(mx[0])},${f3(mx[1])} ALGORITHM=${algo} PROBE_COUNT=${pcx},${pcy} ADAPTIVE=0 ADAPTIVE_MARGIN=0 FROM_SLICER=1
+M204 S5000 ;Call exterior wall print acceleration
+G28
+M109 S${tN}
+M6211 A1 L200 T0 Q${tN} R${tN} S${tN}
+T0
+`+(o.bb[1]>.5?`G180 S7
+G1 X127 Y-1.2 F20000
+G1 Z0.5 F900
+M109 S${tN}
+M83
+G92 E0 ;Reset Extruder
+G1 E6 F${f3(M.min(1200,M.max(120,mvsF(mvs))))}
+M106 S200
+G1 X87 E20 F${f3(M.min(12000,M.max(1200,mvsF(mvs))))}
+G1 F6000
+G1 X82 E0.8
+`:`G1 E30 F${f3(M.min(1200,M.max(120,mvsF(mvs))))}
+`)+`M106 S0
+G180 S8
+G1 F20000
+G92 E0 ;Reset Extruder
+SET_PRINT_STATS_INFO TOTAL_LAYER=${layers} CURRENT_LAYER=0
+;LAYER_COUNT:${layers}
+;LAYER:0`;
+  const fanAt=n=>n<1?0:M.round(255*M.min(1,n/3));
+  let phase=0,curZ=0,ez=0,maxZ=0,fan=0,tool=0,needZ=false,swaps=0;
+  for(let i=0;i<L.length;i++){
+    const l=L[i];
+    if(/^; \[\w+\] \(placeholder/.test(l))continue; // the engine's notes for G-code hooks it doesn't run; Elegoo's change block replaces them
+    if(phase===0){ // kernel preamble: drop its heat-up and first tool, put Elegoo's start after M83
+      if(/^M1(40|04|90|09) S/.test(l)||/^T\d+\s*;\s*start extruder/.test(l))continue;
+      if(/^; LAYER \d+ Z/.test(l)){out.push(start);phase=1;i--;continue} // no M83 seen: start goes before the first layer
+      out.push(l);if(/^M83\b/.test(l)){out.push(start);phase=1}continue;
+    }
+    if(phase===2){ // kernel footer: Elegoo's end replaces its heaters-off lines
+      if(/^(M104 S0|M140 S0|M107)\s*$/.test(l))continue;out.push(l);continue;
+    }
+    if(/^; end\s*$/.test(l)){out.push(l,`;===== CC2_END_GCODE ================
+;===== date: 2026-01-16-001 =====================
+M140 S0 ;Turn-off bed
+M83
+G92 E0 ; zero the extruder
+G1 E-1.5 F1800
+G2 I0 J1 Z${f3(maxZ+.5)} F3000 ; lower z a little
+M106 S0
+M106 P2 S0
+G90
+${maxZ>75?`G1 Z${f3(M.min(maxZ+5,256.5))} F20000`:'G1 Z80 F20000 '}; Move print head up
+G180 S9
+M104 S0
+M84`);phase=2;continue}
+    let m=l.match(/^; LAYER (\d+) Z/);
+    if(m){const n=+m[1];out.push(l,`M73 L${n+1}`,`;LAYER:${n+1}`,`SET_PRINT_STATS_INFO TOTAL_LAYER=${layers} CURRENT_LAYER=${n+1}`);if(nc>1){fan=fanAt(n);out.push(`M106 S${fan}`)}continue}
+    m=l.match(/^T(\d+)\s*$/);
+    if(m){const t=+m[1];if(t===tool)continue;swaps++;
+      out.push(`;==========CC2_CHANGE_FILAMENT_GCODE========== (Elegoo's, placeholders filled in by P3dK)`,'M106 S0','M106 P2 S0',`G1 Z${f3(M.min(maxZ+3,256.5))} F1200`,
+        `M6211 T${t} L${flushL} M${eF} N${eF} Q${tN} R${tHi} S${tN}`,`T${t}`);
+      tool=t;needZ=true;continue}
+    if(/^G[0-3] /.test(l)){
+      const z=l.match(/Z(-?[\d.]+)/),xy=/[XY]-?[\d.]/.test(l),e=/E[\d.]/.test(l);
+      if(needZ){
+        if(z&&!xy)continue; // stay lifted until the head is over the next spot
+        if(xy&&!e){out.push(l.replace(/\s*Z-?[\d.]+/,''),`G1 Z${f3(ez)} F1200 ; P3dK: back down to the layer after the swap`,`M106 S${fan}`);curZ=ez;needZ=false;continue}
+      }
+      if(z)curZ=+z[1];
+      if(e){ez=curZ;if(curZ>maxZ)maxZ=curZ}
+    }
+    out.push(l);
+  }
+  return{g:out.join('\n'),swaps};
+}
+// Where the purge tower goes: a back corner first, never over the part or Elegoo's chute corner (front right).
+function slTower(pr,f,nc){
+  const tw=42,td=10+4*nc,mg=8,px0=pr.w/2-f.sx/2-mg,px1=pr.w/2+f.sx/2+mg,py0=pr.d/2-f.sy/2-mg,py1=pr.d/2+f.sy/2+mg;
+  const cand=[[pr.w-tw-12,pr.d-td-12],[12,pr.d-td-12],[12,25],[pr.w-tw-12,25]];
+  for(const[x,y]of cand){const x0=x-4,x1=x+tw,y0=y-4,y1=y+td;if(x1<px0||x0>px1||y1<py0||y0>py1)return{x,y,x0,y0,x1,y1}}
+  return null;
+}
 window.sliceRun=async()=>{
   if(!msh){sS('> LOAD A MESH FIRST');return}
   if(SLICE.busy)return;
-  const pr=SL_PRINTERS[$('SL_PR')?.value||'n4']||SL_PRINTERS.n4,mat=$('SL_MAT')?.value||'PLA',[tN,tB,dens]=SL_MAT[mat]||SL_MAT.PLA;
+  const prK=$('SL_PR')?.value||'n4',pr=SL_PRINTERS[prK]||SL_PRINTERS.n4,mat=$('SL_MAT')?.value||'PLA',cc2=!!pr.cc2;
+  const [tN,tB,dens]=cc2?(SL_MAT_CC2[mat]||SL_MAT_CC2.PLA):(SL_MAT[mat]||SL_MAT.PLA);
   const sup=$('SL_SUP')?.value||'off',lh=+($('SL_LH')?.value||.2),walls=+($('SL_W')?.value||2),inf=+($('SL_IN')?.value||15);
-  msh.updateMatrixWorld(true);const g=zUpGeo(msh.geometry,msh.matrixWorld);g.computeBoundingBox();const b=g.boundingBox;
-  const sx=b.max.x-b.min.x,sy=b.max.y-b.min.y,sz=b.max.z-b.min.z;
-  if(sx>pr.w-10||sy>pr.d-10||sz>pr.h){g.dispose();slStatus(`✕ Part is ${sx.toFixed(0)}×${sy.toFixed(0)}×${sz.toFixed(0)} mm, too big for the ${pr.n} (${pr.w}×${pr.d}×${pr.h} mm). Scale it down first.`,'#f55');sS('> ⧉ TOO BIG FOR THE BED');return}
-  // plate-local coordinates: the kernel adds the bed centre itself, so centre the part on 0,0 and sit it on Z=0
-  g.translate(-(b.min.x+b.max.x)/2,-(b.min.y+b.max.y)/2,-b.min.z);
-  const stl=new Uint8Array(new STLExporter().parse(new T.Mesh(g),{binary:true}).buffer.slice(0));g.dispose();
+  const nc=slNC();
+  if(nc>1&&sup!=='off'){slStatus(sup==='waves'?'✕ Waves work with one color for now. Set colors to 1, or supports to none.':'✕ The engine can\'t make supports for a multi-color print yet. Set supports to none, or colors to 1.','#f55');sS('> ⧉ MULTI-COLOR NEEDS SUPPORTS OFF');return}
+  let f=slFrame();const{sx,sy,sz}=f;
+  if(sx>pr.w-10||sy>pr.d-10||sz>pr.h){slStatus(`✕ Part is ${sx.toFixed(0)}×${sy.toFixed(0)}×${sz.toFixed(0)} mm, too big for the ${pr.n} (${pr.w}×${pr.d}×${pr.h} mm). Scale it down first.`,'#f55');sS('> ⧉ TOO BIG FOR THE BED');return}
+  if(cc2&&pr.w/2+sx/2>246&&pr.d/2-sy/2<20){slStatus('✕ The part reaches the front-right corner, where the Centauri Carbon 2 keeps its purge chute. Scale it down a little.','#f55');return}
+  const tower=nc>1?slTower(pr,f,nc):null;
+  if(nc>1&&!tower){slStatus(`✕ There's no room for the purge tower next to this part on the ${pr.n}. Scale the part down, or use fewer colors.`,'#f55');return}
   const zTop=M.min(pr.h,M.ceil(sz+10));
   const params={layer_height:lh,first_layer_height:M.max(lh,.2),line_width:.42,nozzle_diameter:.4,filament_diameter:1.75,wall_loops:walls,wall_generator:'arachne',
-    infill_density:inf/100,sparse_infill_pattern:$('SL_PAT')?.value||'gyroid',top_shell_layers:M.max(3,M.round(.8/lh)),bottom_shell_layers:M.max(3,M.round(.6/lh)),
+    infill_density:inf/100,sparse_infill_pattern:nc>1?'rectilinear':($('SL_PAT')?.value||'gyroid'), // the engine's multi-color path only fills with straight lines
+    top_shell_layers:M.max(3,M.round(.8/lh)),bottom_shell_layers:M.max(3,M.round(.6/lh)),
     nozzle_temp:tN,bed_temp:tB,print_speed:mat==='TPU'?25:60,first_layer_speed:20,travel_speed:150,retract_length:mat==='TPU'?0:.8,skirt_loops:1,
     brim_width:$('cbSlBrim')?.checked?5:0,bed_width:pr.w,bed_depth:pr.d,bed_height:pr.h,
-    enable_support:sup==='grid'||sup==='tree',support_style:sup==='tree'?'tree':'grid',tree_style:'organic',support_threshold_angle:30,
-    machine_start_gcode:`G28 ; home all axes\nG1 Z5 F3000\nG92 E0\nG1 X3 Y20 Z0.3 F5000 ; prime line\nG1 X3 Y${M.min(pr.d-20,120)} E12 F1500\nG1 X3.4 Y${M.min(pr.d-20,120)} F5000\nG1 X3.4 Y20 E12 F1500\nG92 E0`,
-    machine_end_gcode:`G1 E-2 F1800\nG1 Z${zTop} F600\nG1 X5 Y${pr.d-5} F3000\nM84 ; motors off`};
+    enable_support:sup==='grid'||sup==='tree',support_style:sup==='tree'?'tree':'grid',tree_style:'organic',support_threshold_angle:30};
+  if(cc2){params.gcode_flavor='klipper';params.machine_start_gcode='';params.machine_end_gcode=''}
+  else{params.machine_start_gcode=`G28 ; home all axes\nG1 Z5 F3000\nG92 E0\nG1 X3 Y20 Z0.3 F5000 ; prime line\nG1 X3 Y${M.min(pr.d-20,120)} E12 F1500\nG1 X3.4 Y${M.min(pr.d-20,120)} F5000\nG1 X3.4 Y20 E12 F1500\nG92 E0`;
+    params.machine_end_gcode=`G1 E-2 F1800\nG1 Z${zTop} F600\nG1 X5 Y${pr.d-5} F3000\nM84 ; motors off`}
+  if(nc>1)Object.assign(params,{extruder_count:nc,extruder_nozzle_temp:new Array(nc).fill(tN),enable_prime_tower:true,wipe_tower_real:true,
+    prime_tower_x:tower.x,prime_tower_y:tower.y,prime_tower_width:35,prime_volume:45,flush_volumes_matrix:new Array(nc*nc).fill(0)}); // the CC2 purges into its chute (Elegoo: purge_in_prime_tower = 0)
   SLICE.busy=true;SLICE.gcode=null;['bSlDl','bSlWave'].forEach(id=>{const e=$(id);if(e)e.disabled=1});const bt=$('bSlRun');if(bt)bt.disabled=1;
   slStatus('⧉ Loading the slicing engine (about 6 MB the first time)…','#fc0');sS('> ⧉ SLICING…');
   const onProg=p=>{slStatus(`⧉ Slicing… ${M.round(p*100)}%`,'#fc0')};
   let r;
   try{
-    try{r=await slRunWorker(stl.slice(),params,onProg);SLICE.modeUsed='worker'}
-    catch(e){console.warn('[slice] worker path failed, slicing on the main thread:',e.message);slStatus('⧉ Slicing (this can pause the page for a moment)…','#fc0');await new Promise(r=>setTimeout(r,30));r=await slRunMain(stl,params,onProg);SLICE.modeUsed='main'}
+    if(nc>1){f=await slPrep(f)}
+    r=await slCall({cmd:'slice',stl:f.stl,params},onProg);SLICE.modeUsed=SLICE.mode;
   }catch(e){SLICE.busy=false;if(bt)bt.disabled=0;slStatus('✕ Slicing failed: '+e.message,'#f55');sS('> ⧉ SLICE ERR: '+e.message);return}
   SLICE.busy=false;if(bt)bt.disabled=0;
   if(!r.gcode||r.gcode.length<200){slStatus('✕ The slicer returned no G-code for this part.','#f55');return}
-  SLICE.gcode=slAnnotate(r.gcode,params);SLICE.name=(window.srcFN||'model')+'-p3dk-'+mat.toLowerCase()+'-'+lh+'mm';SLICE.sup=sup;
-  const grams=r.stats.filament_mm*M.PI*.875*.875/1000*dens,t=r.stats.time_estimate||0,hh=M.floor(t/3600),mm=M.round(t%3600/60);
-  const warn=(r.warnings||[]).length?' ⚠ '+r.warnings.join(', '):'';
-  slStatus(`✓ ${r.stats.layers} layers · ${(r.stats.filament_mm/1000).toFixed(2)} m (${grams.toFixed(0)} g ${mat}) · about ${hh?hh+' h ':''}${mm} min${warn}`,warn?'#fc0':'#0f9');
-  ['bSlDl','bSlWave'].forEach(id=>{const e=$(id);if(e)e.disabled=0});
+  let g=r.gcode,swaps=0;
+  if(cc2){
+    const bb=[pr.w/2-sx/2,pr.d/2-sy/2,pr.w/2+sx/2,pr.d/2+sy/2];
+    if(tower){bb[0]=M.min(bb[0],tower.x0);bb[1]=M.min(bb[1],tower.y0);bb[2]=M.max(bb[2],tower.x1);bb[3]=M.max(bb[3],tower.y1)}
+    const o=slCC2(g,{mat,nc,layers:r.stats.layers,bb,flush:+($('SL_FL')?.value||280)});g=o.g;swaps=o.swaps;
+  }
+  SLICE.gcode=slAnnotate(g,params);SLICE.swaps=swaps;
+  SLICE.name=(window.srcFN||'model')+'-p3dk-'+(cc2?'cc2-':'')+mat.toLowerCase()+'-'+lh+'mm'+(swaps?'-'+nc+'color':'');SLICE.sup=sup;
+  const t=r.stats.time_estimate||slTime(g),hh=M.floor(t/3600),mm=M.round(t%3600/60);
+  const ws=(r.warnings||[]).filter(w=>w!=='sparse_infill_pattern_unsupported'),warn=ws.length?' ⚠ '+ws.join(', '):'';
+  const purge=swaps&&cc2?swaps*(+($('SL_FL')?.value||280))/SL_FA:0,grams=(r.stats.filament_mm+purge)*SL_FA/1000*dens; // the CC2 purges into its chute at each swap
+  const mc=nc>1?(swaps?` · ${swaps} filament swaps${purge?`, ${(purge/1000).toFixed(2)} m of the filament purged at them`:''} · straight-line infill`:' · nothing painted, so one color'):'';
+  slStatus(`✓ ${r.stats.layers} layers · ${((r.stats.filament_mm+purge)/1000).toFixed(2)} m (${grams.toFixed(0)} g ${mat}) · ${r.stats.time_estimate?'about':'at least'} ${hh?hh+' h ':''}${mm} min${swaps?' plus the swaps':''}${mc}${warn}`,warn?'#fc0':'#0f9');
+  ['bSlDl','bSlWave'].forEach(id=>{const e=$(id);if(e)e.disabled=0});if(swaps){const w=$('bSlWave');if(w)w.disabled=1}
   await window.loadGcode(SLICE.gcode,SLICE.name+'.gcode');
   if(sup==='waves'){const p=$('pWave');const pb=p?.querySelector('.pb');if(pb&&pb.classList.contains('hi'))p.querySelector('.ph')?.click();await window.waveRun()}
-  sS(`> ⧉ SLICED: ${r.stats.layers} LAYERS`);
+  sS(`> ⧉ SLICED: ${r.stats.layers} LAYERS`+(swaps?` · ${swaps} SWAPS`:''));
 };
 window.sliceDownload=()=>{if(!SLICE.gcode){sS('> ⧉ SLICE FIRST');return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([SLICE.gcode],{type:'text/plain'}));a.download=SLICE.name+'.gcode';a.click();sS('> ⧉ G-CODE SAVED')};
 window.sliceToWave=async()=>{if(!SLICE.gcode){sS('> ⧉ SLICE FIRST');return}await window.loadGcode(SLICE.gcode,SLICE.name+'.gcode');const p=$('pWave');const pb=p?.querySelector('.pb');if(pb&&pb.classList.contains('hi'))p.querySelector('.ph')?.click();sS('> ⧉ SENT TO WAVE FORGE')};
-window.SLICE=SLICE;window.slAnnotate=slAnnotate;
+window.SLICE=SLICE;window.slAnnotate=slAnnotate;window.slCC2=slCC2;
 
 </script>
 </body>
