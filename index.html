@@ -1041,7 +1041,7 @@ window.loadURL=async(url)=>{
     if(!res.ok)throw new Error('HTTP '+res.status);
     const buf=await res.arrayBuffer();
     const name=url.split('?')[0].split('/').pop()||'model.stl';
-    loadAny(buf,name);
+    await loadAny(buf,name);
   }catch(e){sS('> FETCH ERR: '+e.message)}
 };
 
@@ -2726,7 +2726,9 @@ const saveSess=async()=>{try{if(!msh?.geometry?.attributes?.position)return;cons
 const restSess=async()=>{try{const d=await idb('readonly');if(!d?.p||!msh)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(d.p,3));if(d.i)g.setIndex(new T.BufferAttribute(d.i,1));g.computeVertexNormals();g.computeBoundingBox();if(msh.geometry)msh.geometry.dispose();msh.geometry=g;const mat=msh.material;if(mat){if(d.c!==undefined)mat.color.setHex(d.c);if(d.mt!==undefined)mat.metalness=d.mt;if(d.ro!==undefined)mat.roughness=d.ro;mat.needsUpdate=true}if($('X'))$('X').value=d.sx??100;if($('Y'))$('Y').value=d.sy??100;if($('Z'))$('Z').value=d.sz??100;if($('MC')&&d.c!==undefined)$('MC').value='#'+d.c.toString(16).padStart(6,'0');if($('MN')&&d.mt!==undefined)$('MN').value=d.mt;if($('RG')&&d.ro!==undefined)$('RG').value=d.ro;['XCT','bRst','XPT','XPL','X3M','XGLB','XOBJ','XSTP','bHeal','bScanOvh'].forEach(id=>{const b=$(id);if(b)b.disabled=0});uH();sS('> \u2713 SESSION RESTORED')}catch(e){console.warn('restore:',e)}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&sD){saveSess();sD=false}});
 setInterval(()=>{if(sD){saveSess();sD=false}},10000);
-window.addEventListener('engine-ready',()=>restSess(),{once:true});
+// Demo part on a fresh visit: the low-poly rose vase, unless a part is already open or the address has ?nodemo
+const loadDemo=async()=>{if(msh||new URLSearchParams(location.search).has('nodemo'))return;await window.loadURL('demo/rose-vase.stl');if(msh)sS('> \u2713 DEMO: LOW-POLY ROSE VASE \u00b7 OPEN A FILE TO REPLACE IT')};
+window.addEventListener('engine-ready',async()=>{await restSess();loadDemo()},{once:true});
 
 
 window.topoMerge=async()=>{

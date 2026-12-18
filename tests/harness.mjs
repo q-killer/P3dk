@@ -41,6 +41,6 @@ export async function open() {
   const logs = [];
   page.on('console', m => logs.push(`[${m.type()}] ${m.text()}`));
   page.on('pageerror', e => logs.push(`[pageerror] ${e.message}`));
-  await page.goto('http://app.local/', { waitUntil: 'load' });
+  await page.goto('http://app.local/?nodemo', { waitUntil: 'load' }); // ?nodemo: start empty, without the rose vase demo
   return { browser, ctx, page, logs };
 }

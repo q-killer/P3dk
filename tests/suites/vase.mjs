@@ -48,4 +48,13 @@ export default async ({ rec, load, ev, page }) => {
   const cc = await slice({ cbSlVase: true, SL_NC: '1' });
   rec('Vase mode: works on the Centauri Carbon 2 with Elegoo\'s start G-code', cc.ok && cc.drops === 0 && /CC2_START_GCODE/.test(await ev(() => window.SLICE.gcode)), { st: cc.st, drops: cc.drops });
   await ev(() => { document.getElementById('cbSlVase').checked = false; document.getElementById('SL_PR').value = 'n4'; window.slicePrinter('n4'); });
+  // ── Demo: a fresh visit (no ?nodemo) opens the low-poly rose vase ──
+  await page.goto('http://app.local/', { waitUntil: 'load' });
+  let demo = null;
+  for (let i = 0; i < 240; i++) { demo = await ev(() => ({ tris: window.msh ? window.msh.geometry.attributes.position.count / 3 : 0, sts: document.getElementById('sts').textContent }));
+    if (demo.tris && /DEMO/.test(demo.sts)) break; await page.waitForTimeout(250); }
+  rec('Demo: a fresh visit opens the low-poly rose vase (988 triangles) and says so', demo.tris === 988 && /DEMO: LOW-POLY ROSE VASE/.test(demo.sts), demo);
+  const dv = await slice({ cbSlVase: true, SL_SUP: 'off', SL_NC: '1' });
+  rec('Demo: the rose vase slices in vase mode with one climb to about 120 mm', dv.ok && dv.drops === 0 && dv.maxZ > 118 && dv.maxZ < 121, { st: dv.st, drops: dv.drops, maxZ: dv.maxZ });
+  await ev(() => { document.getElementById('cbSlVase').checked = false; });
 };
