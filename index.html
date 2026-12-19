@@ -233,7 +233,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
   'loadGcode','waveRun','waveDownload','waveClose','waveLayer',
   'sliceRun','sliceDownload','sliceToWave','slicePrinter','slicePaint','slicePieces','slicePaintClear','slicePaintUI',
   'togCam','setCamAlpha','updGrid',
-  'cfdStart','cfdStop','cfdReset','cfdBakeDrag'
+  'cfdStart','cfdStop','cfdReset','cfdBakeDrag','cfdSetDir','cfdSetSpeed','cfdSetOpacity','cfdSetCount'
 ].forEach(f=>w[f]=stub(f));
 })();
 </script>
@@ -407,7 +407,6 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x2696; MASS %</span><span class=vl id=toMV>60</span></div><input type=range id=TO_M min=20 max=90 step=5 value=60 oninput="window.uS(this,'toMV');window.topoPreview()">
       <div class=r><span class=lb>&#x25A6; VOXEL mm</span><span class=vl id=toVV>15</span></div><input type=range id=TO_V min=5 max=25 step=5 value=15 oninput="window.uS(this,'toVV')">
       <div class=r><span class=lb>&#x2193; LOAD DIR</span><div class=g3 style="flex:1;margin-left:6px"><button class=btn onclick="window.topoLD=[1,0,0]">+X</button><button class="btn on" onclick="window.topoLD=[0,-1,0]">-Y</button><button class=btn onclick="window.topoLD=[0,0,1]">+Z</button></div></div>
-      <div class=r><span class=lb>&#x2605; LOAD N</span><span class=vl id=toLV>100</span></div><input type=range id=TO_L min=10 max=1000 step=10 value=100 oninput="window.uS(this,'toLV')">
       <div class=dv></div>
       <div class=g2><button class="btn y" onclick="window.topoPreview()">[ &#x2299; PREVIEW ]</button><button class="btn g" id=bTopoRun onclick="window.topoRun()">[ &#x2697; BAKE ]</button></div>
       <button class="btn m" id=bTopoMerge onclick="window.topoMerge()" disabled style="margin-top:2px">[ &#x2697; MERGE TO MESH ]</button>
@@ -496,7 +495,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
     <div class="pb hi">
       <div class=r><span class=lb>&#x2192; WIND DIR</span><div class=g3 style="flex:1;margin-left:6px"><button class="btn on" id=cfdDX onclick="window.cfdSetDir(1,0,0)">+X</button><button class=btn id=cfdDY onclick="window.cfdSetDir(0,1,0)">+Y</button><button class=btn id=cfdDZ onclick="window.cfdSetDir(0,0,1)">+Z</button></div></div>
       <div class=r><span class=lb>&#x26A1; SPEED</span><span class=vl id=cfdSpV>1.0</span></div><input type=range id=CFD_SP min=0.1 max=5 step=0.1 value=1 oninput="window.uS(this,'cfdSpV');window.cfdSetSpeed(+this.value)">
-      <div class=r><span class=lb>&#x2234; PARTICLES k</span><span class=vl id=cfdPtV>100</span></div><input type=range id=CFD_PT min=10 max=200 step=10 value=100 oninput="window.uS(this,'cfdPtV')">
+      <div class=r><span class=lb>&#x2234; PARTICLES k</span><span class=vl id=cfdPtV>100</span></div><input type=range id=CFD_PT min=10 max=200 step=10 value=100 oninput="window.uS(this,'cfdPtV');window.cfdSetCount(+this.value)">
       <div class=r><span class=lb>&#x03B1; OPACITY</span><span class=vl id=cfdOpV>0.7</span></div><input type=range id=CFD_OP min=0.1 max=1 step=0.05 value=0.7 oninput="window.uS(this,'cfdOpV');window.cfdSetOpacity(+this.value)">
       <label class=cr><input type=checkbox id=cbCfdCol checked> &#x1F308; VELOCITY COLOR</label><label class=cr><input type=checkbox id=cbCfdTunnel checked> &#x25A1; SHOW TUNNEL</label>
       <div class=dv></div>
@@ -3163,7 +3162,9 @@ async function loadGS3D(){
 // .splat (antimatter15 layout, 32 bytes per splat) → 3DGS binary PLY, so one engine handles it
 function splatToPly(buf){
   const n=buf.byteLength/32|0,f=new Float32Array(buf,0,n*8),u=new Uint8Array(buf),props=['x','y','z','f_dc_0','f_dc_1','f_dc_2','opacity','scale_0','scale_1','scale_2','rot_0','rot_1','rot_2','rot_3'];
-  const head=new TextEncoder().encode(`ply\nformat binary_little_endian 1.0\nelement vertex ${n}\n${props.map(p=>'property float '+p).join('\n')}\nend_header\n`);
+  // The float data must start on a 4-byte boundary, so a comment line pads the header (its length depends on n)
+  const hs=`ply\nformat binary_little_endian 1.0\nelement vertex ${n}\n${props.map(p=>'property float '+p).join('\n')}\nend_header\n`,pad=(4-hs.length%4)%4;
+  const head=new TextEncoder().encode(hs.replace('element vertex',`comment p3dk${' '.repeat((pad+3)%4)}\nelement vertex`));
   const out=new Uint8Array(head.length+n*props.length*4);out.set(head);const o=new Float32Array(out.buffer,head.length);
   const SH=.28209479177387814,lg=v=>M.log(M.max(v,1e-8));
   for(let i=0;i<n;i++){const q=i*14,b=i*32;o[q]=f[i*8];o[q+1]=f[i*8+1];o[q+2]=f[i*8+2];
@@ -3241,13 +3242,16 @@ window.splatToMesh=async()=>{
     // Fallback: use the viewer's splatMesh if direct access fails
     let extracted=false;
     if(splatLite){const tot=splatLite.numSplats,stp=Math.max(1,Math.ceil(tot/maxSplats));splatLite.updateMatrixWorld(true);const mw=splatLite.matrixWorld,v=new T.Vector3();
-      splatLite.forEachSplat((i,c)=>{if(i%stp)return;v.copy(c).applyMatrix4(mw);pts.push(v.x,v.y,v.z)});extracted=pts.length>0}
+      // ALPHA CUT: leave out faint splats (floaters, haze) below the slider's opacity, on the same 0-255 scale as .ksplat
+      const aCut=+($('SP_ALPHA')||{value:5}).value/255;
+      splatLite.forEachSplat((i,c,s,q,op)=>{if(i%stp||op<aCut)return;v.copy(c).applyMatrix4(mw);pts.push(v.x,v.y,v.z)});extracted=pts.length>0}
     if(!extracted)try{
       // Direct access to splat positions (API may vary by version)
       const splatMesh=gs.splatMesh||gs._splatMesh||gs.getSplatMesh?.();
       if(splatMesh?.getSplatCenter&&splatMesh.getSplatCount){
         const tot=splatMesh.getSplatCount(),stp=Math.max(1,Math.ceil(tot/maxSplats)),pos=new T.Vector3();
-        for(let i=0;i<tot;i+=stp){splatMesh.getSplatCenter(i,pos,true);pts.push(pos.x,pos.y,pos.z)}
+        const aCut=+($('SP_ALPHA')||{value:5}).value,col=new T.Vector4(),hasCol=typeof splatMesh.getSplatColor==='function';
+        for(let i=0;i<tot;i+=stp){if(hasCol){splatMesh.getSplatColor(i,col);if(col.w<aCut)continue}splatMesh.getSplatCenter(i,pos,true);pts.push(pos.x,pos.y,pos.z)}
         extracted=pts.length>0;
       }
       if(!extracted&&splatMesh?.splatDataTextures){
@@ -3373,21 +3377,24 @@ window.closeSplatViewer=()=>{
 // ALGORITHM: Lagrangian particle tracer (not full Navier-Stokes, but physically
 // meaningful for identifying wake zones, stagnation regions, boundary layers).
 //
-// Each particle has [x,y,z,age,vx,vy,vz,pad] stored in a Float32Array.
-// Every frame the CPU advects all particles:
-//   1. Apply freestream velocity (wind direction × speed)
-//   2. Deflect particles that penetrate the mesh AABB hierarchy
-//   3. Add turbulent jitter near mesh surface (boundary layer simulation)
-//   4. Respawn particles that exit the tunnel back at the inlet
-//   5. Accumulate drag field: per-voxel particle count → pressure proxy
+// Each particle has [x,y,z,age,vx,vy,vz,closest approach] stored in a Float32Array.
+// RUN builds a signed distance field of the part over the tunnel (every triangle,
+// inside/outside by ray parity), then every frame the CPU advects the particles:
+//   1. Relax toward the freestream velocity (wind direction × speed)
+//   2. Near the part, turn the flow: remove the velocity heading into the surface,
+//      spread it sideways around the body; past the widest point (lee side) the flow
+//      separates, slows and churns: the wake
+//   3. Push any particle that still ends up inside back out along the surface normal
+//   4. Respawn particles that leave the tunnel box back at the inlet face
+//   5. Accumulate drag field: per-voxel impact on the surface → pressure proxy
+// The WAKE readout is how much slower than the wind the air leaves behind the part.
 //
 // RENDERING: THREE.Points with a custom ShaderMaterial.
-//   Vertex shader: maps velocity magnitude to a colour (blue→cyan→green→yellow→red)
+//   Colour = speed relative to the wind (blue stalled → cyan/green freestream → red faster)
 //   Fragment shader: soft circular point sprite with additive blending
 //
-// DRAG FIELD: a Float32Array voxel grid (same dims as topo-opt grid) accumulates
-//   particle density over time. cfdBakeDrag() exports this as window._cfdDragField
-//   which topoRun() reads when coupled mode is active.
+// DRAG FIELD: a Float32Array voxel grid accumulates surface impact over time.
+//   cfdBakeDrag() exports this as window._cfdDragField.
 //
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -3395,115 +3402,136 @@ const CFD={
   // State
   active:false, particles:null, ptMesh:null, tunnelBox:null,
   dir:new T.Vector3(1,0,0), speed:1.0, opacity:0.7,
+  nMax:200000, nUser:100000, nCap:200000, nLive:0, // buffers hold the slider's maximum; nLive = min(slider, frame-rate cap)
   dragVoxels:null, dragNx:0, dragNy:0, dragNz:0, dragVoxSz:8,
-  frameCount:0, meshAABB:null, meshOBBs:null,
+  frameCount:0, meshAABB:null, ctr:null, H:null,  // H = half size of the tunnel box on each axis
+  sdf:null, sdfN:null, sdfO:null, sdfH:1, infl:1, // signed distance to the part (mm, negative inside), on a grid over the tunnel
+  wakeSum:0, wakeCnt:0, wake:0,
   _mat:null,
 
   // ── INIT ────────────────────────────────────────────────────────────────────
   init(){
     if(!msh){sS('> Ψ LOAD A MESH FIRST');return false}
-    // Get mesh world AABB
+    msh.updateMatrixWorld(true);
     msh.geometry.computeBoundingBox();
-    const bb=new T.Box3().copy(msh.geometry.boundingBox);
-    bb.applyMatrix4(msh.matrixWorld);
+    const bb=new T.Box3().copy(msh.geometry.boundingBox).applyMatrix4(msh.matrixWorld);
     this.meshAABB=bb;
-    // Build face AABB list for deflection (sample up to 4000 triangles)
-    this._buildFaceList();
-    // Initialise drag voxel grid over mesh bounds + 40% padding
-    const sz=bb.getSize(new T.Vector3());
-    const pad=M.max(sz.x,sz.y,sz.z)*0.4;
-    const vs=this.dragVoxSz;
-    this.dragNx=M.max(4,M.ceil((sz.x+pad*2)/vs));
-    this.dragNy=M.max(4,M.ceil((sz.y+pad*2)/vs));
-    this.dragNz=M.max(4,M.ceil((sz.z+pad*2)/vs));
-    const dN=this.dragNx*this.dragNy*this.dragNz;
-    if(dN>500000){
-      // Too many voxels — increase voxel size automatically
-      this.dragVoxSz=M.ceil(M.pow(dN/500000,1/3))*vs;
-      return this.init(); // retry with larger voxels
-    }
-    this.dragVoxels=new Float32Array(dN);
-    this.dragOrigin=new T.Vector3(bb.min.x-pad,bb.min.y-pad,bb.min.z-pad);
+    const sz=bb.getSize(new T.Vector3()),pad=M.max(sz.x,sz.y,sz.z)*0.4;
+    this.ctr=bb.getCenter(new T.Vector3());
+    this.H=new T.Vector3(sz.x/2+pad,sz.y/2+pad,sz.z/2+pad);
+    this.infl=M.max(sz.x,sz.y,sz.z)*0.25; // the air starts turning this far ahead of the surface
+    this._buildSDF();
+    // Drag voxel grid over the same tunnel
+    const vs0=8;this.dragVoxSz=vs0;
+    let nx,ny,nz;
+    for(;;){const vs=this.dragVoxSz;nx=M.max(4,M.ceil(2*this.H.x/vs));ny=M.max(4,M.ceil(2*this.H.y/vs));nz=M.max(4,M.ceil(2*this.H.z/vs));if(nx*ny*nz<=500000)break;this.dragVoxSz*=1.5}
+    this.dragNx=nx;this.dragNy=ny;this.dragNz=nz;
+    this.dragVoxels=new Float32Array(nx*ny*nz);
+    this.dragOrigin=this.ctr.clone().sub(this.H);
+    this.wakeSum=0;this.wakeCnt=0;this.wake=0;
     // Tunnel bounding box visualisation
     if(this.tunnelBox){sc.remove(this.tunnelBox);this.tunnelBox.geometry.dispose()}
-    const tpad=pad*1.1;
-    const tbGeo=new T.BoxGeometry(sz.x+tpad*2,sz.y+tpad*2,sz.z+tpad*2);
+    const tbGeo=new T.BoxGeometry(this.H.x*2,this.H.y*2,this.H.z*2);
     this.tunnelBox=new T.LineSegments(
       new T.EdgesGeometry(tbGeo),
       new T.LineBasicMaterial({color:0x00ffcc,transparent:true,opacity:0.18,depthTest:false})
     );
     tbGeo.dispose();
-    this.tunnelBox.position.copy(bb.getCenter(new T.Vector3()));
+    this.tunnelBox.position.copy(this.ctr);
     this.tunnelBox.visible=($('cbCfdTunnel')||{checked:true}).checked;
     sc.add(this.tunnelBox);
     return true;
   },
 
-  // Build triangle list for mesh collision (sampled, not full geometry)
-  _buildFaceList(){
-    if(!msh)return;
-    const pos=msh.geometry.attributes.position;
-    const wm=msh.matrixWorld;
-    const maxTri=4000;
-    const total=pos.count/3|0;
-    const step=M.max(1,M.floor(total/maxTri));
-    this.meshOBBs=[];
-    const pA=new T.Vector3(),pB=new T.Vector3(),pC=new T.Vector3();
-    for(let i=0;i<pos.count;i+=step*3){
-      pA.fromBufferAttribute(pos,i).applyMatrix4(wm);
-      pB.fromBufferAttribute(pos,M.min(i+1,pos.count-1)).applyMatrix4(wm);
-      pC.fromBufferAttribute(pos,M.min(i+2,pos.count-1)).applyMatrix4(wm);
-      const box=new T.Box3().setFromPoints([pA,pB,pC]);
-      // Expand by small margin so particles don't tunnel
-      box.expandByScalar(1.5);
-      this.meshOBBs.push(box);
+  // Signed distance field over the tunnel from every triangle: inside/outside by ray parity along X,
+  // then distance to the surface by chamfer sweeps. Built once per RUN; particles read it with 8 lookups.
+  _buildSDF(){
+    const H=this.H,c=this.ctr;
+    const h=M.max(2*M.max(H.x,H.y,H.z)/80,1e-3);
+    const nx=M.ceil(2*H.x/h)+1,ny=M.ceil(2*H.y/h)+1,nz=M.ceil(2*H.z/h)+1;
+    const ox=c.x-H.x,oy=c.y-H.y,oz=c.z-H.z;
+    this.sdfH=h;this.sdfN=[nx,ny,nz];this.sdfO=[ox,oy,oz];
+    const N=nx*ny*nz,occ=new Uint8Array(N),cols=new Array(ny*nz);
+    const pos=msh.geometry.attributes.position,idx=msh.geometry.index,wm=msh.matrixWorld;
+    const nT=idx?idx.count/3:pos.count/3,A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3();
+    const ej=h*1e-3*M.PI; // nudge rays off grid lines so a ray never runs exactly along a shared edge
+    for(let t=0;t<nT;t++){
+      const i0=idx?idx.getX(t*3):t*3,i1=idx?idx.getX(t*3+1):t*3+1,i2=idx?idx.getX(t*3+2):t*3+2;
+      A.fromBufferAttribute(pos,i0).applyMatrix4(wm);B.fromBufferAttribute(pos,i1).applyMatrix4(wm);C.fromBufferAttribute(pos,i2).applyMatrix4(wm);
+      const y0=M.max(0,M.ceil((M.min(A.y,B.y,C.y)-oy-ej)/h)),y1=M.min(ny-1,M.floor((M.max(A.y,B.y,C.y)-oy-ej)/h));
+      const z0=M.max(0,M.ceil((M.min(A.z,B.z,C.z)-oz-ej)/h)),z1=M.min(nz-1,M.floor((M.max(A.z,B.z,C.z)-oz-ej)/h));
+      if(y1<y0||z1<z0)continue;
+      const d=(B.y-A.y)*(C.z-A.z)-(C.y-A.y)*(B.z-A.z);if(M.abs(d)<1e-12)continue;
+      for(let k=z0;k<=z1;k++)for(let j=y0;j<=y1;j++){
+        const py=oy+j*h+ej,pz=oz+k*h+ej;
+        const u=((py-A.y)*(C.z-A.z)-(C.y-A.y)*(pz-A.z))/d,v=((B.y-A.y)*(pz-A.z)-(py-A.y)*(B.z-A.z))/d;
+        if(u<0||v<0||u+v>1)continue;
+        const x=A.x+u*(B.x-A.x)+v*(C.x-A.x),ci=j+k*ny;(cols[ci]||(cols[ci]=[])).push(x);
+      }
     }
+    for(let ci=0;ci<cols.length;ci++){const L=cols[ci];if(!L||L.length<2)continue;L.sort((a,b)=>a-b);
+      const j=ci%ny,k=ci/ny|0,base=j*nx+k*nx*ny;
+      for(let q=0;q+1<L.length;q+=2){const a=M.max(0,M.ceil((L[q]-ox)/h)),b=M.min(nx-1,M.floor((L[q+1]-ox)/h));for(let i=a;i<=b;i++)occ[base+i]=1}}
+    // Distance in cells to the nearest cell of the other kind (3-pass-pair chamfer, 1/√2/√3 weights)
+    const D=new Float32Array(N).fill(1e9),I=(i,j,k)=>i+j*nx+k*nx*ny;
+    for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const p=I(i,j,k),o=occ[p];
+      if((i>0&&occ[p-1]!==o)||(i<nx-1&&occ[p+1]!==o)||(j>0&&occ[p-nx]!==o)||(j<ny-1&&occ[p+nx]!==o)||(k>0&&occ[p-nx*ny]!==o)||(k<nz-1&&occ[p+nx*ny]!==o))D[p]=.5}
+    const S2=M.SQRT2,S3=M.sqrt(3),fw=[],bw=[];
+    for(let dk=-1;dk<=1;dk++)for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const o=di+dj*nx+dk*nx*ny;if(o===0)continue;const w=[0,1,S2,S3][M.abs(di)+M.abs(dj)+M.abs(dk)];(o<0?fw:bw).push([di,dj,dk,w])}
+    for(let it=0;it<2;it++){
+      for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const p=I(i,j,k);let m=D[p];for(const[di,dj,dk,w]of fw){const a=i+di,b=j+dj,e=k+dk;if(a<0||b<0||e<0||a>=nx||b>=ny||e>=nz)continue;const v=D[I(a,b,e)]+w;if(v<m)m=v}D[p]=m}
+      for(let k=nz-1;k>=0;k--)for(let j=ny-1;j>=0;j--)for(let i=nx-1;i>=0;i--){const p=I(i,j,k);let m=D[p];for(const[di,dj,dk,w]of bw){const a=i+di,b=j+dj,e=k+dk;if(a<0||b<0||e<0||a>=nx||b>=ny||e>=nz)continue;const v=D[I(a,b,e)]+w;if(v<m)m=v}D[p]=m}
+    }
+    const sdf=new Float32Array(N);for(let p=0;p<N;p++)sdf[p]=(occ[p]?-1:1)*M.min(D[p],1e4)*h;
+    this.sdf=sdf;
   },
 
+  // Signed distance (mm) at a point, trilinear; outside the grid counts as open air
+  _sd(x,y,z){
+    const g=this.sdfN,o=this.sdfO,h=this.sdfH;
+    let fx=(x-o[0])/h,fy=(y-o[1])/h,fz=(z-o[2])/h;
+    if(fx<0||fy<0||fz<0||fx>=g[0]-1||fy>=g[1]-1||fz>=g[2]-1)return 1e9;
+    const i=fx|0,j=fy|0,k=fz|0;fx-=i;fy-=j;fz-=k;
+    const nx=g[0],nxy=nx*g[1],p=i+j*nx+k*nxy,s=this.sdf;
+    const c00=s[p]+(s[p+1]-s[p])*fx,c10=s[p+nx]+(s[p+nx+1]-s[p+nx])*fx,c01=s[p+nxy]+(s[p+nxy+1]-s[p+nxy])*fx,c11=s[p+nx+nxy]+(s[p+nx+nxy+1]-s[p+nx+nxy])*fx;
+    const c0=c00+(c10-c00)*fy,c1=c01+(c11-c01)*fy;return c0+(c1-c0)*fz;
+  },
+  // Outward surface normal at a point (gradient of the distance field)
+  _nrm(x,y,z,out){const e=this.sdfH*.75;out[0]=this._sd(x+e,y,z)-this._sd(x-e,y,z);out[1]=this._sd(x,y+e,z)-this._sd(x,y-e,z);out[2]=this._sd(x,y,z+e)-this._sd(x,y,z-e);
+    const l=M.hypot(out[0],out[1],out[2])||1;out[0]/=l;out[1]/=l;out[2]/=l;return out},
+
   // ── SPAWN ───────────────────────────────────────────────────────────────────
-  // Returns a Float32Array with N particles × 8 floats:
-  // [x,y,z, age, vx,vy,vz, speed_magnitude]
+  // One particle on the inlet face (the upstream face of the tunnel box, across both side axes)
+  _inlet(buf,b){
+    const d=this.dir,c=this.ctr,H=this.H,ax=M.abs(d.x),ay=M.abs(d.y),az=M.abs(d.z);
+    let x=c.x+(M.random()*2-1)*H.x,y=c.y+(M.random()*2-1)*H.y,z=c.z+(M.random()*2-1)*H.z;
+    if(ax>=ay&&ax>=az)x=c.x-M.sign(d.x)*H.x;else if(ay>=az)y=c.y-M.sign(d.y)*H.y;else z=c.z-M.sign(d.z)*H.z;
+    buf[b]=x;buf[b+1]=y;buf[b+2]=z;buf[b+3]=0;buf[b+4]=d.x*this.speed;buf[b+5]=d.y*this.speed;buf[b+6]=d.z*this.speed;buf[b+7]=0;
+  },
+  // Returns a Float32Array with N particles × 8 floats: [x,y,z, age, vx,vy,vz, closest approach to the part]
+  // Particles start spread along the whole tunnel so the flow is filled from the first frame.
   _spawnParticles(N){
-    const bb=this.meshAABB;
-    const sz=bb.getSize(new T.Vector3());
-    const pad=M.max(sz.x,sz.y,sz.z)*0.4;
-    const buf=new Float32Array(N*8);
-    const d=this.dir;
-    // Inlet plane is perpendicular to wind dir, offset by -pad on that axis
-    for(let i=0;i<N;i++){
-      const b=i*8;
-      // Random position on the inlet face
-      const u=(M.random()-.5)*(sz.x+pad*2);
-      const v=(M.random()-.5)*(sz.y+pad*2);
-      const cx=bb.getCenter(new T.Vector3()).x;
-      const cy=bb.getCenter(new T.Vector3()).y;
-      const cz=bb.getCenter(new T.Vector3()).z;
-      // Place on inlet plane (upstream face relative to wind dir)
-      if(M.abs(d.x)>=M.abs(d.y)&&M.abs(d.x)>=M.abs(d.z)){
-        buf[b  ]=cx-d.x*(sz.x/2+pad); buf[b+1]=cy+u; buf[b+2]=cz+v;
-      }else if(M.abs(d.y)>=M.abs(d.z)){
-        buf[b  ]=cx+u; buf[b+1]=cy-d.y*(sz.y/2+pad); buf[b+2]=cz+v;
-      }else{
-        buf[b  ]=cx+u; buf[b+1]=cy+v; buf[b+2]=cz-d.z*(sz.z/2+pad);
-      }
-      buf[b+3]=M.random()*2; // stagger ages so not all respawn same frame
-      buf[b+4]=d.x*this.speed; buf[b+5]=d.y*this.speed; buf[b+6]=d.z*this.speed;
-      buf[b+7]=this.speed;
-    }
+    const buf=new Float32Array(N*8),d=this.dir,H=this.H,len=2*(M.abs(d.x)*H.x+M.abs(d.y)*H.y+M.abs(d.z)*H.z);
+    for(let i=0;i<N;i++){const b=i*8;this._inlet(buf,b);const s=M.random()*len;
+      buf[b]+=d.x*s;buf[b+1]+=d.y*s;buf[b+2]+=d.z*s;
+      if(this.sdf&&this._sd(buf[b],buf[b+1],buf[b+2])<0)this._inlet(buf,b); // never start inside the part
+      buf[b+3]=M.random()*2;buf[b+7]=1e9}
     return buf;
   },
 
   // ── CREATE THREE.JS OBJECTS ──────────────────────────────────────────────────
   create(){
-    const N=+($('CFD_PT')||{value:100}).value*1000;
+    this.nUser=+($('CFD_PT')||{value:100}).value*1000;this.nCap=this.nMax;
+    const N=this.nMax;
     this.particles=this._spawnParticles(N);
-    // Geometry: position + colour attribute
+    this.nLive=M.min(this.nUser,this.nCap);
     const geo=new T.BufferGeometry();
     const pos3=new Float32Array(N*3);
     const col3=new Float32Array(N*3);
     for(let i=0;i<N;i++){pos3[i*3]=this.particles[i*8];pos3[i*3+1]=this.particles[i*8+1];pos3[i*3+2]=this.particles[i*8+2];col3[i*3]=0;col3[i*3+1]=1;col3[i*3+2]=1}
     geo.setAttribute('position',new T.BufferAttribute(pos3,3).setUsage(T.DynamicDrawUsage));
     geo.setAttribute('color',new T.BufferAttribute(col3,3).setUsage(T.DynamicDrawUsage));
+    geo.setDrawRange(0,this.nLive);
     // Shader material: velocity-mapped colour, soft circular sprite
     // (Three.js declares the colour attribute itself when vertexColors is on; declaring it again breaks the shader)
     this._mat=new T.ShaderMaterial({
@@ -3534,102 +3562,82 @@ const CFD={
     sc.add(this.ptMesh);
   },
 
+  // Particles in use: the slider's count, lowered (never raised) by the frame-rate cap
+  setCount(n){this.nUser=M.max(1000,M.min(this.nMax,n|0));this.nLive=M.min(this.nUser,this.nCap);if(this.ptMesh)this.ptMesh.geometry.setDrawRange(0,this.nLive)},
+
   // ── ADVECT (called every frame while active) ─────────────────────────────────
-  // Pure CPU advection — fast enough for 100k particles at 60fps in JS.
-  // The key operations per particle are: ~4 additions, 1 AABB check, 1 respawn test.
+  // Lagrangian tracers: each particle relaxes toward the freestream, and near the part the distance field
+  // turns it: the part of its velocity heading into the surface is taken away (it slides around instead),
+  // it is spread sideways around the body, and it gets boundary-layer turbulence. A particle that still
+  // ends up inside is pushed back out along the surface normal. The air behind the part is slower
+  // (the wake), which is what the colours and the WAKE readout show.
   advect(dt){
     if(!this.particles||!this.ptMesh||!this.meshAABB)return;
-    const N=this.particles.length/8|0;
-    const pts=this.particles;
-    const d=this.dir, spd=this.speed;
-    const bb=this.meshAABB, obbs=this.meshOBBs||[];
-    const bbSz=bb.getSize(new T.Vector3());
-    const pad=M.max(bbSz.x,bbSz.y,bbSz.z)*0.4;
-    const bbCtr=bb.getCenter(new T.Vector3());
-    // Tunnel exit boundary: particle exits this box → respawn at inlet
-    const exitR=M.max(bbSz.x,bbSz.y,bbSz.z)/2+pad*1.05;
-    // Drag voxel grid params
+    const N=this.nLive,pts=this.particles;
+    const d=this.dir,spd=this.speed,c=this.ctr,H=this.H,infl=this.infl,h=this.sdfH;
+    const hx=H.x*1.001,hy=H.y*1.001,hz=H.z*1.001;
     const dvx=this.dragVoxSz,dNx=this.dragNx,dNy=this.dragNy,dNz=this.dragNz;
-    const dOx=this.dragOrigin.x,dOy=this.dragOrigin.y,dOz=this.dragOrigin.z;
-    const dv=this.dragVoxels;
+    const dOx=this.dragOrigin.x,dOy=this.dragOrigin.y,dOz=this.dragOrigin.z,dv=this.dragVoxels;
     const pos3=this.ptMesh.geometry.attributes.position.array;
     const col3=this.ptMesh.geometry.attributes.color.array;
     const useCol=($('cbCfdCol')||{checked:true}).checked;
-    const maxAge=3.5+M.random()*1.5; // particles live 3.5–5s before forced respawn
-
+    const n=[0,0,0],step=dt*60;
+    // Only particles inside this box around the part can feel it: the rest skip the distance lookups
+    const bb=this.meshAABB,m=infl+h*2,bx0=bb.min.x-m,bx1=bb.max.x+m,by0=bb.min.y-m,by1=bb.max.y+m,bz0=bb.min.z-m,bz1=bb.max.z+m;
+    const bodyR=infl*2; // half the part's largest size: exit points closer than this to the axis are "in the wake"
     for(let i=0;i<N;i++){
       const b=i*8;
-      let px=pts[b],py=pts[b+1],pz=pts[b+2];
-      let age=pts[b+3];
-      let vx=pts[b+4],vy=pts[b+5],vz=pts[b+6];
-
-      // Advect: freestream + small turbulent jitter
+      let px=pts[b],py=pts[b+1],pz=pts[b+2],age=pts[b+3],vx=pts[b+4],vy=pts[b+5],vz=pts[b+6],near=pts[b+7];
+      // Freestream: small jitter, then bleed back toward wind × speed (viscosity proxy)
       const jit=0.012*spd;
-      vx+=(M.random()-.5)*jit; vy+=(M.random()-.5)*jit; vz+=(M.random()-.5)*jit;
-      // Bleed velocity back toward freestream (viscosity proxy)
-      const blend=0.96;
-      vx=vx*blend+d.x*spd*(1-blend);
-      vy=vy*blend+d.y*spd*(1-blend);
-      vz=vz*blend+d.z*spd*(1-blend);
-      px+=vx*dt*60; py+=vy*dt*60; pz+=vz*dt*60;
-      age+=dt;
-
-      // Mesh collision: deflect off face AABBs
-      // Use a compact broadphase: skip if outside mesh AABB + margin
-      const mx=px-bbCtr.x,my=py-bbCtr.y,mz=pz-bbCtr.z;
-      const inMeshZone=M.abs(mx)<bbSz.x*0.6&&M.abs(my)<bbSz.y*0.6&&M.abs(mz)<bbSz.z*0.6;
-      if(inMeshZone){
-        // Check face AABBs (sampled list)
-        for(let f=0;f<obbs.length;f++){
-          const o=obbs[f];
-          if(px>=o.min.x&&px<=o.max.x&&py>=o.min.y&&py<=o.max.y&&pz>=o.min.z&&pz<=o.max.z){
-            // Particle inside face AABB — deflect: reverse the component most aligned with face normal
-            // Approximate normal from AABB: push out along smallest penetration axis
-            const dx0=o.max.x-px, dx1=px-o.min.x;
-            const dy0=o.max.y-py, dy1=py-o.min.y;
-            const dz0=o.max.z-pz, dz1=pz-o.min.z;
-            const minD=M.min(dx0,dx1,dy0,dy1,dz0,dz1);
-            if(minD===dx0||minD===dx1){vx*=-0.4;px+=vx>0?2:-2}
-            else if(minD===dy0||minD===dy1){vy*=-0.4;py+=vy>0?2:-2}
-            else{vz*=-0.4;pz+=vz>0?2:-2}
-            // Add wake turbulence downstream
-            vx+=(M.random()-.5)*spd*0.3;
-            vy+=(M.random()-.5)*spd*0.3;
-            vz+=(M.random()-.5)*spd*0.3;
-            break;
+      vx+=(M.random()-.5)*jit;vy+=(M.random()-.5)*jit;vz+=(M.random()-.5)*jit;
+      vx=vx*.96+d.x*spd*.04;vy=vy*.96+d.y*spd*.04;vz=vz*.96+d.z*spd*.04;
+      // Substeps keep fast particles from jumping across a thin wall
+      const sub=M.min(4,M.max(1,M.ceil(M.hypot(vx,vy,vz)*step/(h*.8))));
+      for(let s=0;s<sub;s++){
+        const nearBox=px>bx0&&px<bx1&&py>by0&&py<by1&&pz>bz0&&pz<bz1;
+        if(!nearBox){px+=vx*step/sub;py+=vy*step/sub;pz+=vz*step/sub;continue}
+        const sd=this._sd(px,py,pz);
+        if(sd<infl){
+          if(sd<near)near=sd;
+          this._nrm(px,py,pz,n);
+          const vn=vx*n[0]+vy*n[1]+vz*n[2];
+          if(vn<0){
+            const w=1-M.max(0,sd)/infl,w2=w*w;
+            vx-=n[0]*vn*w2;vy-=n[1]*vn*w2;vz-=n[2]*vn*w2;
+            // spread sideways around the body (radial from the wind axis through the part's centre)
+            let rx=px-c.x,ry=py-c.y,rz=pz-c.z;const ra=rx*d.x+ry*d.y+rz*d.z;rx-=d.x*ra;ry-=d.y*ra;rz-=d.z*ra;
+            const rl=M.hypot(rx,ry,rz);
+            const dn=-(d.x*n[0]+d.y*n[1]+d.z*n[2]); // 1 where the wind hits the surface head-on
+            if(rl>1e-6){const k=(-vn*.5+spd*.08*M.max(0,dn))*w2/rl;vx+=rx*k;vy+=ry*k;vz+=rz*k}
+            else{vx+=(M.random()-.5)*spd*.2;vy+=(M.random()-.5)*spd*.2;vz+=(M.random()-.5)*spd*.2}
+            // impact pressure on the surface → drag field
+            if(sd<h*1.5&&dv){const xi=M.min(dNx-1,M.max(0,(px-dOx)/dvx|0)),yi=M.min(dNy-1,M.max(0,(py-dOy)/dvx|0)),zi=M.min(dNz-1,M.max(0,(pz-dOz)/dvx|0));dv[xi+yi*dNx+zi*dNx*dNy]+=-vn*.001}
           }
+          // Lee side (surface facing downstream): the flow separates, so it slows and churns there: the wake
+          const lee=d.x*n[0]+d.y*n[1]+d.z*n[2];
+          if(lee>.15){const w=(1-M.max(0,sd)/infl)*lee*.12,t=spd*w*.8;vx*=1-w;vy*=1-w;vz*=1-w;vx+=(M.random()-.5)*t;vy+=(M.random()-.5)*t;vz+=(M.random()-.5)*t}
+          if(sd<h*1.5){const t=spd*.05;vx+=(M.random()-.5)*t;vy+=(M.random()-.5)*t;vz+=(M.random()-.5)*t} // boundary layer
         }
-        // Accumulate drag field: even if not colliding, flowing near mesh counts
-        const vxi=M.min(dNx-1,M.max(0,(px-dOx)/dvx|0));
-        const vyi=M.min(dNy-1,M.max(0,(py-dOy)/dvx|0));
-        const vzi=M.min(dNz-1,M.max(0,(pz-dOz)/dvx|0));
-        if(dv)dv[vxi+vyi*dNx+vzi*dNx*dNy]+=0.001;
-      }
-
-      // Tunnel exit / age — respawn at inlet
-      const dist=M.hypot(px-bbCtr.x,py-bbCtr.y,pz-bbCtr.z);
-      if(age>maxAge||dist>exitR){
-        // Respawn
-        const u=(M.random()-.5)*(bbSz.x+pad*2);
-        const v=(M.random()-.5)*(bbSz.y+pad*2);
-        if(M.abs(d.x)>=M.abs(d.y)&&M.abs(d.x)>=M.abs(d.z)){
-          px=bbCtr.x-d.x*(bbSz.x/2+pad); py=bbCtr.y+u; pz=bbCtr.z+v;
-        }else if(M.abs(d.y)>=M.abs(d.z)){
-          px=bbCtr.x+u; py=bbCtr.y-d.y*(bbSz.y/2+pad); pz=bbCtr.z+v;
-        }else{
-          px=bbCtr.x+u; py=bbCtr.y+v; pz=bbCtr.z-d.z*(bbSz.z/2+pad);
+        px+=vx*step/sub;py+=vy*step/sub;pz+=vz*step/sub;
+        const s2=this._sd(px,py,pz);
+        if(s2<0){ // went in: push out along the normal and drop the inward speed
+          this._nrm(px,py,pz,n);const o=-s2+h*.25;px+=n[0]*o;py+=n[1]*o;pz+=n[2]*o;
+          const vn=vx*n[0]+vy*n[1]+vz*n[2];if(vn<0){vx-=n[0]*vn;vy-=n[1]*vn;vz-=n[2]*vn}
         }
-        vx=d.x*spd; vy=d.y*spd; vz=d.z*spd; age=0;
       }
-
-      pts[b]=px; pts[b+1]=py; pts[b+2]=pz; pts[b+3]=age;
-      pts[b+4]=vx; pts[b+5]=vy; pts[b+6]=vz;
-      // Velocity magnitude → colour (cool blue = slow, hot red = fast)
-      const vmag=M.hypot(vx,vy,vz)/M.max(spd,0.001);
-      pos3[i*3]=px; pos3[i*3+1]=py; pos3[i*3+2]=pz;
+      age+=dt;
+      // Leaves the tunnel box (or lived too long) → back to the inlet
+      if(age>5||M.abs(px-c.x)>hx||M.abs(py-c.y)>hy||M.abs(pz-c.z)>hz){
+        const ax=(px-c.x)*d.x+(py-c.y)*d.y+(pz-c.z)*d.z,lx=px-c.x-d.x*ax,ly=py-c.y-d.y*ax,lz=pz-c.z-d.z*ax;
+        if(ax>0&&near<infl&&M.hypot(lx,ly,lz)<bodyR&&spd>0){this.wakeSum+=(vx*d.x+vy*d.y+vz*d.z)/spd;this.wakeCnt++}
+        this._inlet(pts,b);px=pts[b];py=pts[b+1];pz=pts[b+2];vx=pts[b+4];vy=pts[b+5];vz=pts[b+6];age=0;near=1e9;
+      }
+      pts[b]=px;pts[b+1]=py;pts[b+2]=pz;pts[b+3]=age;pts[b+4]=vx;pts[b+5]=vy;pts[b+6]=vz;pts[b+7]=near;
+      pos3[i*3]=px;pos3[i*3+1]=py;pos3[i*3+2]=pz;
       if(useCol){
-        // Blue(0,0,1) → Cyan(0,1,1) → Green(0,1,0) → Yellow(1,1,0) → Red(1,0,0)
-        const t=M.min(1,vmag);
+        // speed relative to the wind: blue = stalled, cyan → green = freestream, yellow → red = faster than the wind
+        const t=M.min(1,M.hypot(vx,vy,vz)/M.max(spd,0.001)*.5);
         if(t<0.25){col3[i*3]=0;col3[i*3+1]=t*4;col3[i*3+2]=1}
         else if(t<0.5){col3[i*3]=0;col3[i*3+1]=1;col3[i*3+2]=1-(t-.25)*4}
         else if(t<0.75){col3[i*3]=(t-.5)*4;col3[i*3+1]=1;col3[i*3+2]=0}
@@ -3639,26 +3647,16 @@ const CFD={
     this.ptMesh.geometry.attributes.position.needsUpdate=true;
     this.ptMesh.geometry.attributes.color.needsUpdate=true;
     this.frameCount++;
-    // Update status every 60 frames
     if(this.frameCount%60===0){
+      if(this.wakeCnt>50){this.wake=M.max(0,1-this.wakeSum/this.wakeCnt);this.wakeSum*=.5;this.wakeCnt*=.5}
+      // Frame-rate cap: lower the live count on a slow device, give it back up to the slider when it recovers.
+      const fps=+window.cubeStats?.fps||60;
+      if(fps<30&&this.nLive>10000)this.nCap=M.max(10000,M.round(this.nLive*.9));
+      else if(fps>55&&this.nCap<this.nUser)this.nCap=M.min(this.nMax,M.round(this.nCap*1.05)+1000);
+      this.setCount(this.nUser);
       const st=$('cfdSt');
-      if(st){st.classList.remove('hi');st.textContent=`Ψ RUNNING — ${N.toLocaleString()} particles · frame ${this.frameCount}`}
+      if(st){st.classList.remove('hi');st.textContent=`Ψ RUNNING — ${this.nLive.toLocaleString()} particles${this.nLive<this.nUser?' (lowered for frame rate)':''} · wake ${M.round(this.wake*100)}% slower · frame ${this.frameCount}`}
       if($('bCfdBake'))$('bCfdBake').disabled=this.frameCount<120;
-      // Adaptive particle density: scale ±10% per 60-frame sample based on measured fps.
-      // Keeps CFD feeling responsive on weaker phones without manual tuning.
-      const measFps=window.cubeStats?.fps||60;
-      const sliderEl=$('CFD_PT');
-      if(sliderEl){
-        let cur=+sliderEl.value; // current count in thousands
-        if(measFps<30&&cur>10)cur=M.max(10,M.round(cur*.9));       // fps low → shed 10%
-        else if(measFps>55&&cur<200)cur=M.min(200,M.round(cur*1.05)); // fps high → gain 5%
-        if(cur!=+sliderEl.value){
-          sliderEl.value=cur;
-          if($('cfdPtV'))$('cfdPtV').textContent=cur;
-          // Note: particle count change takes effect on next cfdReset/cfdStart
-          // (avoid mid-frame buffer resize which would corrupt the Float32Array)
-        }
-      }
     }
   },
 
@@ -3670,7 +3668,7 @@ const CFD={
     this.active=false;
     if(this.ptMesh){sc.remove(this.ptMesh);this.ptMesh.geometry.dispose();this._mat?.dispose();this.ptMesh=null}
     if(this.tunnelBox){sc.remove(this.tunnelBox);this.tunnelBox.geometry.dispose();this.tunnelBox=null}
-    this.particles=null;this.dragVoxels=null;this.frameCount=0;
+    this.particles=null;this.dragVoxels=null;this.sdf=null;this.frameCount=0;this.wake=0;
     [$('bCfdStart'),$('bCfdStop'),$('bCfdBake')].forEach((b,i)=>{if(b){b.disabled=i!==0}});
     const st=$('cfdSt');if(st)st.classList.add('hi');
   }
@@ -3685,21 +3683,19 @@ window.cfdSetDir=(x,y,z)=>{
     const b=$(id);if(b)b.classList.toggle('on',x===dx&&y===dy&&z===dz);
   });
   // Respawn particles with new direction if running
-  if(CFD.active&&CFD.particles){
-    const N=CFD.particles.length/8|0;
-    CFD.particles=CFD._spawnParticles(N);
-  }
+  if(CFD.active&&CFD.particles)CFD.particles.set(CFD._spawnParticles(CFD.particles.length/8|0));
 };
+window.cfdSetCount=(k)=>{CFD.nCap=CFD.nMax;CFD.setCount(k*1000)}; // the user's choice wins; a slow device may lower it again later
 window.cfdSetSpeed=(v)=>{CFD.speed=v};
 window.cfdSetOpacity=(v)=>{CFD.opacity=v;if(CFD._mat)CFD._mat.uniforms.opacity.value=v};
 
 window.cfdStart=()=>{
   if(!msh){sS('> Ψ LOAD A MESH FIRST');return}
+  CFD.speed=+($('CFD_SP')||{value:1}).value;
+  CFD.opacity=+($('CFD_OP')||{value:0.7}).value;
   if(!CFD.init())return;
   CFD.create();
   CFD.active=true;
-  CFD.speed=+($('CFD_SP')||{value:1}).value;
-  CFD.opacity=+($('CFD_OP')||{value:0.7}).value;
   if(CFD._mat)CFD._mat.uniforms.opacity.value=CFD.opacity;
   if(CFD.tunnelBox)CFD.tunnelBox.visible=($('cbCfdTunnel')||{checked:true}).checked;
   $('bCfdStart').disabled=1;$('bCfdStop').disabled=0;

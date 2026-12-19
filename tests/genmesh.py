@@ -113,3 +113,10 @@ with open(fz+'/gaps.stl','wb') as o:
         o.write(struct.pack('<3f',0,0,0))
         for i in t: o.write(struct.pack('<3f',*[c+random.uniform(-1e-4,1e-4) for c in v[i]]))
         o.write(b'\0\0')
+# a solid splat ball (opaque) with faint floaters around it, for the ALPHA CUT slider
+random.seed(11)
+with open(out+'/haze.splat','wb') as o:
+    for k in range(75000):
+        faint=k%3==0; r=40 if not faint else random.uniform(55,120)
+        u=random.uniform(-1,1);t=random.uniform(0,2*math.pi);s=math.sqrt(1-u*u)
+        o.write(struct.pack('<6f',r*s*math.cos(t),r*s*math.sin(t),r*u,.8,.8,.8)+bytes([0,255,255,12 if faint else 255,255,128,128,128]))

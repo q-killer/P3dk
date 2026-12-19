@@ -27,6 +27,7 @@ node run.mjs fuzz         # one suite
 | misc | supports, splats, CFD, command palette, search, visuals |
 | hide | the hidden features stay hidden |
 | slice | exported files go through PrusaSlicer's command line and must be manifold, the right size, and produce G-code |
+| sliders | every slider changes what it should (the part, the G-code, the files or the wind tunnel flow); the wind tunnel's air goes around the part and never inside; a new slider without a check fails |
 | screenshot | fixed views compared pixel by pixel with `golden/screens/<browser>-<system>/` |
 
 `known-failures.json` lists failures that are already known (hidden features and bugs found by these tests). `run-all.mjs` exits with an error only for a failure that isn't on that list, and tells you when a known one starts passing.
