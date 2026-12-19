@@ -8,7 +8,7 @@ export default async ({ rec, load, ev, page, TESTS }) => {
   const gold = fs.existsSync(GOLD) && !process.env.UPDATE_GOLDEN ? JSON.parse(fs.readFileSync(GOLD, 'utf8')) : null; const fresh = {};
   const w = ms => page.waitForTimeout(ms);
   const set = (vals) => ev(v => { for (const [k, x] of Object.entries(v)) { if (k.startsWith('w.')) window[k.slice(2)] = x; else document.getElementById(k).value = x; } }, vals);
-  const clickFront = async () => { await ev(() => window.snapCam('front')); await w(1500); await page.mouse.click(840, 450); await w(400); return ev(() => window.selFaces.length); };
+  const clickFront = async () => { await ev(() => window.snapCam('front')); await w(1500); await ev(() => window.__openLoom()); await page.mouse.click(840, 450); await w(400); return ev(() => window.selFaces.length); };
   const ops = {
     heal: async () => ev(() => window.healMesh()),
     'twist 45°': async () => { await set({ TWT: 45 }); return ev(() => window.applyTwist()); },

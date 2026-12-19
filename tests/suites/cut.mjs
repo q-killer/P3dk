@@ -1,6 +1,6 @@
 import { execSync } from 'child_process';
 export default async ({ rec, load, ev, near, page, downloads, TESTS }) => {
-  const clickFront = async () => { await ev(() => { window.snapCam('front'); }); await page.waitForTimeout(900); await page.mouse.click(840, 450); await page.waitForTimeout(400); return ev(() => ({ n: window.selFaces.length, xct: document.getElementById('XCT').disabled })); };
+  const clickFront = async () => { await ev(() => { window.snapCam('front'); }); await page.waitForTimeout(900); await ev(() => window.__openLoom()); await page.mouse.click(840, 450); await page.waitForTimeout(400); return ev(() => ({ n: window.selFaces.length, xct: document.getElementById('XCT').disabled })); };
   const pats = ['hex','tri','hypTri','sq','brick','diamond','moroccan','herringbone','circuit','islamic','voronoi','char'];
   for (const p of pats) {
     await load('cube40.stl'); const sel = await clickFront();
@@ -32,7 +32,7 @@ export default async ({ rec, load, ev, near, page, downloads, TESTS }) => {
   // Pin tool (hole + boss)
   for (const mode of ['hole','boss']) {
     await load('cube40.stl'); await ev(() => window.snapCam('front')); await page.waitForTimeout(900);
-    await ev(m => window.startDrag({}, m), mode); await page.mouse.click(840, 450); await page.waitForTimeout(200);
+    await ev(m => window.startDrag({}, m), mode); await ev(() => window.__openLoom()); await page.mouse.click(840, 450); await page.waitForTimeout(200);
     await page.mouse.move(850, 450); await page.mouse.click(850, 450); await page.waitForTimeout(200);
     await ev(() => { window.cD1 = 6; window.cD2 = 10; window.updateCylPrv(); return window.runCylCut(); }); await page.waitForTimeout(600);
     a = await ev(() => window.__an()); const expV = 64000 + (mode==='hole' ? -1 : 1) * Math.PI*9*10;

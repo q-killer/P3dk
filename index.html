@@ -36,12 +36,13 @@
 <link rel=icon type=image/svg+xml href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NCA0NCI+PHJlY3Qgd2lkdGg9IjQ0IiBoZWlnaHQ9IjQ0IiBmaWxsPSIjMDEwMDEwIiByeD0iNiIvPjxjaXJjbGUgY3g9IjIyIiBjeT0iMjIiIHI9IjE4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmMGYiIHN0cm9rZS13aWR0aD0iMS40IiBzdHJva2UtZGFzaGFycmF5PSI3IDMiLz48ZWxsaXBzZSBjeD0iMjIiIGN5PSIyMiIgcng9IjExIiByeT0iMTgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBmZiIgc3Ryb2tlLXdpZHRoPSIxLjEiLz48Y2lyY2xlIGN4PSIyMiIgY3k9IjIyIiByPSIzIiBmaWxsPSIjZjBmIi8+PHRleHQgeD0iMjIiIHk9IjI3IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjZmZmIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjkiIGZvbnQtd2VpZ2h0PSJib2xkIj5QM2RLPC90ZXh0Pjwvc3ZnPg==">
 <style>
 /* ── CORE: theme variables ─────────────────────────────────────────────── */
-:root{--bg:#050508;--fg:#0ff;--ac:#f0f;--dm:#557;--p:rgba(5,5,8,.85);--bl:rgba(0,255,255,.15);--bh:rgba(0,255,255,.4);--bb:rgba(20,30,50,.4);--w:#ffa040}
+:root{--bg:#050508;--fg:#0ff;--ac:#f0f;--dm:#8888b0;--p:rgba(5,5,8,.85);--bl:rgba(0,255,255,.15);--bh:rgba(0,255,255,.4);--bb:rgba(20,30,50,.4);--w:#ffa040;--ok:#0f9;--warn:#fc0;--err:#f55;--soft:#f0a0ff;--mg:#f0f;--cy:#0ff;--lime:#9f6;--red:#f77;--nt:rgba(100,200,255,.85)}
+/* Status and accent colors: neon on the dark theme, darker shades on the light theme so text stays readable (4.5:1 or better) */
 /* ── CORE: light mode override ─────────────────────────────────────────── */
-.lm{--bg:#e6e9ed;--fg:#000;--ac:#ff003c;--dm:#667;--p:rgba(230,233,237,.9);--bl:rgba(255,0,60,.15);--bh:rgba(255,0,60,.5);--bb:rgba(200,205,215,.4)}
+.lm{--bg:#e6e9ed;--fg:#000;--ac:#c4002e;--dm:#4a4a5c;--p:rgba(230,233,237,.9);--bl:rgba(255,0,60,.15);--bh:rgba(255,0,60,.5);--bb:rgba(200,205,215,.4);--w:#8a3d00;--ok:#00663a;--warn:#7a5000;--err:#b8001c;--soft:#6a1b8a;--mg:#9a0094;--cy:#005f73;--lime:#2c6300;--red:#a8002a;--nt:#1d4f7a}
 .lm body::before{opacity:0}.lm body::after{opacity:.05}
 .lm .ph,.lm .lb,.lm .vl,.lm .nt,.lm .btn,.lm #sts,.lm select,.lm input[type=number]{color:var(--fg)}
-.lm .btn{background:var(--bb);border-color:var(--bh)}.lm .btn:hover{background:var(--bh);color:#fff}
+.lm .btn{background:var(--bb);border-color:var(--bh);text-shadow:none}.lm .m{color:var(--mg)}.lm .g{color:var(--ok)}.lm .r2{color:var(--red)}.lm .y{color:var(--warn)}.lm .btn.on{color:#000!important;background:rgba(255,0,60,.22)!important}.lm .db{text-shadow:none}.lm .ph .tg{color:#8a2440}.lm .nt{color:var(--nt);border-color:rgba(0,80,140,.35)}.lm #meas{color:var(--ok);border-color:var(--ok)}.lm .btn:hover{background:var(--bh);color:#fff}
 .lm select,.lm input[type=number]{background:var(--bb);border-color:var(--bh)}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:500;background:linear-gradient(rgba(18,16,16,0) 50%,var(--bl) 50%),linear-gradient(90deg,rgba(255,0,0,.02),rgba(0,255,0,.01),rgba(0,0,255,.02));background-size:100% 4px,5px 100%;opacity:.22}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:499;background:radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.6)100%)}
@@ -55,32 +56,32 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:499;b
 #fh button{background:var(--p);border:1px solid var(--bh);color:var(--fg);padding:8px 14px;cursor:pointer;font:bold 14px monospace;backdrop-filter:blur(5px)}
 #hdr{padding:8px 12px 6px;flex-shrink:0;border-bottom:1px solid var(--bl);background:linear-gradient(180deg,var(--bl) 0%,transparent 100%);display:flex;align-items:center;justify-content:space-between;gap:6px}
 #hdrT{cursor:pointer;flex:1}#hdrT h1{margin:0;font-size:13px;letter-spacing:2px;font-style:italic;color:var(--fg)}
-.sub{font-size:8px;color:var(--ac);letter-spacing:2px;font-weight:bold;margin-top:2px}
+.sub{font-size:9px;color:var(--ac);letter-spacing:2px;font-weight:bold;margin-top:2px}
 .ib{background:var(--bb);border:1px solid var(--bh);color:var(--fg);cursor:pointer;padding:4px 7px;font:13px monospace;transition:background .15s}.ib:hover{background:var(--bl)}
 .pnl{border-bottom:1px solid var(--bl)}
 .pnl.off,.off{display:none!important}
-.ph{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;cursor:pointer;font:900 10px/1 'Courier New';letter-spacing:2px;color:var(--dm);transition:color .15s,background .15s}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;cursor:pointer;font:900 11px/1 'Courier New';letter-spacing:2px;color:var(--dm);transition:color .15s,background .15s}
 .ph:hover{color:var(--fg);background:var(--bl)}
-.ph .tg{font-size:7px;color:var(--bh);font-weight:normal;letter-spacing:0;margin-left:auto;margin-right:6px}
+.ph>span:first-child{white-space:nowrap;flex-shrink:0}.ph .tg{font-size:9px;color:rgba(0,255,255,.7);font-weight:normal;letter-spacing:0;margin-left:auto;margin-right:6px;padding-left:8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ar{display:inline-block;transition:transform .22s;transform:rotate(90deg);flex-shrink:0;color:var(--ac)}
 .cl .ar{transform:rotate(0deg)}
 .pb{padding:9px 12px;display:flex;flex-direction:column;gap:7px}
 .hi{display:none!important}
 .r{display:flex;justify-content:space-between;align-items:center;gap:4px}
-.lb{font-size:9px;color:var(--dm);letter-spacing:1px;flex-shrink:0;font-weight:bold}
-.vl{font-size:10px;color:var(--ac);font-weight:bold;min-width:30px;text-align:right}
+.lb{font-size:10px;color:var(--dm);letter-spacing:1px;flex-shrink:0;font-weight:bold}
+.vl{font-size:11px;color:var(--ac);font-weight:bold;min-width:30px;text-align:right}
 .nt.nh{color:rgba(0,255,200,.55)}.lm .nt.nh{color:#00695c}
-.nt{font-size:8px;color:rgba(100,200,255,.7);padding:4px 6px;border:1px dashed rgba(0,200,255,.3);line-height:1.5}
-input[type=number]{width:46px;background:var(--bg);color:var(--ac);border:1px solid var(--bh);padding:3px;font:bold 10px monospace;outline:none;text-align:center}
+.nt{font-size:10px;color:var(--nt);padding:4px 6px;border:1px dashed rgba(0,200,255,.3);line-height:1.5}
+input[type=number]{width:46px;background:var(--bg);color:var(--ac);border:1px solid var(--bh);padding:3px;font:bold 11px monospace;outline:none;text-align:center}
 input[type=range]{accent-color:#f0f;width:100%;cursor:pointer}
 input[type=text]{background:var(--bg);color:var(--ac);border:1px solid var(--bh);padding:4px;font:14px monospace;outline:none;width:100%;text-align:center}
 input[type=color]{width:34px;height:20px;padding:0;background:var(--bg);border:1px solid var(--bh);cursor:pointer}
 input[type=checkbox]{accent-color:var(--ac);cursor:pointer;width:12px;height:12px}
-select{width:100%;background:var(--bg);color:var(--dm);border:1px solid var(--bh);padding:3px;font:bold 9px 'Courier New';outline:none;cursor:pointer}
+select{width:100%;background:var(--bg);color:var(--dm);border:1px solid var(--bh);padding:3px;font:bold 10px 'Courier New';outline:none;cursor:pointer}
 .dv{border:none;border-top:1px dashed rgba(0,220,255,.3);margin:2px 0}
-.btn{background:var(--bb);color:var(--ac);border:1px solid var(--bh);padding:6px;width:100%;cursor:pointer;font:bold 9px 'Courier New';letter-spacing:1px;transition:all .12s;text-shadow:0 0 5px var(--bh)}
+.btn{background:var(--bb);color:var(--ac);border:1px solid var(--bh);padding:6px;width:100%;cursor:pointer;font:bold 10px 'Courier New';letter-spacing:.5px;transition:all .12s;text-shadow:0 0 5px var(--bh)}
 .btn:hover:not(:disabled){background:var(--bl);border-color:var(--fg);box-shadow:0 0 12px var(--bh);color:#fff}
-.btn:disabled{opacity:.45;filter:saturate(.5);cursor:not-allowed;text-shadow:none}.lm .btn:disabled{opacity:.7}
+.btn:disabled{opacity:.6;filter:saturate(.6);cursor:not-allowed;text-shadow:none}.lm .btn:disabled{opacity:.85}
 .m{color:#ff66ff;border-color:rgba(255,0,255,.55)}.m:hover:not(:disabled){background:rgba(255,0,255,.18);border-color:#f0f}
 .g{color:#0f9;border-color:rgba(0,255,153,.5)}.g:hover:not(:disabled){background:rgba(0,255,153,.18)}
 .r2{color:#f77;border-color:rgba(255,80,80,.5)}.r2:hover:not(:disabled){background:rgba(255,80,80,.18)}
@@ -89,26 +90,26 @@ select{width:100%;background:var(--bg);color:var(--dm);border:1px solid var(--bh
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
 .fw{position:relative;overflow:hidden}.fw input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.cr{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--dm);cursor:pointer;padding:1px 0}.cr:hover{color:var(--fg)}
-.db{padding:6px 2px;border:1px solid;font-size:9px;font-weight:bold;text-align:center;cursor:grab;background:var(--bb)}.db:active{cursor:grabbing}
-#sts{font-size:9px;color:#00ff88;text-align:center;padding:6px 10px;font-weight:bold;letter-spacing:1px;border:1px solid rgba(0,255,136,.4);background:rgba(0,255,136,.06);animation:blk 2.2s infinite;margin:8px 10px}
+.cr{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--dm);cursor:pointer;padding:1px 0}.cr:hover{color:var(--fg)}
+.db{padding:6px 2px;border:1px solid;font-size:10px;font-weight:bold;text-align:center;cursor:grab;background:var(--bb)}.db:active{cursor:grabbing}
+#sts{font-size:10px;color:#00ff88;text-align:center;padding:6px 10px;font-weight:bold;letter-spacing:1px;border:1px solid rgba(0,255,136,.4);background:rgba(0,255,136,.06);animation:blk 2.2s infinite;margin:8px 10px}
 @keyframes blk{0%,100%{opacity:1}60%{opacity:.5}}
 #hud{position:fixed;top:14px;right:14px;z-index:200;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-#hudI{background:transparent;padding:4px 8px;font-size:9px;font-weight:bold;color:var(--dm);letter-spacing:1px;line-height:1.8;text-align:right}#hudI span{color:var(--fg)}
+#hudI{background:transparent;padding:4px 8px;font-size:10px;font-weight:bold;color:var(--dm);letter-spacing:1px;line-height:1.8;text-align:right}#hudI span{color:var(--fg)}
 #vc{position:relative;width:80px;height:80px;pointer-events:auto}
 #vcW{position:absolute;top:0;left:0;width:100%;height:100%}
 #vcW canvas{cursor:grab;display:block;border-radius:4px}#vcW canvas:active{cursor:grabbing}
 #vca{position:absolute;bottom:3px;right:3px;z-index:5;font-size:13px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;background:var(--p);border:1px solid var(--bh);border-radius:50%;cursor:pointer;color:var(--dm);transition:all .2s;pointer-events:auto}
 #vca.on{color:#f0f;border-color:#f0f;box-shadow:0 0 10px rgba(255,0,255,.4)}
-#hnt{position:fixed;bottom:14px;right:14px;z-index:10;background:var(--p);border:1px solid var(--bl);padding:4px 8px;font-size:8px;color:var(--ac);font-weight:bold;letter-spacing:1px;line-height:2;text-align:right}
-#meas{position:fixed;pointer-events:none;color:#0f9;font-size:9px;font-weight:bold;z-index:100;padding:4px 7px;background:var(--p);border:1px solid #0f9;line-height:1.6;white-space:nowrap}
+#hnt{position:fixed;bottom:14px;right:14px;z-index:10;background:var(--p);border:1px solid var(--bl);padding:4px 8px;font-size:10px;color:var(--ac);font-weight:bold;letter-spacing:1px;line-height:2;text-align:right}
+#meas{position:fixed;pointer-events:none;color:#0f9;font-size:10px;font-weight:bold;z-index:100;padding:4px 7px;background:var(--p);border:1px solid #0f9;line-height:1.6;white-space:nowrap}
 #ctx{position:fixed;background:var(--p);border:1px solid var(--bh);padding:5px;display:none;z-index:2000;flex-direction:column;gap:4px}
-.cb{background:transparent;border:1px solid var(--bl);color:var(--dm);font:bold 9px 'Courier New';text-align:left;padding:6px 10px;cursor:pointer}.cb:hover{background:var(--bl);color:var(--fg)}
+.cb{background:transparent;border:1px solid var(--bl);color:var(--dm);font:bold 10px 'Courier New';text-align:left;padding:6px 10px;cursor:pointer}.cb:hover{background:var(--bl);color:var(--fg)}
 #ab{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center}
 #abC{position:absolute;inset:0}
 .abx{position:relative;z-index:2;width:90%;max-width:400px;max-height:85vh;overflow-y:auto;background:var(--p);border:1px solid var(--bh);padding:18px;backdrop-filter:blur(8px)}
 .abx h1{color:#f0f;margin:0 0 4px;font-size:14px;letter-spacing:3px}
-.abx p{color:var(--dm);line-height:1.6;font-size:9px;margin:3px 0}
+.abx p{color:var(--dm);line-height:1.6;font-size:10px;margin:3px 0}
 /* Bottom-sheet layout: small touch screens, or any screen or window that is clearly taller than wide (a PC monitor turned to portrait) */
 @media(max-width:768px) and (pointer:coarse),(orientation:portrait) and (max-aspect-ratio:9/10){#ui{top:auto;bottom:0;left:0;width:100%;max-height:55vh;border-right:none;border-top:1px solid var(--bh);border-radius:14px 14px 0 0;padding-bottom:env(safe-area-inset-bottom)}#ui.col{transform:translateY(100%)}#tog{top:auto;left:14px;bottom:calc(55vh + 10px)}#tog.col{bottom:max(12px,env(safe-area-inset-bottom))}#fh{bottom:calc(55vh + 10px);left:52px;transition:bottom .3s,left .3s}#fh.col{bottom:max(12px,env(safe-area-inset-bottom));left:52px}#hud{top:8px;right:8px}}
 /* ── STATES: lowfx — auto-applied when fps<40 or tab hidden ────────────── */
@@ -175,7 +176,7 @@ w.togUI=()=>{
   if(h&&!_mob.matches)h.style.left=c?'14px':((u.offsetWidth||280)+8)+'px';
   w._vOff?.();
 };
-w.tP=h=>{if(h?.nextElementSibling){h.nextElementSibling.classList.toggle('hi');h.classList.toggle('cl');w.fx?.(h.classList.contains('cl')?500:700)}};
+w.tP=h=>{if(h?.nextElementSibling){h.nextElementSibling.classList.toggle('hi');h.classList.toggle('cl');w.fx?.(h.classList.contains('cl')?500:700);w.loomVis?.()}};
 // Global slider haptic — single listener covers all 30+ range inputs, zero per-slider code.
 // Light 8ms tick on every value change, throttled to once per 50ms to avoid vibration blur.
 let _hxLast=0;
@@ -200,6 +201,10 @@ d.addEventListener('visibilitychange',()=>{
 });
 
 // Global state init — prevents undefined errors during WASM boot
+// iPhone and iPad (iPadOS reports a Mac with touch): Safari's Files picker greys out every file whose extension it can't map from
+// the accept list, which left only .glb openable. Drop the list there; loadAny checks the file type itself.
+w.__iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+d.addEventListener('DOMContentLoaded',()=>{if(w.__iOS)d.getElementById('F')?.removeAttribute('accept')});
 w.msh=null;w.selFaces=[];w.gHoles=[];w.exclMode=false;
 w.isPartRot=false;w.isDragMesh=false;w.meshDragLast={x:0,y:0};w.camTween=null;
 w.cylState=0;w.cMode='';w.cWn=null;w.cWp=null;w.cMesh=null;w.cylFd=null;
@@ -267,7 +272,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
     <div class="ph cl" onclick="window.tP(this)"><span>&#x3A3; I/O</span><span class=tg>MESH &bull; SPLAT &bull; URL</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
       <div class=fw><button class="btn m" style="width:100%">[ &#x21E9; OPEN FILE ]</button><input type=file id=F accept=".stl,.obj,.ply,.3mf,.glb,.gltf,.splat,.ksplat,.spz,.sog,.rad,.gcode,.gco"></div>
-      <div class=r style="margin-top:3px"><input type=text id=loadURL placeholder="https://..." style="flex:1;font-size:8px"><button class=btn onclick="window.loadURL(document.getElementById('loadURL').value)" style="margin-left:3px;white-space:nowrap">[ &#x21D2; GO ]</button></div>
+      <div class=r style="margin-top:3px"><input type=text id=loadURL placeholder="https://..." style="flex:1;font-size:11px"><button class=btn onclick="window.loadURL(document.getElementById('loadURL').value)" style="margin-left:3px;white-space:nowrap">[ &#x21D2; GO ]</button></div>
       <div class="nt nh" style="margin-top:2px">&#x21E9; drag any file onto the 3D view</div>
       <div class=g2 style="margin-top:3px"><button class=btn id=bRst onclick="window.rstM()" disabled>[ &#8635; RESTORE ]</button><button class="btn r2" id=bHeal onclick="window.healMesh()" disabled>[ &#8853; HEAL ]</button></div>
       <div id=mWarn class="nt hi" style="color:var(--w)">&#9651; LARGE MESH &mdash; decimated</div>
@@ -295,14 +300,14 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
   <div class=pnl id=pMesh>
     <div class="ph cl" onclick="window.tP(this)"><span>&#x3A6; FIBONACCI LOOM</span><span class=tg>12&#x2605; CSG</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
-      <div class=nt>&#x2316;=Face &middot; CTRL=Add &middot; SPC=&#x26A1;Cut</div>
-      <div class="cr" style="color:var(--ac);font-weight:bold"><input type=checkbox id=cbSkin onchange="window.togSkin()"> &#x1F3AD; SKIN DEEP</div><div class="cr" style="color:#f0f"><input type=checkbox id=cbCurv> &#x1F52E; CURVE WRAP</div>
+      <div class="nt nh" id=loomSt>No face picked. Click a flat face on the part to put the pattern on it.</div>
+      <div class="cr" style="color:var(--ac);font-weight:bold"><input type=checkbox id=cbSkin onchange="window.togSkin()"> &#x1F3AD; SKIN DEEP</div><div class="cr" style="color:var(--mg)"><input type=checkbox id=cbCurv> &#x1F52E; CURVE WRAP</div>
       <select id=PT onchange="if(window.uPrv)window.uPrv();document.getElementById('cR')?.classList.toggle('hi',this.value!=='char')">
         <optgroup label="&#x2014; PATTERNS &#x2014;"><option value=hex>HEX MATRIX</option><option value=tri>TRI LATTICE</option><option value=hypTri>HYPERBOLIC TRI</option><option value=sq>SQUARE GRID</option><option value=brick>SUBWAY BRICK</option><option value=diamond>DIAMOND ARGYLE</option><option value=moroccan>MOROCCAN OCT</option><option value=herringbone>HERRINGBONE</option><option value=circuit>CIRCUIT TRACES</option><option value=islamic>ISLAMIC 8-STAR</option><option value=voronoi>VORONOI CELLS</option><option value=char>EMOJI / TEXT</option></optgroup>
       </select>
       <div id=cR class=hi><input type=text id=EC value="&#x2605;" maxlength=4></div>
-      <div class=r><span class=lb style="color:#f0a0ff">&#x3A3; DENSITY</span><span class=vl id=dnv>1.0</span></div><input type=range id=DN min=.25 max=8 step=.25 value=1 oninput="window.uS(this,'dnv');if(window.uPrv)window.uPrv()">
-      <div class=r><span class=lb style="color:#f0a0ff">&#x03B8; ROTATION&deg;</span><span class=vl id=rvv>0</span></div><input type=range id=RV min=0 max=179 step=1 value=0 oninput="window.uS(this,'rvv');if(window.uPrv)window.uPrv()">
+      <div class=r><span class=lb style="color:var(--soft)">&#x3A3; DENSITY</span><span class=vl id=dnv>1.0</span></div><input type=range id=DN min=.25 max=8 step=.25 value=1 oninput="window.uS(this,'dnv');if(window.uPrv)window.uPrv()">
+      <div class=r><span class=lb style="color:var(--soft)">&#x03B8; ROTATION&deg;</span><span class=vl id=rvv>0</span></div><input type=range id=RV min=0 max=179 step=1 value=0 oninput="window.uS(this,'rvv');if(window.uPrv)window.uPrv()">
       <div class=r><span class=lb>&#x00B1; INSET mm</span><span class=vl id=ev>2.0</span></div><input type=range id=E min=0 max=20 step=.5 value=2 oninput="window.uS(this,'ev');if(window.uPrv)window.uPrv()">
       <div class=r><span class=lb>&#955; CELL SCALE</span><span class=vl id=cv>15</span></div><input type=range id=C min=1 max=80 step=.5 value=15 oninput="window.uS(this,'cv');if(window.uPrv)window.uPrv()">
       <div class=r><span class=lb>&#x00F8; STRUT</span><span class=vl id=wv>2.0</span></div><input type=range id=W min=.1 max=50 step=.1 value=2 oninput="window.uS(this,'wv');if(window.uPrv)window.uPrv()">
@@ -337,7 +342,9 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <button class="btn g" onclick="window.fitBed()" title="Cuts the part into the fewest equal pieces that each fit the bed, with the connectors above, and downloads them as one ZIP">[ &#x229E; SPLIT TO FIT BED &#x2192; ZIP ]</button>
       <div id=bedSt class="nt nh">Pieces follow the connector settings above.</div>
       <div class=dv></div>
-      <div class=r><span class=lb>&#x03B4; WALL mm</span><span class=vl id=hlwv>2.0</span></div><input type=range id=HLW min=.5 max=10 step=.5 value=2 oninput="window.uS(this,'hlwv')"><button class="btn m" onclick="window.hollowMesh()">[ &#x25A1; HOLLOW ]</button>
+      <div class=r><span class=lb>&#x25A1; HOLLOW / VASE &middot; WALL mm</span><span class=vl id=hlwv>2.0</span></div><input type=range id=HLW min=.5 max=10 step=.5 value=2 oninput="window.uS(this,'hlwv')">
+      <div class=g2><button class=btn id=bOpenF onclick="window.pickOpen()" title="Then click the flat face to leave open, like the top of a vase or a cup">[ &#x2299; PICK OPEN FACE ]</button><button class="btn m" id=bHollow onclick="window.hollowMesh()">[ &#x25A1; HOLLOW ]</button></div>
+      <div id=openSt class="nt nh">No open face picked: HOLLOW makes a closed shell. Pick a face to leave it open, like a vase or a cup.</div>
       <div class=dv></div>
       <div class=r><span class=lb>&#x25CB; ROUND mm</span><span class=vl id=mkRv>1</span></div><input type=range id=MK_R min=.2 max=5 step=.2 value=1 oninput="window.uS(this,'mkRv')">
       <div class=g2><button class="btn m" onclick="window.minkowskiOp('round')" title="Rounds outside edges and corners, keeps the size">[ &#x25CB; ROUND EDGES ]</button><button class="btn m" onclick="window.minkowskiOp('fillet')" title="Fills inside corners with a radius, keeps the size">[ &#x25D4; FILLET CORNERS ]</button></div>
@@ -355,7 +362,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
   <div class=pnl id=pElong>
     <div class="ph cl" onclick="window.tP(this)"><span>&#x2194; ELONGATE</span><span class=tg>&#x0394; STRETCH</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
-      <div class=g3 style="margin-bottom:4px"><button class=btn onclick="window.snapCam('front')" style="color:#0f9;font-size:8px">&#x1F3A5; FRONT</button><button class=btn onclick="window.snapCam('top')" style="color:#0f9;font-size:8px">&#x1F3A5; TOP</button><button class=btn onclick="window.snapCam('iso')" style="color:#0f9;font-size:8px">&#x1F3A5; ISO</button></div>
+      <div class=g3 style="margin-bottom:4px"><button class=btn onclick="window.snapCam('front')" style="color:var(--ok)">&#x1F3A5; FRONT</button><button class=btn onclick="window.snapCam('top')" style="color:var(--ok)">&#x1F3A5; TOP</button><button class=btn onclick="window.snapCam('iso')" style="color:var(--ok)">&#x1F3A5; ISO</button></div>
       <div class=dv></div>
       <div class=r><span class=lb>&#x0394; AXIS</span><div class=g3 style="flex:1;margin-left:6px"><button class="btn" id=elX onclick="window.elongateAxis='x';document.querySelectorAll('#elX,#elY,#elZ').forEach((b,i)=>b.classList.toggle('on',i===0));window.elongatePrv()">X</button><button class="btn on" id=elY onclick="window.elongateAxis='y';document.querySelectorAll('#elX,#elY,#elZ').forEach((b,i)=>b.classList.toggle('on',i===1));window.elongatePrv()">Y</button><button class="btn" id=elZ onclick="window.elongateAxis='z';document.querySelectorAll('#elX,#elY,#elZ').forEach((b,i)=>b.classList.toggle('on',i===2));window.elongatePrv()">Z</button></div></div>
       <div class=r><span class=lb>&#x00B1; MODE</span><div class=g2 style="flex:1;margin-left:6px"><button class="btn on" id=elModeStretch onclick="window.elongateMode='stretch';document.getElementById('elModeStretch').classList.add('on');document.getElementById('elModeCompress').classList.remove('on');window.elongatePrv()">&#x2194; STRETCH</button><button class=btn id=elModeCompress onclick="window.elongateMode='compress';document.getElementById('elModeCompress').classList.add('on');document.getElementById('elModeStretch').classList.remove('on');window.elongatePrv()">&#x2190;&#x2192; COMPR</button></div></div>
@@ -371,7 +378,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
     <div class="ph cl" onclick="window.tP(this)"><span>&#x2A01; HEPHAESTUS PIN</span><span class=tg>&#x00F8; &#x2113;</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
       <div class=nt id=cylHint>&#x2460; Drag chip &#x2461; Click face &#x2462; Move=&#x00F8; &#x2463; Click to lock &#x2464; Move Y=depth &#x2465; SPACE=cut</div>
-      <div class=g3><div class=db style="border-color:#f0f;color:#f0f" onpointerdown="window.startDrag(event,'hole')">&#x1F573; HOLE</div><div class=db style="border-color:#0f9;color:#0f9" onpointerdown="window.startDrag(event,'boss')">&#x1F7E2; BOSS</div><div class=db style="border-color:#0ff;color:#0ff" onpointerdown="window.startDrag(event,'heal')">&#x1F9F9; HEAL</div></div>
+      <div class=g3><div class=db style="border-color:var(--mg);color:var(--mg)" onpointerdown="window.startDrag(event,'hole')">&#x1F573; HOLE</div><div class=db style="border-color:var(--ok);color:var(--ok)" onpointerdown="window.startDrag(event,'boss')">&#x1F7E2; BOSS</div><div class=db style="border-color:var(--cy);color:var(--cy)" onpointerdown="window.startDrag(event,'heal')">&#x1F9F9; HEAL</div></div>
       <div class=dv></div>
       <div class=r><span class=lb>&#x00F8; mm</span><input type=number id=cylDiaIn value=6 min=0.5 max=100 step=0.5 style="width:50px" oninput="window.cD1=Math.max(0.2,+this.value);window.updateCylPrv&&window.updateCylPrv()"><span class=lb style="margin-left:4px">&#x2113; mm</span><input type=number id=cylDepIn value=10 min=0.5 max=200 step=0.5 style="width:50px" oninput="window.cD2=Math.max(0.5,+this.value);window.updateCylPrv&&window.updateCylPrv()"></div>
       <div class=r><span class=lb>&#x00F8; LIVE</span><span class=vl id=codv>6.0</span><span class=lb style="margin-left:8px">&#x2113; LIVE</span><span class=vl id=clnv>10.0</span></div>
@@ -391,7 +398,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x03A3; FLUTES</span><span class=vl id=colFV>8</span></div><input type=range id=COL_F min=0 max=20 step=1 value=8 oninput="window.uS(this,'colFV')">
       <div class=r><span class=lb>&#x0394; SPACING mm</span><span class=vl id=colSV>12</span></div><input type=range id=COL_S min=5 max=40 step=1 value=12 oninput="window.uS(this,'colSV')">
       <div class=dv></div>
-      <div class=r><span class=lb style="color:#9f6">&#x2766; DIONYSUS VINE</span><label class=cr><input type=checkbox id=cbVine checked> ON</label></div>
+      <div class=r><span class=lb style="color:var(--lime)">&#x2766; DIONYSUS VINE</span><label class=cr><input type=checkbox id=cbVine checked> ON</label></div>
       <div class=r><span class=lb>&#x03B8; BRANCH &deg;</span><span class=vl id=vineAV>25</span></div><input type=range id=VINE_A min=10 max=45 step=1 value=25 oninput="window.uS(this,'vineAV')">
       <div class=r><span class=lb>&#x221E; ITERS</span><span class=vl id=vineIV>4</span></div><input type=range id=VINE_I min=2 max=6 step=1 value=4 oninput="window.uS(this,'vineIV')">
       <div class=r><span class=lb>&#x00F8; STEM mm</span><span class=vl id=vineDV>0.8</span></div><input type=range id=VINE_D min=.3 max=2 step=.1 value=.8 oninput="window.uS(this,'vineDV')">
@@ -410,7 +417,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=dv></div>
       <div class=g2><button class="btn y" onclick="window.topoPreview()">[ &#x2299; PREVIEW ]</button><button class="btn g" id=bTopoRun onclick="window.topoRun()">[ &#x2697; BAKE ]</button></div>
       <button class="btn m" id=bTopoMerge onclick="window.topoMerge()" disabled style="margin-top:2px">[ &#x2697; MERGE TO MESH ]</button>
-      <div id=topoSt class="nt hi" style="color:#fc0"></div>
+      <div id=topoSt class="nt hi" style="color:var(--warn)"></div>
     </div>
   </div>
   <div class="pnl off" id=pIndra>
@@ -424,7 +431,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x03B1; ISO LEVEL</span><span class=vl id=xrIsoV>0.00</span></div><input type=range id=XR_ISO min=-20 max=20 step=1 value=0 oninput="window.uS(this,'xrIsoV')">
       <label class=cr><input type=checkbox id=cbXrSmooth checked> &#x26AC; SMOOTH (5-pass)</label>
       <div class=dv></div>
-      <div id=xrProgress class="nt hi" style="color:#fc0"></div>
+      <div id=xrProgress class="nt hi" style="color:var(--warn)"></div>
       <div class=g2><button class="btn g" id=bXrStart onclick="window.startXRScan()">[ &#x1F4F7; START SCAN ]</button><button class="btn r2" id=bXrStop onclick="window.stopXRScan()" disabled>[ &#x23F9; STOP ]</button></div>
       <button class="btn m" id=bXrBake onclick="window.bakeXRMesh()" disabled style="margin-top:4px">[ &#x2234; BAKE MESH ]</button>
       <div class=dv></div>
@@ -456,7 +463,9 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x25A1; WALLS</span><span class=vl id=slWV>2</span></div><input type=range id=SL_W min=1 max=6 step=1 value=2 oninput="window.uS(this,'slWV')">
       <div class=r><span class=lb>&#x25A6; INFILL %</span><span class=vl id=slInV>15</span></div><input type=range id=SL_IN min=0 max=100 step=5 value=15 oninput="window.uS(this,'slInV')">
       <div class=g2><select id=SL_PAT><option value=gyroid selected>GYROID</option><option value=grid>GRID</option><option value=honeycomb>HONEYCOMB</option><option value=cubic>CUBIC</option><option value=rectilinear>LINES</option></select><label class="cr" style="margin:0"><input type=checkbox id=cbSlBrim> &#x25CE; BRIM</label></div>
-      <label class=cr title="Vase mode: one wall that climbs in a smooth spiral with no seam, on a solid bottom. No top, no infill."><input type=checkbox id=cbSlVase> &#x26B1; VASE MODE (SPIRAL, ONE WALL)</label>
+      <label class=cr title="Vase mode: one wall that climbs in a smooth spiral with no seam, on a solid bottom. No top, no infill."><input type=checkbox id=cbSlVase onchange="document.getElementById('slVaseO').classList.toggle('hi',!this.checked)"> &#x26B1; VASE MODE (SPIRAL, ONE WALL)</label>
+      <div id=slVaseO class=hi><button class=btn id=bVaseTop onclick="window.pickOpen('vase')" title="Click this, then click the face that should be open. P3dK turns the part so that face is on top">[ &#x2299; PICK THE OPEN FACE (TURNS IT TO THE TOP) ]</button>
+        <div class="nt nh">Vase mode prints the outside as one spiral wall and leaves the top open. For a hollow part with a real opening in the file, use HOLLOW in Occam Cleaver: it uses the same picked face.</div></div>
       <div id=slMc style="display:none">
         <div class=dv></div>
         <div class=r><span class=lb>&#x25D0; COLORS (CANVAS)</span><span class=vl id=slMcV>1</span></div><input type=range id=SL_NC min=1 max=4 step=1 value=1 oninput="window.uS(this,'slMcV');window.slicePaintUI()">
@@ -471,8 +480,8 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div id=slSt class="nt hi"></div>
       <div class=dv></div>
       <div class=g3><button class="btn g" id=bSlRun onclick="window.sliceRun()">[ &#x29C9; SLICE ]</button><button class="btn y" id=bSlDl onclick="window.sliceDownload()" disabled>[ &#x21E9; .GCODE ]</button><button class="btn m" id=bSlWave onclick="window.sliceToWave()" disabled>[ &#x223F; WAVES ]</button></div>
-      <div class=nt style="color:rgba(255,204,0,.6)">&#x26A0; New engine. The start G-code homes and draws a prime line; check it suits your printer, and watch the first layer. Bambu printers may want their own start G-code.</div>
-      <div class=nt style="opacity:.6">Engine: <a href="https://github.com/kimgh06/Three_Slicer" target=_blank rel=noopener style="color:inherit">three-slicer</a> (AGPL-3.0, derived from OrcaSlicer).</div>
+      <div class=nt style="color:var(--warn)">&#x26A0; New engine. The start G-code homes and draws a prime line; check it suits your printer, and watch the first layer. Bambu printers may want their own start G-code.</div>
+      <div class=nt>Engine: <a href="https://github.com/kimgh06/Three_Slicer" target=_blank rel=noopener style="color:inherit">three-slicer</a> (AGPL-3.0, derived from OrcaSlicer).</div>
     </div>
   </div>
   <div class=pnl id=pWave>
@@ -487,7 +496,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x2261; SHOW LAYERS</span><span class=vl id=wvLv>0</span></div><input type=range id=WV_L min=0 max=1 step=1 value=1 oninput="window.waveLayer(this.value)">
       <div class=dv></div>
       <div class=g3><button class="btn m" id=bWave onclick="window.waveRun()" disabled>[ &#x223F; ADD WAVES ]</button><button class="btn y" id=bWaveDl onclick="window.waveDownload()" disabled>[ &#x21E9; .GCODE ]</button><button class="btn r2" id=bWaveClose onclick="window.waveClose()" disabled>[ &#x2715; ]</button></div>
-      <div class=nt style="color:rgba(255,0,255,.55)">&#x26A0; Experimental. Check the preview (magenta = waves) and watch the first print.</div>
+      <div class=nt style="color:var(--mg)">&#x26A0; Experimental. Check the preview (magenta = waves) and watch the first print.</div>
     </div>
   </div>
   <div class=pnl id=pCfd>
@@ -499,7 +508,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x03B1; OPACITY</span><span class=vl id=cfdOpV>0.7</span></div><input type=range id=CFD_OP min=0.1 max=1 step=0.05 value=0.7 oninput="window.uS(this,'cfdOpV');window.cfdSetOpacity(+this.value)">
       <label class=cr><input type=checkbox id=cbCfdCol checked> &#x1F308; VELOCITY COLOR</label><label class=cr><input type=checkbox id=cbCfdTunnel checked> &#x25A1; SHOW TUNNEL</label>
       <div class=dv></div>
-      <div id=cfdSt class="nt hi" style="color:#fc0"></div>
+      <div id=cfdSt class="nt hi" style="color:var(--warn)"></div>
       <div class=g3><button class="btn g" id=bCfdStart onclick="window.cfdStart()">[ &#x25BA; RUN ]</button><button class=btn id=bCfdStop onclick="window.cfdStop()" disabled>[ &#x23F8; PAUSE ]</button><button class="btn r2" onclick="window.cfdReset()">[ &#x21BA; RST ]</button></div>
       <button class="btn m off" id=bCfdBake onclick="window.cfdBakeDrag()" disabled style="margin-top:4px">[ &#x2697; BAKE DRAG&#x2192;TOPO ]</button>
     </div>
@@ -523,9 +532,9 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
   <div class=abx onclick="event.stopPropagation()">
     <h1>P3dK</h1>
     <p style="color:var(--ac);font-size:11px;letter-spacing:2px">PANTHEON WORKBENCH &middot; V7.0</p>
-    <p>Code is Poetry. Computation is Art. <span style="color:#f0f">PEAK IS PEAK.</span></p>
+    <p>Code is Poetry. Computation is Art. <span style="color:var(--mg)">PEAK IS PEAK.</span></p>
     <p>&#x3A3; Manifold-3d WASM &middot; &#x3A6; 12 patterns &middot; &#x2194; Elongate &middot; &#x2702; Dual-split &middot; &#x2736; Gaussian splats</p>
-    <p style="color:#555;font-size:8px">p3dk.com &middot; V7.0 &middot; Splat: @mkkellogg/gaussian-splats-3d</p>
+    <p style="color:var(--dm)">p3dk.com &middot; V7.0 &middot; Splat: @mkkellogg/gaussian-splats-3d</p>
   </div>
 </div>
 
@@ -623,7 +632,7 @@ window.tog=m=>{
   if(m==='w'&&msh){msh.material.wireframe=!msh.material.wireframe;$('bW').classList.toggle('on')}
   if(m==='g'&&msh){msh.material.transparent=!msh.material.transparent;msh.material.opacity=msh.material.transparent?.3:1;$('bG').classList.toggle('on')}
   if(m==='gr'){gOn=!gOn;grO.visible=gOn;$('bGr').classList.toggle('on')}
-  if(m==='s'){sOn=!sOn;sfO.visible=sOn;$('bSt').classList.toggle('on')}
+  if(m==='s'){sOn=!sOn;sfO.visible=sOn;sfTheme();$('bSt').classList.toggle('on')}
 };
 window.syM=()=>{if(!msh)return;sD=true;const m=msh.material;if($('MC'))m.color.set($('MC').value);if($('MN'))m.metalness=+$('MN').value;if($('RG'))m.roughness=+$('RG').value;m.needsUpdate=true};
 window.getMat=()=>new T.MeshStandardMaterial({color:new T.Color($('MC')?$('MC').value:'#00e5ff'),metalness:$('MN')?+$('MN').value:.6,roughness:$('RG')?+$('RG').value:.4,side:T.DoubleSide});
@@ -650,10 +659,17 @@ window.updGrid=()=>{
   if(!grO)return;
   const mats=Array.isArray(grO.material)?grO.material:[grO.material];
   mats.forEach((mt,i)=>{mt.color.set(window.iL?(i===0?0x9900cc:0x6622aa):(i===0?0x00ffcc:0x003d3d));mt.needsUpdate=true});
+  if(typeof sfTheme==='function')sfTheme();
 };
-const sfP=new Float32Array(4500);for(let i=0;i<4500;i++)sfP[i]=(M.random()-.5)*2400;
-const sfO=new T.Points(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(sfP,3)),new T.PointsMaterial({color:0xaaccff,size:2.5,transparent:true,opacity:.8,blending:T.AdditiveBlending}));
-sfO.visible=false;sc.add(sfO);
+// Star field: 2,500 points on a shell 1.4 to 3 m out, so they sit behind any part, drawn a fixed 1 to 3 pixels whatever the distance.
+// Pale stars on the dark theme, dark ones on the light theme (pale points vanish on a light page).
+const SF_N=2500,sfP=new Float32Array(SF_N*3),sfC=new Float32Array(SF_N*3);
+for(let i=0;i<SF_N;i++){const u=M.random()*2-1,t=M.random()*M.PI*2,r=1400+M.random()*1600,q=M.sqrt(1-u*u),b=.45+M.random()*.55;
+  sfP[i*3]=r*q*M.cos(t);sfP[i*3+1]=r*u;sfP[i*3+2]=r*q*M.sin(t);sfC[i*3]=sfC[i*3+1]=sfC[i*3+2]=b}
+const sfG=new T.BufferGeometry();sfG.setAttribute('position',new T.BufferAttribute(sfP,3));sfG.setAttribute('color',new T.BufferAttribute(sfC,3));
+const sfO=new T.Points(sfG,new T.PointsMaterial({color:0xddeeff,size:2.4,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:1,depthWrite:false}));
+sfO.frustumCulled=false;sfO.renderOrder=-1;sfO.visible=false;sc.add(sfO);window.__stars=sfO;
+const sfTheme=()=>{sfO.material.color.set(window.iL?0x1a1440:0xddeeff);sfO.material.size=window.iL?2.6:2.4;sfO.material.needsUpdate=true};
 let gOn=true,sOn=false,msh=null,sD=false,scLnk=true,isSnap=false;
 window.msh=null;
 
@@ -710,7 +726,7 @@ document.body.appendChild(camEl);
 // Check camera permission state and update the UI note accordingly.
 // Chrome requires HTTPS or localhost for getUserMedia — file:// and http:// silently
 // return undefined for navigator.mediaDevices, never showing a permission prompt.
-const camNote=n=>{ const el=$('camPermNote'); if(el){el.style.display=n?'block':'none';el.textContent=n||''; el.style.color=n?.startsWith('✔')?'#0f9':n?.startsWith('⚠')?'#ffa040':'#f77'} };
+const camNote=n=>{ const el=$('camPermNote'); if(el){el.style.display=n?'block':'none';el.textContent=n||''; el.style.color=n?.startsWith('✔')?'var(--ok)':n?.startsWith('⚠')?'var(--w)':'var(--red)'} };
 const camSetBtns=en=>{[$('bCamF'),$('bCamU')].forEach(b=>{if(b){b.disabled=!en;b.style.opacity=en?'1':'0.4'}})};
 
 // Proactive capability check — runs when the module loads
@@ -894,7 +910,7 @@ function onMeshLoaded(g,yUp){
     if(bad){g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(keep,3))}
     g.computeBoundingBox();if(g.boundingBox.getSize(new T.Vector3()).length()<1e-6)return _loadErr(new Error('MODEL HAS NO SIZE'))}
   if(msh){sc.remove(msh);msh.geometry.dispose();msh.material.dispose()}
-  clrAll();gHoles=[];mem.h=[];mem.s=[];mem.i=-1;
+  clrAll();window.openClear?.();window.openPick=null;gHoles=[];mem.h=[];mem.s=[];mem.i=-1;
   if(g.index)g=g.toNonIndexed();
   g.computeVertexNormals();
   if(!yUp)g.applyMatrix4(new T.Matrix4().makeRotationX(-M.PI/2)); // Z-up print formats -> Y-up view; glTF is already Y-up
@@ -907,8 +923,8 @@ function onMeshLoaded(g,yUp){
   msh=new T.Mesh(g,getMat());window.msh=msh;sc.add(msh);mem.sv(g);
   const sy=g.boundingBox.max.y,md=M.max(g.boundingBox.max.x-g.boundingBox.min.x,sy,g.boundingBox.max.z-g.boundingBox.min.z);
   // In a tall window the side-to-side view is narrow, so step back further to fit the part across
-  const fa=M.max(1,1.1*innerHeight/innerWidth);cm.position.set(0,sy/2+md*.4*fa,md*1.8*fa);ct.target.set(0,sy/2,0);ct.update();
-  ['XCT','bRst','XPT','XPL','X3M','XGLB','XOBJ','XSTP','bHeal','bScanOvh'].forEach(id=>{const b=$(id);if(b)b.disabled=0});
+  if(window.fitView)window.fitView();else{cm.position.set(0,sy/2+md*.4,md*1.8);ct.target.set(0,sy/2,0);ct.update()}
+  ['bRst','XPT','XPL','X3M','XGLB','XOBJ','XSTP','bHeal','bScanOvh'].forEach(id=>{const b=$(id);if(b)b.disabled=0});
   sD=false;uH();sS('> \u03a3 LOADED: '+(g.attributes.position.count/3|0).toLocaleString()+' \u25b2 \u2014 '+window.srcFN+(bad?' ('+bad+' BAD TRIANGLES DROPPED — TRY HEAL)':''));
 }
 window.healMesh=()=>{if(!msh)return;
@@ -969,9 +985,11 @@ const _loadErr=e=>sS('> ERR: '+(e?.message||e));
 
 // Route a File or ArrayBuffer+ext to the correct loader
 async function loadAny(file,nameHint){
-  const name=(file?.name||nameHint||'').toLowerCase();
+  // Safari on iPhone and iPad can add .txt or .zip to a downloaded file (part.obj.txt); load it by the extension before that
+  const raw=(file?.name||nameHint||'model').replace(/\.(stl|obj|ply|3mf|glb|gltf|step|stp|gcode|gco)\.(txt|zip|bin|dat)$/i,'.$1');
+  const name=raw.toLowerCase();
   const ext=name.split('.').pop();
-  window.srcFN=(file?.name||nameHint||'model').replace(/\.[^.]+$/,'');
+  window.srcFN=raw.replace(/\.[^.]+$/,'');
   sS('> \u03a3 LOADING '+name+'...');
   if(['gcode','gco'].includes(ext)){
     const buf=file instanceof File?await file.arrayBuffer():file;
@@ -1051,6 +1069,10 @@ window.loadURL=async(url)=>{
 const zUpGeo=(geo,mw)=>{const g=geo.clone();if(mw)g.applyMatrix4(mw);g.applyMatrix4(new T.Matrix4().makeRotationX(M.PI/2));return g};
 window.zUpGeo=zUpGeo;
 // Minimal stored ZIP writer (no compression) for 3MF packages and bed-fit piece sets; entries are text or binary (DataView/ArrayBuffer/Uint8Array)
+// saveFile: downloads a file under its exact name. Every format goes out as application/octet-stream except .glb, so Safari
+// (iPhone and iPad) saves it as-is instead of adding .txt or .zip, and the same file opens again in P3dK.
+window.saveFile=(blob,name)=>{const b=/\.glb$/i.test(name)?blob:new Blob([blob],{type:'application/octet-stream'}),a=document.createElement('a'),u=URL.createObjectURL(b);
+  a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);window.__lastSave={name,type:b.type,size:b.size}};
 const mkZip=(files,type='model/3mf')=>{
   const enc=new TextEncoder(),crcT=new Uint32Array(256).map((_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0});
   const crc=d=>{let c=0xFFFFFFFF;for(let i=0;i<d.length;i++)c=crcT[(c^d[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
@@ -1146,7 +1168,7 @@ window.doX=fmt=>{
   if(!msh){sS('> LOAD A MESH FIRST');return}
   const fn=window.srcFN+'-p3dk';
   msh.updateMatrixWorld(true);const xg=fmt==='glb'?null:zUpGeo(msh.geometry,msh.matrixWorld);
-  const dl=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()};
+  const dl=(blob,name)=>window.saveFile(blob,name);
   if(fmt==='stl'){dl(new Blob([new STLExporter().parse(new T.Mesh(xg),{binary:true})],{type:'application/octet-stream'}),fn+'.stl')}
   else if(fmt==='ply'){
     const{V,F}=weldIdx(xg),lines=['ply','format ascii 1.0',`element vertex ${V.length}`,'property float x','property float y','property float z',`element face ${F.length}`,'property list uchar int vertex_indices','end_header'];
@@ -1236,7 +1258,7 @@ function getFaceData(hit,curved){
   return{wn,wp,xAx,yAx,zAx:wn.clone(),b:{minU:u0,maxU:u1,minV:v0,maxV:v1},pts,excl:[]};
 }
 const clrAll=()=>{
-  selFaces.forEach(f=>{if(f.fM){sc.remove(f.fM);f.fM.geometry.dispose()}if(f.prv){sc.remove(f.prv)}(f.em||[]).forEach(m=>{sc.remove(m);m.geometry.dispose()});if(f.il){sc.remove(f.il);f.il.geometry.dispose()}});
+  selFaces.forEach(f=>{if(f.fM){sc.remove(f.fM);f.fM.geometry.dispose()}if(f.ol){sc.remove(f.ol);f.ol.geometry.dispose()}if(f.prv){sc.remove(f.prv)}(f.em||[]).forEach(m=>{sc.remove(m);m.geometry.dispose()});if(f.il){sc.remove(f.il);f.il.geometry.dispose()}});
   selFaces.length=0;['XCT','bExcl'].forEach(id=>{const b=$(id);if(b)b.disabled=1});
   exclMode=false;$('bExcl')?.classList.remove('on');
   if(window.slicePrv){sc.remove(window.slicePrv);window.slicePrv.geometry.dispose();window.slicePrv=null}
@@ -1293,7 +1315,7 @@ window.Fnd={mk(typ,b,sc2,st,mg,an,oX,oY,stg,stgH,dn,excl=[],crnR=0){
 const uPrv=()=>{
   const pt=$('PT')?$('PT').value:'hex';
   selFaces.forEach(f=>{if(f.prv){sc.remove(f.prv);f.prv=null}});
-  if(!selFaces.length||!msh)return;
+  if(!selFaces.length||!msh)return;queueMicrotask(()=>window.loomVis?.());
   selFaces.forEach(fd=>{
     const cV=+($('C')||{value:15}).value,wV=+($('W')||{value:2}).value,eV=+($('E')||{value:2}).value,rvV=+($('RV')||{value:0}).value,oxV=0,oyV=0,dnV=+($('DN')||{value:1}).value,crV=0;
     const shp=window.Fnd.mk(pt,fd.b,cV,wV,eV,rvV,oxV,oyV,0,0,dnV,fd.excl||[],crV);if(!shp.length)return;
@@ -1490,7 +1512,7 @@ window.applySlice=async(keepAOnly=false)=>{
     // Export both halves as separate STL downloads
     sS('> ✂ EXPORTING HALVES...');await new Promise(r=>setTimeout(r,20));
     const stlExp=new STLExporter();
-    const dl=(buf,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/octet-stream'}));a.download=name;a.click()};
+    const dl=(buf,name)=>window.saveFile(new Blob([buf]),name);
     const fn=window.srcFN;
     const zA=zUpGeo(ng.A),zB=zUpGeo(ng.B);
     dl(stlExp.parse(new T.Mesh(zA),{binary:true}),fn+'-halfA.stl');
@@ -1524,9 +1546,9 @@ window.prvFit=()=>{
   if(window.fitPrv){sc.remove(window.fitPrv);window.fitPrv.geometry.dispose();window.fitPrv=null}
   if(!msh){bedSt('Load a part to see how it splits.');return}
   msh.updateMatrixWorld(true);msh.geometry.computeBoundingBox();const bb=msh.geometry.boundingBox.clone().applyMatrix4(msh.matrixWorld),p=fitPlan(bb);
-  if(!Number.isFinite(p.total)){bedSt('Bed is too small for the edge gap'+(p.prot?' and connectors':'')+'.','#f55');return}
-  if(p.total===1){bedSt('✔ Fits the bed as one piece.','#0f9');return}
-  bedSt(`→ ${fitTxt(p)} = ${p.total} PIECES`+(p.total>FIT_MAX?` (max ${FIT_MAX})`:''),p.total>FIT_MAX?'#f55':'#0ff');
+  if(!Number.isFinite(p.total)){bedSt('Bed is too small for the edge gap'+(p.prot?' and connectors':'')+'.','var(--err)');return}
+  if(p.total===1){bedSt('✔ Fits the bed as one piece.','var(--ok)');return}
+  bedSt(`→ ${fitTxt(p)} = ${p.total} PIECES`+(p.total>FIT_MAX?` (max ${FIT_MAX})`:''),p.total>FIT_MAX?'var(--err)':'var(--cy)');
   // Cut planes as magenta outlines over the part's bounds
   const v=[],pad=2;
   for(const{a,n,min,L}of p.ax)for(let k=1;k<n;k++){const c=min+L*k/n,[u,w]=['x','y','z'].filter(q=>q!==a);
@@ -1544,9 +1566,9 @@ window.fitBed=async()=>{
   if(!wasm){sS('> MANIFOLD ENGINE REQUIRED FOR BED FIT');return}
   msh.updateMatrixWorld(true);const src=msh.geometry.clone();src.applyMatrix4(msh.matrixWorld);src.computeBoundingBox();
   const p=fitPlan(src.boundingBox),{b}=p;
-  if(!Number.isFinite(p.total)){src.dispose();bedSt('Bed is too small for the edge gap'+(p.prot?' and connectors':'')+'.','#f55');sS(`> BED FIT ERR: ${b.w}×${b.d}×${b.h} BED IS TOO SMALL FOR A ${b.g} mm EDGE GAP`+(p.prot?' AND CONNECTORS':''));return}
-  if(p.total===1){src.dispose();window.__fitLast={grid:[1,1,1],pieces:[],bed:b};bedSt('✔ Fits the bed as one piece.','#0f9');sS(`> ✔ ALREADY FITS ${b.w}×${b.d}×${b.h} — NO CUTS NEEDED`);return}
-  if(p.total>FIT_MAX){src.dispose();bedSt(`${p.total} pieces is too many (max ${FIT_MAX}). Scale the part down or use a bigger bed.`,'#f55');sS(`> BED FIT ERR: ${p.total} PIECES (MAX ${FIT_MAX}). SCALE THE PART DOWN OR USE A BIGGER BED`);return}
+  if(!Number.isFinite(p.total)){src.dispose();bedSt('Bed is too small for the edge gap'+(p.prot?' and connectors':'')+'.','var(--err)');sS(`> BED FIT ERR: ${b.w}×${b.d}×${b.h} BED IS TOO SMALL FOR A ${b.g} mm EDGE GAP`+(p.prot?' AND CONNECTORS':''));return}
+  if(p.total===1){src.dispose();window.__fitLast={grid:[1,1,1],pieces:[],bed:b};bedSt('✔ Fits the bed as one piece.','var(--ok)');sS(`> ✔ ALREADY FITS ${b.w}×${b.d}×${b.h} — NO CUTS NEEDED`);return}
+  if(p.total>FIT_MAX){src.dispose();bedSt(`${p.total} pieces is too many (max ${FIT_MAX}). Scale the part down or use a bigger bed.`,'var(--err)');sS(`> BED FIT ERR: ${p.total} PIECES (MAX ${FIT_MAX}). SCALE THE PART DOWN OR USE A BIGGER BED`);return}
   sS(`> ⊞ SPLITTING INTO ${p.total} PIECES...`);await new Promise(r=>setTimeout(r,30));
   const c=connGet(),cs=connSpec(c),pinCount=c.n;
   let skipped=0,placed=0;
@@ -1598,7 +1620,7 @@ window.fitBed=async()=>{
     window.__fitLast={grid:[p.ax[0].n,p.ax[2].n,p.ax[1].n],pieces,bed:b,pins:placed,skipped,fits,conn:c.type,loose:res.loose?placed:0};
     clrAll();
     const sk=connMsg(c,placed,skipped),cn=CONN_TYPES[c.type].name.toLowerCase();
-    bedSt(`${pieces.length} pieces, ${fitTxt(p)} grid`+(placed?`, ${placed} ${cn}${placed>1?'s':''}`+(c.type==='magnet'?` (${placed*2} magnets)`:c.type==='tenon'?' in their own STL':''):''),fits?'#0f9':'#f55');
+    bedSt(`${pieces.length} pieces, ${fitTxt(p)} grid`+(placed?`, ${placed} ${cn}${placed>1?'s':''}`+(c.type==='magnet'?` (${placed*2} magnets)`:c.type==='tenon'?' in their own STL':''):''),fits?'var(--ok)':'var(--err)');
     sS(fits?`> ✔ ${pieces.length} PIECES FIT ${b.w}×${b.d}×${b.h} — ZIP DOWNLOADING${sk}`:`> ⚠ ${pieces.length} PIECES, SOME LARGER THAN THE BED — ZIP DOWNLOADING${sk}`);
   }catch(e){sS('> BED FIT ERR: '+e.message);console.error(e)}finally{src.dispose()}
 };
@@ -1614,9 +1636,44 @@ function offsetInward(ig,thick){
       if(d.length()>thick*4)d.setLength(thick*4);P.setXYZ(v,P.getX(v)+d.x,P.getY(v)+d.y,P.getZ(v)+d.z)}
   return ig;
 }
+// ── OPEN FACE (shared by HOLLOW and Slice Forge vase mode) ─────────────────────
+// pickOpen(): the next click on the part picks the flat face around the click (all touching triangles in the same plane).
+// HOLLOW leaves that face open; vase mode turns the part so the face is on top. Stored in the part's own coordinates.
+window.openPick=null;window.openFace=null;
+const openSt=(t,c)=>{const e=$('openSt');if(e){e.textContent=t;e.style.color=c||''}};
+const openClear=window.openClear=()=>{const f=window.openFace;if(f?.hl){f.hl.parent?.remove(f.hl);f.hl.geometry.dispose()}window.openFace=null};
+window.pickOpen=mode=>{if(!msh){sS('> OPEN A PART FIRST');return}window.openPick=mode||'hollow';['bOpenF','bVaseTop'].forEach(id=>$(id)?.classList.add('on'));
+  const t='Click the flat face to leave open.';openSt(t,'var(--warn)');sS('> \u2299 CLICK THE FACE TO LEAVE OPEN')};
+// flatRegion: the triangles touching triangle t0 that lie in its plane (normals within ~2.5 degrees, within 0.05 mm of the plane)
+function flatRegion(g,t0){
+  const P=g.attributes.position,nt=P.count/3|0,key=i=>`${M.round(P.getX(i)*1e3)},${M.round(P.getY(i)*1e3)},${M.round(P.getZ(i)*1e3)}`;
+  const vk=new Array(P.count);for(let i=0;i<P.count;i++)vk[i]=key(i);
+  const edge=new Map(),ek=(a,b)=>a<b?a+'|'+b:b+'|'+a;
+  for(let t=0;t<nt;t++)for(let k=0;k<3;k++){const e=ek(vk[t*3+k],vk[t*3+(k+1)%3]);let l=edge.get(e);if(!l)edge.set(e,l=[]);l.push(t)}
+  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),nrm=t=>{a.fromBufferAttribute(P,t*3);b.fromBufferAttribute(P,t*3+1);c.fromBufferAttribute(P,t*3+2);return b.clone().sub(a).cross(c.clone().sub(a)).normalize()};
+  const n0=nrm(t0),p0=new T.Vector3().fromBufferAttribute(P,t0*3),d0=n0.dot(p0),seen=new Uint8Array(nt),out=[t0],st=[t0];seen[t0]=1;
+  while(st.length){const t=st.pop();for(let k=0;k<3;k++){for(const u of edge.get(ek(vk[t*3+k],vk[t*3+(k+1)%3]))||[]){if(seen[u])continue;seen[u]=1;const n=nrm(u);if(n.dot(n0)<.999)continue;
+    let ok=true;for(let j=0;j<3;j++){a.fromBufferAttribute(P,u*3+j);if(M.abs(n0.dot(a)-d0)>.05){ok=false;break}}if(ok){out.push(u);st.push(u)}}}}
+  return{n:n0,tris:out};
+}
+window.openPickAt=ray=>{const mode=window.openPick,h=ray.intersectObject(msh);if(!h.length){sS('> \u2299 MISSED THE PART \u2014 CLICK THE FACE TO LEAVE OPEN');return}
+  window.openPick=null;['bOpenF','bVaseTop'].forEach(id=>$(id)?.classList.remove('on'));openClear();
+  const g=msh.geometry,r=flatRegion(g,h[0].faceIndex),P=g.attributes.position,pts=[];let area=0;const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
+  for(const t of r.tris){a.fromBufferAttribute(P,t*3);b.fromBufferAttribute(P,t*3+1);c.fromBufferAttribute(P,t*3+2);pts.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);area+=b.clone().sub(a).cross(c.clone().sub(a)).length()/2}
+  const hg=new T.BufferGeometry();hg.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+  const hl=new T.Mesh(hg,new T.MeshBasicMaterial({color:window.iL?0xff6a00:0xffaa00,transparent:true,opacity:.6,side:2,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));hl.raycast=()=>{};msh.add(hl);
+  window.openFace={geo:g,n:r.n.clone(),pts,area,hl};
+  if(mode==='vase'){// turn the part so the picked face points straight up, then stand it on the bed again
+    msh.updateMatrixWorld(true);const wn=r.n.clone().applyMatrix3(new T.Matrix3().getNormalMatrix(msh.matrixWorld)).normalize();
+    msh.quaternion.premultiply(new T.Quaternion().setFromUnitVectors(wn,new T.Vector3(0,1,0)));msh.updateMatrixWorld(true);
+    const bx=new T.Box3().setFromObject(msh);msh.position.y-=bx.min.y;msh.updateMatrixWorld(true);sD=true;uH?.();window.fitView?.()}
+  const t=`Open face picked: ${area.toFixed(0)} mm\u00b2, shown in orange${mode==='vase'?', now on top for vase mode':''}. HOLLOW will leave it open.`;
+  openSt(t,'var(--ok)');sS('> \u2299 OPEN FACE PICKED'+(mode==='vase'?' \u2014 TURNED TO THE TOP':''))};
 window.hollowMesh=async()=>{
   if(!msh||!wasm)return;const thick=+($('HLW')||{value:2}).value||2;sS('> HOLLOWING...');await new Promise(r=>setTimeout(r,30));
-  try{msh.updateMatrixWorld(true);let ig=msh.geometry.clone();ig.applyMatrix4(msh.matrixWorld);const og=ig.clone();
+  const of=window.openFace&&window.openFace.geo===msh.geometry?window.openFace:null;
+  let opened=false;
+  try{msh.updateMatrixWorld(true);const mw=msh.matrixWorld.clone();let ig=msh.geometry.clone();ig.applyMatrix4(msh.matrixWorld);const og=ig.clone();
     {og.computeBoundingBox();const z=og.boundingBox.getSize(new T.Vector3());if(thick*2>=M.min(z.x,z.y,z.z)*0.98)throw new Error('wall too thick for this shape ('+thick+' mm walls on a part '+M.min(z.x,z.y,z.z).toFixed(1)+' mm thin)')}
     ['normal','uv','color'].forEach(a=>ig.deleteAttribute(a));ig=BGU.mergeVertices(ig,.001);
     offsetInward(ig,thick);
@@ -1624,8 +1681,18 @@ window.hollowMesh=async()=>{
       const ov=outer.volume(),iv=inner.volume();
       // A wall thicker than the part's local radius turns the inner surface inside out; refuse rather than make a broken shell
       if(!(iv>ov*0.01)||!(iv<ov)||m.track(inner.subtract(outer)).volume()>iv*0.01)throw new Error('wall too thick for this shape');
-      const sh=m.track(outer.subtract(inner));if(sh.isEmpty()||!(sh.volume()<ov*0.995))throw new Error('wall too thick for this shape');return manifold2geo(sh)});
-    ig.dispose();og.dispose();msh.scale.set(1,1,1);msh.position.set(0,0,0);msh.rotation.set(0,0,0);['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));msh.geometry.dispose();msh.geometry=ng;mem.sv(ng);uH();sS('> \u2714 SHELL CREATED');sD=true}catch(e){sS('> HOLLOW ERR: '+e.message)}
+      let sh=m.track(outer.subtract(inner));if(sh.isEmpty()||!(sh.volume()<ov*0.995))throw new Error('wall too thick for this shape');
+      if(of){// Open face: cut away the shell's lid over the picked face, inset by the wall so the side walls keep their full height
+        const nm=new T.Matrix3().getNormalMatrix(mw),n=of.n.clone().applyMatrix3(nm).normalize(),p=new T.Vector3();
+        let x=new T.Vector3(1,0,0);if(M.abs(n.x)>.9)x.set(0,1,0);x=x.cross(n).normalize();const y=new T.Vector3().crossVectors(n,x),o=new T.Vector3().fromArray(of.pts).applyMatrix4(mw),polys=[];
+        for(let i=0;i<of.pts.length;i+=9){const q=[];for(let k=0;k<3;k++){p.fromArray(of.pts,i+k*3).applyMatrix4(mw).sub(o);q.push([p.dot(x),p.dot(y)])}
+          if((q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[2][0]-q[0][0])*(q[1][1]-q[0][1])<0)q.reverse();polys.push(q)}
+        const cs=m.track(new m.wasm.CrossSection(polys)),ins=m.track(cs.offset(-thick*.98,'Miter',2));
+        const foot=ins.isEmpty()||ins.area()<1e-3?cs:ins,dep=thick*1.6+.2;
+        const cut=m.track(m.track(m.track(foot.extrude(dep)).translate([0,0,-thick*1.6])).transform([x.x,x.y,x.z,0,y.x,y.y,y.z,0,n.x,n.y,n.z,0,o.x,o.y,o.z,1]));
+        const op=m.track(sh.subtract(cut));if(op.isEmpty())throw new Error('the opening would remove the whole part');opened=sh.volume()-op.volume()>1e-3;sh=op}
+      return manifold2geo(sh)});
+    ig.dispose();og.dispose();msh.scale.set(1,1,1);msh.position.set(0,0,0);msh.rotation.set(0,0,0);['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));msh.geometry.dispose();msh.geometry=ng;openClear();mem.sv(ng);uH();sS(opened?'> \u2714 HOLLOW WITH AN OPEN FACE (VASE)':'> \u2714 SHELL CREATED (CLOSED)');openSt(opened?'Done: hollow, with the picked face open.':'Done: a closed shell. Pick a face first to leave it open.',opened?'var(--ok)':'');sD=true}catch(e){sS('> HOLLOW ERR: '+e.message)}
 };
 // ── TPMS LATTICES (Manifold levelSet) ───────────────────────────────────────────
 // Triply periodic minimal surfaces, thickened into sheets. f(x,y,z) with x,y,z scaled to one cell = 2π.
@@ -2387,7 +2454,7 @@ window.scanOvh=()=>{
       if(!ex||cy<ex.y)cells.set(key,{x:M.round(cx/spacing)*spacing,y:cy,z:M.round(cz/spacing)*spacing})}
   }
   ovhClusters=[...cells.values()];
-  const el=$('ovhSt');if(el){el.classList.remove('hi');el.textContent=ovhClusters.length?`\u25CE ${ovhClusters.length} overhang cluster${ovhClusters.length>1?'s':''}`:'\u2713 No overhangs — self-supporting';el.style.color=ovhClusters.length?'#ffa040':'#0f9'}
+  const el=$('ovhSt');if(el){el.classList.remove('hi');el.textContent=ovhClusters.length?`\u25CE ${ovhClusters.length} overhang cluster${ovhClusters.length>1?'s':''}`:'\u2713 No overhangs — self-supporting';el.style.color=ovhClusters.length?'var(--w)':'var(--ok)'}
   if(ovhClusters.length)$('bGenSup').disabled=0;
   sS('> \u25CE '+ovhClusters.length+' OVERHANG CLUSTERS');
 };
@@ -2547,7 +2614,7 @@ window.topoRun=async()=>{
         sc.add(topoPrevMesh);
         window._topoPendingGeo=geo;
         const mb=$('bTopoMerge');if(mb)mb.disabled=0;
-        const st=$('topoSt');if(st){st.textContent='\u2714 PREVIEW READY — click MERGE TOPO to apply';st.style.color='#0f9'}
+        const st=$('topoSt');if(st){st.textContent='\u2714 PREVIEW READY — click MERGE TOPO to apply';st.style.color='var(--ok)'}
         sS('> \u2697 TOPO COMPLETE — PREVIEW SHOWN');
       }else sS('> TOPO ERR: no geometry');
       topoWorker=null;
@@ -2620,9 +2687,22 @@ window.addEventListener('pointerdown',e=>{
   if(cylState===2){cylState=3;ct.enabled=false;sS('> MOVE UP/DOWN → DEPTH  |  CLICK TO CUT');return}
   if(cylState===3){runCylCut();return}
   if(exclMode&&selFaces.length){const h=ray.intersectObject(msh);if(!h.length)return;ct.enabled=false;const fd=selFaces[0],diff=new T.Vector3().subVectors(h[0].point,fd.wp);exclDraw={fd,u:diff.dot(fd.xAx),v:diff.dot(fd.yAx)};return}
-  for(let i=0;i<selFaces.length;i++){if(selFaces[i].fM&&ray.intersectObject(selFaces[i].fM).length){const f=selFaces.splice(i,1)[0];if(f.fM){sc.remove(f.fM);f.fM.geometry.dispose()}if(f.prv)sc.remove(f.prv);(f.em||[]).forEach(m=>{sc.remove(m);m.geometry.dispose()});if(!selFaces.length){$('XCT').disabled=1;$('bExcl').disabled=1}return}}
+  // Face picks happen on a click (pointer up without a drag), so turning the view never picks or drops a face
+  pickDown={x:e.clientX,y:e.clientY,ctrl:e.ctrlKey||e.metaKey};
+});
+const loomOpen=()=>{const p=$('pMesh'),b=p?.querySelector('.pb');return !!b&&!b.classList.contains('hi')&&getComputedStyle(p).display!=='none'};
+window.loomOpen=loomOpen;
+let pickDown=null;
+// Show the loom's picked faces and previews only while its panel is open
+const loomVis=()=>{const v=loomOpen();selFaces.forEach(f=>{[f.fM,f.ol,f.prv,...(f.em||[])].forEach(o=>{if(o)o.visible=v})})};
+window.loomVis=loomVis;
+const loomPick=e=>{
+  if(!msh)return;ms.x=(e.clientX/innerWidth)*2-1;ms.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(ms,cm);
+  if(window.openPick){window.openPickAt(ray);return}
+  if(!loomOpen())return;
+  for(let i=0;i<selFaces.length;i++){if(selFaces[i].fM&&ray.intersectObject(selFaces[i].fM).length){const f=selFaces.splice(i,1)[0];if(f.fM){sc.remove(f.fM);f.fM.geometry.dispose()}if(f.ol){sc.remove(f.ol);f.ol.geometry.dispose()}if(f.prv)sc.remove(f.prv);(f.em||[]).forEach(m=>{sc.remove(m);m.geometry.dispose()});if(!selFaces.length){$('XCT').disabled=1;$('bExcl').disabled=1}loomMsg();return}}
   const h=ray.intersectObject(msh);if(!h.length)return;
-  if(!e.ctrlKey&&!e.metaKey)clrAll();
+  if(!e.ctrl)clrAll();
   const curved=$('cbCurv')?.checked;
   const fd=getFaceData(h[0],curved);if(!fd)return;
   const holes=detectFaceHoles(fd);
@@ -2633,9 +2713,14 @@ window.addEventListener('pointerdown',e=>{
     if($('XV')&&th.length)$('XV').value=M.min(10,parseFloat(th[0].distance.toFixed(1)));
   }
   const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute(fd.pts,3));
-  fd.fM=new T.Mesh(fg,new T.MeshBasicMaterial({color:0x00ffaa,transparent:true,opacity:.22,side:2,depthTest:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));sc.add(fd.fM);
-  if(!fd.em)fd.em=[];selFaces.push(fd);$('XCT').disabled=0;$('bExcl').disabled=0;window.hx?.(12);uPrv();
-});
+  const hc=window.iL?0xff0066:0x00ffaa;
+  fd.fM=new T.Mesh(fg,new T.MeshBasicMaterial({color:hc,transparent:true,opacity:.45,side:2,depthTest:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));sc.add(fd.fM);
+  // A bright outline round the picked face, so it's clear what is selected
+  {const eg=new T.EdgesGeometry(BGU.mergeVertices(fg.clone(),.001),1);fd.ol=new T.LineSegments(eg,new T.LineBasicMaterial({color:window.iL?0x000000:0xffffff,depthTest:false,transparent:true,opacity:.9}));fd.ol.renderOrder=5;sc.add(fd.ol)}
+  if(!fd.em)fd.em=[];selFaces.push(fd);$('XCT').disabled=0;$('bExcl').disabled=0;window.hx?.(12);uPrv();loomMsg();
+};
+const loomMsg=()=>{const n=selFaces.length,el=$('loomSt');const t=n?`${n} face${n>1?'s':''} picked (outlined). Ctrl+click adds another, click a picked face to drop it, Space or EXECUTE CUT applies the pattern.`:'No face picked. Click a flat face on the part to put the pattern on it.';if(el)el.textContent=t;sS(n?`> \u2316 ${n} FACE${n>1?'S':''} PICKED`:'> \u2316 NO FACE PICKED')};
+window.addEventListener('pointerup',e=>{const d=pickDown;pickDown=null;if(!d||e.button!==0)return;if(M.hypot(e.clientX-d.x,e.clientY-d.y)>6)return;loomPick({clientX:e.clientX,clientY:e.clientY,ctrl:d.ctrl})});
 window.addEventListener('pointermove',e=>{
   if(isDragMesh&&msh){const dx=e.clientX-meshDragLast.x,dy=e.clientY-meshDragLast.y;msh.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),dx*.01));msh.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),dy*.01));meshDragLast.x=e.clientX;meshDragLast.y=e.clientY;return}
   if(cylState===1){ms.x=(e.clientX/innerWidth)*2-1;ms.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(ms,cm);const h=ray.intersectObject(msh);if(h.length){cylFd=getFaceData(h[0],false);if(cylFd){cWn=cylFd.wn;cWp=cylFd.wp.clone()}}updCylPrv()}
@@ -2674,7 +2759,7 @@ window.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'){e.preventDefault();document.getElementById('srch')?.focus();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();window.doU();return}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();window.doD();return}
-  if(e.key===' '){e.preventDefault();if(selFaces.length)window.exeC();else if(cylState===3)runCylCut();return}
+  if(e.key===' '){e.preventDefault();if(selFaces.length&&loomOpen())window.exeC();else if(cylState===3)runCylCut();return}
   if(e.key==='Escape'){cylState=0;if(cMesh){sc.remove(cMesh);cMesh.geometry.dispose();cMesh=null}ct.enabled=true;sS('> CANCELLED');return}
   if(cylState>=2&&/[0-9.]/.test(e.key)){kbBuf+=e.key;if($('clnv'))$('clnv').textContent=kbBuf}
   if(cylState>=2&&e.key==='Backspace'){kbBuf=kbBuf.slice(0,-1);if($('clnv'))$('clnv').textContent=kbBuf||cD3.toFixed(1)}
@@ -2687,7 +2772,20 @@ rn.domElement.addEventListener('wheel',e=>{
 },{passive:false,capture:true});
 window.addEventListener('mouseup',e=>{if(e.button===3)window.doU();if(e.button===4)window.doD()});
 // In the bottom-sheet layout, centre the 3D view in the space above the panel instead of behind it
-const _vOff=()=>{const u=$('ui'),W=innerWidth,H=innerHeight;if(window._mob?.matches&&u&&!u.classList.contains('col')){const sh=M.min(u.offsetHeight,H*.55);cm.setViewOffset(W,H,0,sh/2,W,H)}else cm.clearViewOffset();cm.updateProjectionMatrix()};
+// The part of the window the menu doesn't cover: right of the side panel on a wide screen, above the bottom sheet on a phone
+const _free=()=>{const u=$('ui'),W=innerWidth,H=innerHeight;let l=0,w=W,h=H;
+  if(u&&!u.classList.contains('col')){if(window._mob?.matches)h=H-M.min(u.offsetHeight,H*.55);else{const pw=u.offsetWidth||0;if(pw>0&&pw<W*.6){l=pw;w=W-pw}}}
+  return{l,w,h,W,H}};
+// Shift the picture so the view's centre is the middle of the free area
+const _vOffRaw=()=>{const f=_free(),dx=f.l+f.w/2-f.W/2,dy=f.h/2-f.H/2;if(M.abs(dx)<.5&&M.abs(dy)<.5)cm.clearViewOffset();else cm.setViewOffset(f.W,f.H,-dx,-dy,f.W,f.H);cm.updateProjectionMatrix()};
+// fitView: centre the part in the free area and step back until all of it shows, with a small margin
+let camUser=false;ct.addEventListener('start',()=>{camUser=true});
+window.fitView=()=>{_vOffRaw();if(!msh)return;msh.updateMatrixWorld(true);const b=new T.Box3().setFromObject(msh);if(b.isEmpty())return;
+  const c=b.getCenter(new T.Vector3()),r=M.max(b.getSize(new T.Vector3()).length()/2,.5),f=_free(),tv=M.tan(cm.fov*M.PI/360),tf=M.min(tv*f.h/f.H,tv*f.w/f.H);
+  const d=r/M.sin(M.atan(tf))*1.2,dir=new T.Vector3(0,.4,1.8).normalize();
+  cm.position.copy(c).addScaledVector(dir,d);ct.target.copy(c);cm.far=M.max(5000,d*4);cm.updateProjectionMatrix();ct.update();camTween=null;camUser=false};
+// After a layout change, re-fit while the camera is still where P3dK put it; once you've moved it, only re-centre the picture
+const _vOff=()=>{if(msh&&!camUser)window.fitView();else _vOffRaw()};
 window._vOff=_vOff;window.__cm=cm;
 window.onresize=()=>{cm.aspect=innerWidth/innerHeight;rn.setSize(innerWidth,innerHeight);_vOff()};
 window._mob?.addEventListener?.('change',_vOff);_vOff();
@@ -2722,7 +2820,7 @@ const idb=(m,d)=>new Promise((res,rej)=>{
   q.onblocked=()=>rej(new Error('IDB blocked — close other P3dK tabs'));
 });
 const saveSess=async()=>{try{if(!msh?.geometry?.attributes?.position)return;const g=msh.geometry,mat=msh.material,p=g.attributes.position;await idb('readwrite',{v:1,p:new Float32Array(p.array),i:g.index?new Uint32Array(g.index.array):null,sx:+$('X').value,sy:+$('Y').value,sz:+$('Z').value,c:mat.color?.getHex()??0x00e5ff,mt:mat.metalness??0.6,ro:mat.roughness??0.4});sS('> \u2713 SAVED')}catch(e){console.warn('save:',e)}};
-const restSess=async()=>{try{const d=await idb('readonly');if(!d?.p||!msh)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(d.p,3));if(d.i)g.setIndex(new T.BufferAttribute(d.i,1));g.computeVertexNormals();g.computeBoundingBox();if(msh.geometry)msh.geometry.dispose();msh.geometry=g;const mat=msh.material;if(mat){if(d.c!==undefined)mat.color.setHex(d.c);if(d.mt!==undefined)mat.metalness=d.mt;if(d.ro!==undefined)mat.roughness=d.ro;mat.needsUpdate=true}if($('X'))$('X').value=d.sx??100;if($('Y'))$('Y').value=d.sy??100;if($('Z'))$('Z').value=d.sz??100;if($('MC')&&d.c!==undefined)$('MC').value='#'+d.c.toString(16).padStart(6,'0');if($('MN')&&d.mt!==undefined)$('MN').value=d.mt;if($('RG')&&d.ro!==undefined)$('RG').value=d.ro;['XCT','bRst','XPT','XPL','X3M','XGLB','XOBJ','XSTP','bHeal','bScanOvh'].forEach(id=>{const b=$(id);if(b)b.disabled=0});uH();sS('> \u2713 SESSION RESTORED')}catch(e){console.warn('restore:',e)}};
+const restSess=async()=>{try{const d=await idb('readonly');if(!d?.p||!msh)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(d.p,3));if(d.i)g.setIndex(new T.BufferAttribute(d.i,1));g.computeVertexNormals();g.computeBoundingBox();if(msh.geometry)msh.geometry.dispose();msh.geometry=g;const mat=msh.material;if(mat){if(d.c!==undefined)mat.color.setHex(d.c);if(d.mt!==undefined)mat.metalness=d.mt;if(d.ro!==undefined)mat.roughness=d.ro;mat.needsUpdate=true}if($('X'))$('X').value=d.sx??100;if($('Y'))$('Y').value=d.sy??100;if($('Z'))$('Z').value=d.sz??100;if($('MC')&&d.c!==undefined)$('MC').value='#'+d.c.toString(16).padStart(6,'0');if($('MN')&&d.mt!==undefined)$('MN').value=d.mt;if($('RG')&&d.ro!==undefined)$('RG').value=d.ro;['bRst','XPT','XPL','X3M','XGLB','XOBJ','XSTP','bHeal','bScanOvh'].forEach(id=>{const b=$(id);if(b)b.disabled=0});uH();sS('> \u2713 SESSION RESTORED')}catch(e){console.warn('restore:',e)}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&sD){saveSess();sD=false}});
 setInterval(()=>{if(sD){saveSess();sD=false}},10000);
 // Demo part on a fresh visit: the low-poly rose vase, unless a part is already open or the address has ?nodemo
@@ -2900,7 +2998,7 @@ const bboxSz=bb=>{if(bb.minX===Infinity)return '?×?×?mm';return `${(bb.maxX-bb
     else if(isIOS)xrCapability='depth'; // via WebXR Viewer
     else xrCapability='depth'; // desktop XR headsets may have it too
     if(note){
-      note.style.color='#0f9';
+      note.style.color='var(--ok)';
       note.textContent=`✔ AR ready${isAndroid?' (ARCore)':isIOS?' (ARKit — needs WebXR Viewer)':''} — press START SCAN`;
     }
     if($('bXrStart'))$('bXrStart').disabled=false;
@@ -2970,7 +3068,7 @@ window.startXRScan=async()=>{
         for(let k=0;k<5;k++){const np2=new Float32Array(pos2.count*3);for(let i=0;i<pos2.count;i++){const nb2=adj2.get(i)||new Set();if(!nb2.size){np2[i*3]=pos2.getX(i);np2[i*3+1]=pos2.getY(i);np2[i*3+2]=pos2.getZ(i);continue}let cx2=0,cy2=0,cz2=0;for(const n2 of nb2){cx2+=pos2.getX(n2);cy2+=pos2.getY(n2);cz2+=pos2.getZ(n2)}cx2/=nb2.size;cy2/=nb2.size;cz2/=nb2.size;np2[i*3]=pos2.getX(i)+(cx2-pos2.getX(i))*.5;np2[i*3+1]=pos2.getY(i)+(cy2-pos2.getY(i))*.5;np2[i*3+2]=pos2.getZ(i)+(cz2-pos2.getZ(i))*.5}pos2.array.set(np2)}
         g2.computeVertexNormals();onMeshLoaded(g2);
       }else{onMeshLoaded(geo)}
-      const prg=$('xrProgress');if(prg){prg.textContent='✔ MESH BAKED — loaded into scene';prg.style.color='#0f9'}
+      const prg=$('xrProgress');if(prg){prg.textContent='✔ MESH BAKED — loaded into scene';prg.style.color='var(--ok)'}
       if($('bXrBake'))$('bXrBake').disabled=1;
       sS('> ✔ INDRA\'S NET — SCAN COMPLETE');
     }
@@ -3101,7 +3199,7 @@ window.startXRScan=async()=>{
     else if(msg.includes('NotSupportedError'))msg='AR not supported on this device/browser.';
     else if(msg.includes('SecurityError'))msg='HTTPS required for AR.';
     sS('> ⚠ XR: '+msg);
-    const note=$('xrCapNote');if(note){note.textContent='⚠ '+msg;note.style.color='#ffa040'}
+    const note=$('xrCapNote');if(note){note.textContent='⚠ '+msg;note.style.color='var(--w)'}
     if($('bXrStart'))$('bXrStart').disabled=0;
     if($('bXrStop'))$('bXrStop').disabled=1;
   }
@@ -3217,11 +3315,11 @@ window.loadSplat=async(urlOrBuf,fileName)=>{
     splatLoadedUrl=typeof urlOrBuf==='string'?urlOrBuf:'';
     if($('bSplatMesh'))$('bSplatMesh').disabled=0;
     if($('bSplatClose'))$('bSplatClose').disabled=0;
-    const st=$('splatSt');if(st){st.classList.remove('hi');st.textContent='✶ SPLAT LOADED — viewing in scene';st.style.color='#0f9'}
+    const st=$('splatSt');if(st){st.classList.remove('hi');st.textContent='✶ SPLAT LOADED — viewing in scene';st.style.color='var(--ok)'}
     sS('> ✶ SPLAT RENDERING');
   }catch(err){
     sS('> ✶ SPLAT LOAD ERR: '+err.message);console.error(err);
-    const st=$('splatSt');if(st){st.classList.remove('hi');st.textContent='✗ '+err.message;st.style.color='#f77'}
+    const st=$('splatSt');if(st){st.classList.remove('hi');st.textContent='✗ '+err.message;st.style.color='var(--red)'}
   }
 };
 
@@ -3355,7 +3453,7 @@ window.splatToMesh=async()=>{
     geo.computeBoundingBox();const bb3=geo.boundingBox;geo.translate(-(bb3.max.x+bb3.min.x)/2,-bb3.min.y,-(bb3.max.z+bb3.min.z)/2);
     const g3=BGU.mergeVertices(geo,1e-4);g3.computeVertexNormals();onMeshLoaded(g3);
     sS('> ✶ SPLAT→MESH COMPLETE — watertight and ready for fabrication');
-    const st=$('splatSt');if(st){st.textContent='✔ MESH READY — use I/O to export';st.style.color='#0f9'}
+    const st=$('splatSt');if(st){st.textContent='✔ MESH READY — use I/O to export';st.style.color='var(--ok)'}
   }catch(err){sS('> ✶ SPLAT→MESH ERR: '+err.message);console.error(err)}
 };
 
@@ -3723,7 +3821,7 @@ window.cfdBakeDrag=()=>{
   const norm=new Float32Array(CFD.dragVoxels.length);
   for(let i=0;i<norm.length;i++)norm[i]=CFD.dragVoxels[i]/maxD;
   window._cfdDragField.normalized=norm;
-  const st=$('cfdSt');if(st){st.textContent='✔ DRAG FIELD SAVED (the topology tool does not use it yet)';st.style.color='#0f9'}
+  const st=$('cfdSt');if(st){st.textContent='✔ DRAG FIELD SAVED (the topology tool does not use it yet)';st.style.color='var(--ok)'}
   sS('> Ψ DRAG FIELD SAVED');
 };
 
@@ -4000,7 +4098,7 @@ window.loadGcode=async(src,name)=>{
   const P=gcParse(text);if(P.error){sS('> ∿ G-CODE ERR: '+P.error);return}
   gcPreview(text);
   ['bWave','bWaveDl','bWaveClose'].forEach(id=>{const b=$(id);if(b)b.disabled=id==='bWaveDl'})
-  const st=$('waveSt');if(st){st.classList.remove('hi');st.textContent=`∿ ${P.layers.length} layers loaded — press ADD WAVES`;st.style.color='#0f9'}
+  const st=$('waveSt');if(st){st.classList.remove('hi');st.textContent=`∿ ${P.layers.length} layers loaded — press ADD WAVES`;st.style.color='var(--ok)'}
   sS(`> ∿ G-CODE LOADED: ${P.layers.length} LAYERS`);
 };
 window.waveRun=async()=>{
@@ -4011,11 +4109,11 @@ window.waveRun=async()=>{
     gcPreview(WAVE.src,r.text);
     const b=$('bWaveDl');if(b)b.disabled=0;
     const rp=r.report,msg=rp.waves?`∿ ${rp.waves} waves on ${rp.layers.length} layer${rp.layers.length>1?'s':''} (${rp.areas} overhang area${rp.areas>1?'s':''})`+(rp.skippedBridges?`, ${rp.skippedBridges} bridge${rp.skippedBridges>1?'s':''} left to the slicer`:''):'∿ no flat overhangs found'+(rp.skippedBridges?` (${rp.skippedBridges} bridge${rp.skippedBridges>1?'s':''} left to the slicer)`:'');
-    const st=$('waveSt');if(st){st.textContent=msg;st.style.color=rp.waves?'#f0f':'#0f9'}
+    const st=$('waveSt');if(st){st.textContent=msg;st.style.color=rp.waves?'var(--mg)':'var(--ok)'}
     sS('> '+msg.toUpperCase());
   }catch(e){sS('> ∿ WAVE ERR: '+e.message);console.error(e)}
 };
-window.waveDownload=()=>{if(!WAVE.out)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([WAVE.out],{type:'text/plain'}));a.download=WAVE.name+'-waves.gcode';a.click();sS('> ✓ EXPORTED -WAVES.GCODE')};
+window.waveDownload=()=>{if(!WAVE.out)return;const a=document.createElement('a');window.saveFile(new Blob([WAVE.out]),WAVE.name+'-waves.gcode');sS('> ✓ EXPORTED -WAVES.GCODE')};
 window.waveClose=()=>{if(WAVE.group){sc.remove(WAVE.group);WAVE.group.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});WAVE.group=null}WAVE.src=WAVE.out=null;if(msh)msh.visible=true;
   ['bWave','bWaveDl','bWaveClose'].forEach(id=>{const b=$(id);if(b)b.disabled=1});const st=$('waveSt');if(st)st.classList.add('hi');sS('> ∿ G-CODE CLOSED')};
 
@@ -4034,7 +4132,7 @@ const SL_MAT={PLA:[210,60,1.24],PETG:[240,80,1.27],ABS:[250,100,1.04],TPU:[225,5
 // Elegoo's CC2 filament values from ElegooSlicer: [nozzle °C, bed °C, density, max volumetric mm³/s, nozzle range high °C]
 const SL_MAT_CC2={PLA:[210,60,1.25,21,240],PETG:[250,70,1.25,11,270],ABS:[270,90,1.1,18,280],TPU:[225,35,1.21,3.2,250]};
 const SL_FA=M.PI*.875*.875; // 1.75 mm filament cross-section, mm²
-const slStatus=(t,c)=>{const st=$('slSt');if(st){st.classList.remove('hi');st.textContent=t;st.style.color=c||'#0f9'}};
+const slStatus=(t,c)=>{const st=$('slSt');if(st){st.classList.remove('hi');st.textContent=t;st.style.color=c||'var(--ok)'}};
 const slMcStatus=(t,c)=>{const st=$('slMcSt');if(st){st.textContent=t;st.style.color=c||''}};
 const slNC=()=>{const p=SL_PRINTERS[$('SL_PR')?.value||'n4'];return p&&p.mc?M.max(1,M.min(p.mc,+($('SL_NC')?.value||1))):1};
 const slColor=n=>$('SL_C'+n)?.value||['#00ffff','#ff00ff','#ffcc00','#ffffff'][n-1];
@@ -4099,7 +4197,7 @@ async function slCall(d,onProg){
       if(hadPaint&&d.cmd!=='prepare')throw new Error('the slicing engine restarted, so the paint was lost. Paint again, please');
     }
   }
-  if(d.cmd==='slice'){slStatus('⧉ Slicing (this can pause the page for a moment)…','#fc0');await new Promise(r=>setTimeout(r,30))}
+  if(d.cmd==='slice'){slStatus('⧉ Slicing (this can pause the page for a moment)…','var(--warn)');await new Promise(r=>setTimeout(r,30))}
   return slMain(d,onProg);
 }
 // The part in the slicer's frame: Z up, centred on 0,0 and sitting on Z=0. L maps the mesh's local coordinates into that frame.
@@ -4118,7 +4216,7 @@ async function slPrep(f){
   if(SLICE.pk!==key){lost=SLICE.pk!==null&&slPainted();r=await slCall({cmd:'prepare',stl:f.stl,states:SL_STATES});SLICE.pk=key;SLICE.pL=f.L}
   else if(!f.L.equals(SLICE.pL)){r=await slCall({cmd:'prepare',stl:f.stl,keep:true,states:SL_STATES});SLICE.pL=f.L;if(!r.kept&&slPainted())lost=true}
   if(r)slApply(r);
-  if(lost)slMcStatus('The part changed shape, so its paint was cleared.','#fc0');
+  if(lost)slMcStatus('The part changed shape, so its paint was cleared.','var(--warn)');
   return f;
 }
 // Painted faces are drawn as a thin overlay that follows the part.
@@ -4164,7 +4262,7 @@ function slStroke(h,prev){
 }
 async function slSend(a){
   SLICE.pBusy=true;
-  try{slApply(await slCall({cmd:'paint',a,states:SL_STATES}))}catch(e){slMcStatus('Paint failed: '+e.message,'#f55')}
+  try{slApply(await slCall({cmd:'paint',a,states:SL_STATES}))}catch(e){slMcStatus('Paint failed: '+e.message,'var(--err)')}
   SLICE.pBusy=false;if(SLICE.pNext){const n=SLICE.pNext;SLICE.pNext=null;slSend(n)}
 }
 let slDown=null;
@@ -4173,7 +4271,7 @@ window.addEventListener('pointerdown',e=>{
   if(!SLICE.paintOn||!msh||e.button!==0||slOnUI(e))return;
   if(!SLICE.pL||SLICE.pk!==slKey()){slMs.set((e.clientX/innerWidth)*2-1,-(e.clientY/innerHeight)*2+1);slRay.setFromCamera(slMs,cm);
     if(slRay.intersectObject(msh,false).length){e.stopImmediatePropagation();e.preventDefault()}
-    slPrep().catch(err=>slMcStatus('Paint failed: '+err.message,'#f55'));return}
+    slPrep().catch(err=>slMcStatus('Paint failed: '+err.message,'var(--err)'));return}
   const h=slHit(e);if(!h)return;
   e.stopImmediatePropagation();e.preventDefault();slDown={last:h.P};slStroke(h,null);
 },true);
@@ -4187,11 +4285,11 @@ window.slicePaint=async()=>{
   if(!msh){sS('> LOAD A MESH FIRST');return}
   if(SLICE.paintOn){SLICE.paintOn=false;slPaintUI();sS('> ⧉ PAINT OFF');return}
   if(slNC()<2){const n=$('SL_NC');if(n){n.value=2;window.uS(n,'slMcV')}}
-  slMcStatus('Loading the slicing engine (about 6 MB the first time)…','#fc0');
-  try{await slPrep()}catch(e){slMcStatus('Paint failed: '+e.message,'#f55');return}
+  slMcStatus('Loading the slicing engine (about 6 MB the first time)…','var(--warn)');
+  try{await slPrep()}catch(e){slMcStatus('Paint failed: '+e.message,'var(--err)');return}
   SLICE.paintOn=true;if($('SL_CUR')&&+$('SL_CUR').value<2)$('SL_CUR').value='2';slPaintUI();sS('> ⧉ PAINT ON: CLICK THE PART');
 };
-window.slicePaintClear=async()=>{if(SLICE.pk===null){SLICE.counts={};slPaintUI();return}try{slApply(await slCall({cmd:'clear',states:SL_STATES}))}catch(e){slMcStatus('Clear failed: '+e.message,'#f55')}};
+window.slicePaintClear=async()=>{if(SLICE.pk===null){SLICE.counts={};slPaintUI();return}try{slApply(await slCall({cmd:'clear',states:SL_STATES}))}catch(e){slMcStatus('Clear failed: '+e.message,'var(--err)')}};
 // One color per separate piece: pieces are found by shared corners, the biggest piece keeps color 1.
 window.slicePieces=async()=>{
   if(!msh){sS('> LOAD A MESH FIRST');return}
@@ -4201,7 +4299,7 @@ window.slicePieces=async()=>{
   for(let t=0;t<nt;t++)for(let c=0;c<3;c++){const v=vi(t*3+c),k=`${pos.getX(v).toFixed(4)},${pos.getY(v).toFixed(4)},${pos.getZ(v).toFixed(4)}`;const o=seen.get(k);if(o===undefined)seen.set(k,t);else{const a=fd(o),b=fd(t);if(a!==b)par[a]=b}}
   const groups=new Map();for(let t=0;t<nt;t++){const r=fd(t);if(!groups.has(r))groups.set(r,{t,n:0});groups.get(r).n++}
   const list=[...groups.values()].sort((a,b)=>b.n-a.n);
-  if(list.length<2){slMcStatus('This part is one piece. Paint it with the smart fill or the brush instead.','#fc0');return}
+  if(list.length<2){slMcStatus('This part is one piece. Paint it with the smart fill or the brush instead.','var(--warn)');return}
   try{
     const f=await slPrep();await slCall({cmd:'clear',states:SL_STATES});
     const v=new T.Vector3(),pts=[];
@@ -4209,7 +4307,7 @@ window.slicePieces=async()=>{
       pts.push({tool:'piece',state:col,facet:g.t,hx:c.x,hy:c.y,hz:c.z})});
     slApply(await slCall({cmd:'paint',list:pts,states:SL_STATES}));
     slMcStatus(`${list.length} pieces found and colored in turn with ${nc} colors.`+(list.length>nc?' Some pieces share a color.':''));sS(`> ⧉ ${list.length} PIECES COLORED`);
-  }catch(e){slMcStatus('Color per piece failed: '+e.message,'#f55')}
+  }catch(e){slMcStatus('Color per piece failed: '+e.message,'var(--err)')}
 };
 window.slicePrinter=v=>{const p=SL_PRINTERS[v];const el=$('slBed');if(el&&p)el.textContent=`${p.w}×${p.d}×${p.h} mm`;const mc=$('slMc');if(mc)mc.style.display=p&&p.mc?'':'none';if(!(p&&p.mc)&&SLICE.paintOn)SLICE.paintOn=false;slPaintUI()};
 // Elegoo's own CC2 start, end, swap and layer G-code (ElegooSlicer, date 2026-01-16-001), with its placeholders filled in.
@@ -4344,15 +4442,15 @@ window.sliceRun=async()=>{
   const [tN,tB,dens]=cc2?(SL_MAT_CC2[mat]||SL_MAT_CC2.PLA):(SL_MAT[mat]||SL_MAT.PLA);
   const sup=$('SL_SUP')?.value||'off',lh=+($('SL_LH')?.value||.2),walls=+($('SL_W')?.value||2),inf=+($('SL_IN')?.value||15);
   const nc=slNC();
-  if(nc>1&&sup!=='off'){slStatus(sup==='waves'?'✕ Waves work with one color for now. Set colors to 1, or supports to none.':'✕ The engine can\'t make supports for a multi-color print yet. Set supports to none, or colors to 1.','#f55');sS('> ⧉ MULTI-COLOR NEEDS SUPPORTS OFF');return}
+  if(nc>1&&sup!=='off'){slStatus(sup==='waves'?'✕ Waves work with one color for now. Set colors to 1, or supports to none.':'✕ The engine can\'t make supports for a multi-color print yet. Set supports to none, or colors to 1.','var(--err)');sS('> ⧉ MULTI-COLOR NEEDS SUPPORTS OFF');return}
   const vase=!!$('cbSlVase')?.checked;
-  if(vase&&nc>1){slStatus('✕ Vase mode prints one color. Set colors to 1, or turn vase mode off.','#f55');sS('> ⧉ VASE MODE IS ONE COLOR');return}
-  if(vase&&sup!=='off'){slStatus('✕ Vase mode prints with no supports. Set supports to none, or turn vase mode off.','#f55');sS('> ⧉ VASE MODE NEEDS SUPPORTS OFF');return}
+  if(vase&&nc>1){slStatus('✕ Vase mode prints one color. Set colors to 1, or turn vase mode off.','var(--err)');sS('> ⧉ VASE MODE IS ONE COLOR');return}
+  if(vase&&sup!=='off'){slStatus('✕ Vase mode prints with no supports. Set supports to none, or turn vase mode off.','var(--err)');sS('> ⧉ VASE MODE NEEDS SUPPORTS OFF');return}
   let f=slFrame();const{sx,sy,sz}=f;
-  if(sx>pr.w-10||sy>pr.d-10||sz>pr.h){slStatus(`✕ Part is ${sx.toFixed(0)}×${sy.toFixed(0)}×${sz.toFixed(0)} mm, too big for the ${pr.n} (${pr.w}×${pr.d}×${pr.h} mm). Scale it down first.`,'#f55');sS('> ⧉ TOO BIG FOR THE BED');return}
-  if(cc2&&pr.w/2+sx/2>246&&pr.d/2-sy/2<20){slStatus('✕ The part reaches the front-right corner, where the Centauri Carbon 2 keeps its purge chute. Scale it down a little.','#f55');return}
+  if(sx>pr.w-10||sy>pr.d-10||sz>pr.h){slStatus(`✕ Part is ${sx.toFixed(0)}×${sy.toFixed(0)}×${sz.toFixed(0)} mm, too big for the ${pr.n} (${pr.w}×${pr.d}×${pr.h} mm). Scale it down first.`,'var(--err)');sS('> ⧉ TOO BIG FOR THE BED');return}
+  if(cc2&&pr.w/2+sx/2>246&&pr.d/2-sy/2<20){slStatus('✕ The part reaches the front-right corner, where the Centauri Carbon 2 keeps its purge chute. Scale it down a little.','var(--err)');return}
   const tower=nc>1?slTower(pr,f,nc):null;
-  if(nc>1&&!tower){slStatus(`✕ There's no room for the purge tower next to this part on the ${pr.n}. Scale the part down, or use fewer colors.`,'#f55');return}
+  if(nc>1&&!tower){slStatus(`✕ There's no room for the purge tower next to this part on the ${pr.n}. Scale the part down, or use fewer colors.`,'var(--err)');return}
   const zTop=M.min(pr.h,M.ceil(sz+10));
   const params={layer_height:lh,first_layer_height:M.max(lh,.2),line_width:.42,nozzle_diameter:.4,filament_diameter:1.75,wall_loops:walls,wall_generator:'arachne',
     infill_density:inf/100,sparse_infill_pattern:nc>1?'rectilinear':($('SL_PAT')?.value||'gyroid'), // the engine's multi-color path only fills with straight lines
@@ -4367,8 +4465,8 @@ window.sliceRun=async()=>{
   if(nc>1)Object.assign(params,{extruder_count:nc,extruder_nozzle_temp:new Array(nc).fill(tN),enable_prime_tower:true,wipe_tower_real:true,
     prime_tower_x:tower.x,prime_tower_y:tower.y,prime_tower_width:35,prime_volume:45,flush_volumes_matrix:new Array(nc*nc).fill(0)}); // the CC2 purges into its chute (Elegoo: purge_in_prime_tower = 0)
   SLICE.busy=true;SLICE.gcode=null;['bSlDl','bSlWave'].forEach(id=>{const e=$(id);if(e)e.disabled=1});const bt=$('bSlRun');if(bt)bt.disabled=1;
-  slStatus('⧉ Loading the slicing engine (about 6 MB the first time)…','#fc0');sS('> ⧉ SLICING…');
-  const onProg=p=>{slStatus(`⧉ Slicing… ${M.round(p*100)}%`,'#fc0')};
+  slStatus('⧉ Loading the slicing engine (about 6 MB the first time)…','var(--warn)');sS('> ⧉ SLICING…');
+  const onProg=p=>{slStatus(`⧉ Slicing… ${M.round(p*100)}%`,'var(--warn)')};
   let r;
   try{
     if(nc>1){f=await slPrep(f)}
@@ -4377,9 +4475,9 @@ window.sliceRun=async()=>{
       const rs=await slCall({cmd:'slice',stl:f.stl,params:{...params,spiral_mode:true}},p=>onProg(.5+p/2));r=slVase(rf,rs,params);
     }else r=await slCall({cmd:'slice',stl:f.stl,params},onProg);
     SLICE.modeUsed=SLICE.mode;
-  }catch(e){SLICE.busy=false;if(bt)bt.disabled=0;slStatus('✕ Slicing failed: '+e.message,'#f55');sS('> ⧉ SLICE ERR: '+e.message);return}
+  }catch(e){SLICE.busy=false;if(bt)bt.disabled=0;slStatus('✕ Slicing failed: '+e.message,'var(--err)');sS('> ⧉ SLICE ERR: '+e.message);return}
   SLICE.busy=false;if(bt)bt.disabled=0;
-  if(!r.gcode||r.gcode.length<200){slStatus('✕ The slicer returned no G-code for this part.','#f55');return}
+  if(!r.gcode||r.gcode.length<200){slStatus('✕ The slicer returned no G-code for this part.','var(--err)');return}
   let g=r.gcode,swaps=0;
   if(cc2){
     const bb=[pr.w/2-sx/2,pr.d/2-sy/2,pr.w/2+sx/2,pr.d/2+sy/2];
@@ -4392,13 +4490,13 @@ window.sliceRun=async()=>{
   const ws=(r.warnings||[]).filter(w=>w!=='sparse_infill_pattern_unsupported'),warn=ws.length?' ⚠ '+ws.join(', '):'';
   const purge=swaps&&cc2?swaps*(+($('SL_FL')?.value||280))/SL_FA:0,grams=(r.stats.filament_mm+purge)*SL_FA/1000*dens; // the CC2 purges into its chute at each swap
   const mc=nc>1?(swaps?` · ${swaps} filament swaps${purge?`, ${(purge/1000).toFixed(2)} m of the filament purged at them`:''} · straight-line infill`:' · nothing painted, so one color'):'';
-  slStatus(`✓ ${r.stats.layers} layers · ${((r.stats.filament_mm+purge)/1000).toFixed(2)} m (${grams.toFixed(0)} g ${mat}) · ${r.stats.time_estimate?'about':'at least'} ${hh?hh+' h ':''}${mm} min${swaps?' plus the swaps':''}${vase?' · vase mode':''}${mc}${warn}`,warn?'#fc0':'#0f9');
+  slStatus(`✓ ${r.stats.layers} layers · ${((r.stats.filament_mm+purge)/1000).toFixed(2)} m (${grams.toFixed(0)} g ${mat}) · ${r.stats.time_estimate?'about':'at least'} ${hh?hh+' h ':''}${mm} min${swaps?' plus the swaps':''}${vase?' · vase mode':''}${mc}${warn}`,warn?'var(--warn)':'var(--ok)');
   ['bSlDl','bSlWave'].forEach(id=>{const e=$(id);if(e)e.disabled=0});if(swaps||vase){const w=$('bSlWave');if(w)w.disabled=1}
   await window.loadGcode(SLICE.gcode,SLICE.name+'.gcode');
   if(sup==='waves'){const p=$('pWave');const pb=p?.querySelector('.pb');if(pb&&pb.classList.contains('hi'))p.querySelector('.ph')?.click();await window.waveRun()}
   sS(`> ⧉ SLICED: ${r.stats.layers} LAYERS`+(swaps?` · ${swaps} SWAPS`:''));
 };
-window.sliceDownload=()=>{if(!SLICE.gcode){sS('> ⧉ SLICE FIRST');return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([SLICE.gcode],{type:'text/plain'}));a.download=SLICE.name+'.gcode';a.click();sS('> ⧉ G-CODE SAVED')};
+window.sliceDownload=()=>{if(!SLICE.gcode){sS('> ⧉ SLICE FIRST');return}const a=document.createElement('a');window.saveFile(new Blob([SLICE.gcode]),SLICE.name+'.gcode');sS('> ⧉ G-CODE SAVED')};
 window.sliceToWave=async()=>{if(!SLICE.gcode){sS('> ⧉ SLICE FIRST');return}await window.loadGcode(SLICE.gcode,SLICE.name+'.gcode');const p=$('pWave');const pb=p?.querySelector('.pb');if(pb&&pb.classList.contains('hi'))p.querySelector('.ph')?.click();sS('> ⧉ SENT TO WAVE FORGE')};
 window.SLICE=SLICE;window.slAnnotate=slAnnotate;window.slCC2=slCC2;
 

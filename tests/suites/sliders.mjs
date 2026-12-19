@@ -34,7 +34,7 @@ export default async ({ rec, load, loadPath, ev, page, downloads, FIX, OUT }) =>
   // ── Fibonacci Loom pattern cut on the front face ───────────────────────────────────────
   const base = { XV: 2, C: 10, W: 2, DN: 1, RV: 0, E: 2 };
   const loom = async (o) => {
-    await load('cube40.stl'); await ev(() => window.snapCam('front')); await w(1200); await page.mouse.click(840, 450); await w(400);
+    await load('cube40.stl'); await ev(() => window.snapCam('front')); await w(1200); await ev(() => window.__openLoom()); await page.mouse.click(840, 450); await w(400);
     if (!(await ev(() => window.selFaces.length))) return { err: 'face not selected' };
     await ev(o => { const s = document.getElementById('PT'); s.value = 'hex'; s.dispatchEvent(new Event('change')); for (const [k, v] of Object.entries(o)) document.getElementById(k).value = v; return window.exeC(); }, o);
     await w(400); return geo();

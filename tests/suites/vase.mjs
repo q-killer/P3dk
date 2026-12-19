@@ -10,7 +10,7 @@ export default async ({ rec, load, ev, page }) => {
   const vs = await ev(() => { const cb = document.getElementById('cbSlVase'), s = document.getElementById('srch');
     return { boxShown: getComputedStyle(s.closest('.pnl')).display !== 'none', width: s.getBoundingClientRect().width, vaseShown: !!cb && cb.getBoundingClientRect().width > 0,
       shownPanels: [...document.querySelectorAll('#ui .pnl')].filter(p => getComputedStyle(p).display !== 'none' && !p.contains(s)).map(p => p.id) }; });
-  rec('Search: typing "vase" keeps the search box and shows the vase mode switch', vs.boxShown && vs.width > 0 && vs.vaseShown && vs.shownPanels.length === 1 && vs.shownPanels[0] === 'pSlice', vs);
+  rec('Search: typing "vase" keeps the search box and shows vase mode and HOLLOW / VASE', vs.boxShown && vs.width > 0 && vs.vaseShown && vs.shownPanels.sort().join() === 'pAdv,pSlice', vs);
   await page.fill('#srch', ''); await ev(() => window.srh(''));
   const after = await ev(() => [...document.querySelectorAll('#ui .pb')].filter(b => !b.classList.contains('hi')).length);
   rec('Search: clearing it puts the menus back the way they were', after === before, { before, after });

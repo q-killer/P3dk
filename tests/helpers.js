@@ -18,3 +18,5 @@ window.__an = (g) => {
   return { tris: p.count/3, open, nonman, flipped, degen, watertight: open===0 && nonman===0, vol: +vol.toFixed(2), size: [s.x,s.y,s.z].map(v=>+v.toFixed(2)), manifold: mstat, scale: window.msh ? [window.msh.scale.x, window.msh.scale.y, window.msh.scale.z] : null };
 };
 window.__sts = () => document.getElementById('sts').textContent;
+// Opens the Fibonacci Loom panel (face picks only happen while it is open)
+window.__openLoom = () => { const b = document.querySelector('#pMesh .pb'); if (b && b.classList.contains('hi')) window.tP(b.previousElementSibling); };

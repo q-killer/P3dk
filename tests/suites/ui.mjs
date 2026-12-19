@@ -24,7 +24,7 @@ export default async ({ rec, load, ev, near, page, downloads, logs, FIX, TESTS }
     rec('Keyboard: Escape in the search box clears it and leaves it', await ev(() => document.activeElement?.id !== 'srch' && document.getElementById('srch').value === ''));
   });
   await safe('Keyboard: Space cuts', async () => {
-    await load('cube40.stl'); await ev(() => window.snapCam('front')); await w(1200); await page.mouse.click(840, 450); await w(400);
+    await load('cube40.stl'); await ev(() => window.snapCam('front')); await w(1200); await ev(() => window.__openLoom()); await page.mouse.click(840, 450); await w(400);
     await ev(() => { const s = document.getElementById('PT'); s.value = 'hex'; s.dispatchEvent(new Event('change')); document.getElementById('XV').value = 2; document.getElementById('C').value = 10; document.getElementById('W').value = 2; });
     await blur(); await page.keyboard.press(' '); await w(1200); const s = await sts(); const v = await vol();
     rec('Keyboard: Space runs the pattern cut on the selected face', v < 64000 - 50 && /COMPLETE|SAVED/.test(s), { vol: v, sts: s });

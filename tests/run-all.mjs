@@ -3,7 +3,7 @@
 import { spawnSync } from 'child_process'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
 const TESTS = path.dirname(fileURLToPath(import.meta.url)); const BROWSER = process.env.BROWSER || 'chromium';
 const args = process.argv.slice(2); const writeKnown = args.includes('--write-known');
-const ALL = ['io', 'export', 'orient', 'roundtrip', 'ops', 'cut', 'fit', 'connect', 'matrix', 'fuzz', 'misc', 'layout', 'hide', 'slice', 'slicer', 'multicolor', 'vase', 'tools', 'ui', 'gcode', 'sliders', 'screenshot'];
+const ALL = ['io', 'export', 'orient', 'roundtrip', 'ops', 'cut', 'fit', 'connect', 'matrix', 'fuzz', 'misc', 'layout', 'hide', 'slice', 'slicer', 'multicolor', 'vase', 'tools', 'ui', 'gcode', 'sliders', 'display', 'screenshot'];
 const suites = args.filter(a => !a.startsWith('--')).length ? args.filter(a => !a.startsWith('--')) : ALL;
 const KF = path.join(TESTS, 'known-failures.json'); const known = fs.existsSync(KF) ? JSON.parse(fs.readFileSync(KF, 'utf8')) : {};
 const rows = []; let fresh = [];

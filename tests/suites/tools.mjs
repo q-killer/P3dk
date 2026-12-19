@@ -135,7 +135,7 @@ export default async ({ rec, load, loadPath, ev, near, page, exp, OUT, FIX }) =>
   });
 
   // ── Fibonacci Loom: density, rotation, curve wrap, exclusion zones, mouse wheel ────────────
-  const clickFront = async () => { await ev(() => window.snapCam('front')); await w(1200); await page.mouse.click(840, 450); await w(400); return ev(() => window.selFaces.length); };
+  const clickFront = async () => { await ev(() => window.snapCam('front')); await w(1200); await ev(() => window.__openLoom()); await page.mouse.click(840, 450); await w(400); return ev(() => window.selFaces.length); };
   const cut = (o) => ev(x => { const s = document.getElementById('PT'); s.value = x.pt || 'hex'; s.dispatchEvent(new Event('change')); for (const [k, v] of Object.entries(x)) if (k !== 'pt') document.getElementById(k).value = v; return window.exeC(); }, o);
   let plainVol = null;
   await safe('Loom sliders', async () => {

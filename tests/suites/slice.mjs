@@ -28,7 +28,7 @@ export default async ({ rec, load, loadPath, ev, page, exp, downloads, DL }) => 
     const r = slice(f, size); rec('Slicer: ' + src + ' ' + labels[i] + ' as ' + fmt.toUpperCase() + ' slices cleanly', r.ok, r);
   }
   // Pattern cut and cleaver halves are the riskiest outputs for slicers.
-  await load('cube40.stl'); await ev(() => window.snapCam('front')); await page.waitForTimeout(900); await page.mouse.click(840, 450); await page.waitForTimeout(400);
+  await load('cube40.stl'); await ev(() => window.snapCam('front')); await page.waitForTimeout(900); await ev(() => window.__openLoom()); await page.mouse.click(840, 450); await page.waitForTimeout(400);
   await ev(() => { const s = document.getElementById('PT'); s.value = 'voronoi'; s.dispatchEvent(new Event('change')); document.getElementById('XV').value = 3; return window.exeC(); }); await page.waitForTimeout(1200);
   let f = await exp('stl'); let r = slice(f, [40, 40, 40]); rec('Slicer: Voronoi pattern cut cube slices cleanly', r.ok, r);
   await load('cube40.stl'); const n = downloads.length;
