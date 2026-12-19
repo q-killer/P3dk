@@ -463,7 +463,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x25A1; WALLS</span><span class=vl id=slWV>2</span></div><input type=range id=SL_W min=1 max=6 step=1 value=2 oninput="window.uS(this,'slWV')">
       <div class=r><span class=lb>&#x25A6; INFILL %</span><span class=vl id=slInV>15</span></div><input type=range id=SL_IN min=0 max=100 step=5 value=15 oninput="window.uS(this,'slInV')">
       <div class=g2><select id=SL_PAT><option value=gyroid selected>GYROID</option><option value=grid>GRID</option><option value=honeycomb>HONEYCOMB</option><option value=cubic>CUBIC</option><option value=rectilinear>LINES</option></select><label class="cr" style="margin:0"><input type=checkbox id=cbSlBrim> &#x25CE; BRIM</label></div>
-      <label class=cr title="Vase mode: one wall that climbs in a smooth spiral with no seam, on a solid bottom. No top, no infill."><input type=checkbox id=cbSlVase onchange="document.getElementById('slVaseO').classList.toggle('hi',!this.checked)"> &#x26B1; VASE MODE (SPIRAL, ONE WALL)</label>
+      <label class=cr title="Vase mode: one wall that climbs in a smooth spiral with no seam, on a solid bottom. No top, no infill."><input type=checkbox id=cbSlVase onchange="window.slVaseToggle(this.checked);document.getElementById('slVaseO').classList.toggle('hi',!this.checked)"> &#x26B1; VASE MODE (SPIRAL, ONE WALL)</label>
       <div id=slVaseO class=hi><button class=btn id=bVaseTop onclick="window.pickOpen('vase')" title="Click this, then click the face that should be open. P3dK turns the part so that face is on top">[ &#x2299; PICK THE OPEN FACE (TURNS IT TO THE TOP) ]</button>
         <div class="nt nh">Vase mode prints the outside as one spiral wall and leaves the top open. For a hollow part with a real opening in the file, use HOLLOW in Occam Cleaver: it uses the same picked face.</div></div>
       <div id=slMc style="display:none">
@@ -4089,7 +4089,7 @@ function gcPreview(text,waveText){
   WAVE.group=new T.Group();WAVE.group.add(ls);WAVE.group.userData={layerEnd,layers:P.layers.length,geo:g};sc.add(WAVE.group);
   const sl=$('WV_L');if(sl){sl.max=P.layers.length;sl.value=P.layers.length;$('wvLv').textContent=P.layers.length}
   if(msh)msh.visible=false;
-  if(!waveText){g.computeBoundingSphere();const bs=g.boundingSphere,r=M.max(bs.radius,5);ct.target.copy(bs.center);cm.position.copy(bs.center).add(new T.Vector3(r*1.6,r*1.4,r*1.6));ct.update?.()}
+  if(!waveText){g.computeBoundingSphere();const bs=g.boundingSphere,r=M.max(bs.radius,5),fa=M.max(1,1.1*innerHeight/innerWidth);ct.target.copy(bs.center);cm.position.copy(bs.center).add(new T.Vector3(r*1.6*fa,r*1.4*fa,r*1.6*fa));ct.update?.()} // step back further in a tall window, as for a loaded part
 }
 window.waveLayer=v=>{const G=WAVE.group;if(!G)return;const n=+v,e=G.userData.layerEnd;G.userData.geo.setDrawRange(0,n>0?e[M.min(n,e.length)-1]:0);const el=$('wvLv');if(el)el.textContent=n};
 window.loadGcode=async(src,name)=>{
@@ -4319,7 +4319,7 @@ function slVase(rf,rs,P){
   const at=(L,n)=>L.findIndex(l=>new RegExp('^; LAYER '+n+' Z').test(l));
   const iF=at(F,B),iS=at(S,B);if(iF<0||iS<0)return rf; // shorter than its bottom: the flat slice is the whole print
   const zTop=+F[at(F,B-1)].match(/Z([\d.]+)/)[1],out=F.slice(0,iF);
-  if(ret)out.push(`G1 E-${ret.toFixed(4)} F1800`);out.push(`G1 Z${(zTop+.4).toFixed(3)} F9000`,'; P3dK: vase mode, the spiral starts here');
+  if(ret)out.push(`G1 E-${ret.toFixed(4)} F1800`);out.push(`G1 Z${(zTop+.4).toFixed(3)} F9000`,'; P3dK: vase mode, the spiral starts here',';TYPE:Outer wall');
   const iN=at(S,B+1)<0?S.length:at(S,B+1),num=v=>(+v.toFixed(3)).toString();
   let len=0,px=null,py=null;const segs=[];
   for(let i=iS;i<iN;i++){const c=S[i];if(!/^G[01] /.test(c))continue;const X=c.match(/X(-?[\d.]+)/),Y=c.match(/Y(-?[\d.]+)/),E=c.match(/E(-?[\d.]+)/);
@@ -4499,6 +4499,19 @@ window.sliceRun=async()=>{
 window.sliceDownload=()=>{if(!SLICE.gcode){sS('> ⧉ SLICE FIRST');return}const a=document.createElement('a');window.saveFile(new Blob([SLICE.gcode]),SLICE.name+'.gcode');sS('> ⧉ G-CODE SAVED')};
 window.sliceToWave=async()=>{if(!SLICE.gcode){sS('> ⧉ SLICE FIRST');return}await window.loadGcode(SLICE.gcode,SLICE.name+'.gcode');const p=$('pWave');const pb=p?.querySelector('.pb');if(pb&&pb.classList.contains('hi'))p.querySelector('.ph')?.click();sS('> ⧉ SENT TO WAVE FORGE')};
 window.SLICE=SLICE;window.slAnnotate=slAnnotate;window.slCC2=slCC2;
+// Vase mode switch: one wall, no supports, one color. Ticking it sets those for you; walls, infill and pattern don't apply while it's on.
+window.cm=cm;window.WAVE=WAVE; // for the tests
+const SL_VASE_OFF=['SL_W','SL_IN','SL_PAT'];
+window.slVaseToggle=(on,why)=>{const cb=$('cbSlVase'),sup=$('SL_SUP'),nc=$('SL_NC');if(!cb)return;cb.checked=!!on;
+  if(on){if(sup&&sup.value!=='off'){cb.dataset.sup=sup.value;sup.value='off'}
+    if(nc&&+nc.value>1){nc.value=1;window.uS(nc,'slMcV');window.slicePaintUI?.()}
+    SL_VASE_OFF.forEach(id=>{const e=$(id);if(e){e.disabled=true;e.style.opacity=.35}});
+    slStatus('⚱ Vase mode: one wall spiralling up from a solid bottom. Supports are set to none, and walls and infill don\'t apply. Press SLICE.','#0f9')}
+  else{SL_VASE_OFF.forEach(id=>{const e=$(id);if(e){e.disabled=false;e.style.opacity=''}});
+    if(!why&&sup&&cb.dataset.sup&&sup.value==='off')sup.value=cb.dataset.sup;delete cb.dataset.sup;
+    slStatus(why||'Vase mode is off.','#0f9')}};
+$('SL_SUP')?.addEventListener('change',e=>{if($('cbSlVase')?.checked&&e.target.value!=='off')window.slVaseToggle(false,'Vase mode is off, because it prints with no supports.')});
+$('SL_NC')?.addEventListener('input',e=>{if($('cbSlVase')?.checked&&+e.target.value>1)window.slVaseToggle(false,'Vase mode is off, because it prints one color.')});
 
 </script>
 </body>

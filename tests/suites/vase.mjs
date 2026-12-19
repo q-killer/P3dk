@@ -57,4 +57,33 @@ export default async ({ rec, load, ev, page }) => {
   const dv = await slice({ cbSlVase: true, SL_SUP: 'off', SL_NC: '1' });
   rec('Demo: the rose vase slices in vase mode with one climb to about 120 mm', dv.ok && dv.drops === 0 && dv.maxZ > 118 && dv.maxZ < 121, { st: dv.st, drops: dv.drops, maxZ: dv.maxZ });
   await ev(() => { document.getElementById('cbSlVase').checked = false; });
+  // ── The switch itself, on a phone-size screen with the default tree supports ──
+  await page.goto('http://app.local/', { waitUntil: 'load' });
+  for (let i = 0; i < 240; i++) { if (await ev(() => /DEMO/.test(document.getElementById('sts').textContent))) break; await page.waitForTimeout(250); }
+  await page.setViewportSize({ width: 412, height: 915 }); await page.waitForTimeout(500);
+  await ev(() => { const p = document.getElementById('pSlice'), pb = p.querySelector('.pb'); if (pb.classList.contains('hi')) p.querySelector('.ph').click(); document.getElementById('SL_PR').value = 'n4'; window.slicePrinter('n4'); });
+  await page.waitForTimeout(300);
+  const sup0 = await ev(() => document.getElementById('SL_SUP').value);
+  await ev(() => document.getElementById('cbSlVase').scrollIntoView({ block: 'center' })); await page.waitForTimeout(200);
+  await page.click('#cbSlVase');
+  const on = await ev(() => ({ checked: document.getElementById('cbSlVase').checked, sup: document.getElementById('SL_SUP').value, wallsOff: document.getElementById('SL_W').disabled, infillOff: document.getElementById('SL_IN').disabled, st: document.getElementById('slSt').textContent }));
+  rec('Vase switch: ticking it with tree supports sets supports to none and turns off walls and infill', sup0 === 'tree' && on.checked && on.sup === 'off' && on.wallsOff && on.infillOff && /Vase mode/.test(on.st), { sup0, ...on });
+  await ev(() => window.sliceRun());
+  for (let i = 0; i < 600; i++) { if (await ev(() => !window.SLICE.busy)) break; await page.waitForTimeout(250); }
+  await page.waitForTimeout(500);
+  const ph = await ev(() => { const st = document.getElementById('slSt').textContent, G = window.WAVE?.group; if (!G) return { st };
+    const cam = window.cm || null; const geo = G.userData.geo, c = geo.attributes.color.array; let teal = 0; for (let i = 0; i < c.length; i += 3) if (c[i] === 0 && c[i + 1] > .8) teal++;
+    return { st, teal: teal / (c.length / 3) }; });
+  rec('Vase switch: after ticking it on the phone, the vase slices and shows its spiral as the outer wall', /vase mode/.test(ph.st) && ph.teal > .5, ph);
+  const fit = await page.evaluate(() => { const T = window.T, G = window.WAVE.group, cam = window.cm; if (!cam) return { noCam: true };
+    const bb = new T.Box3().setFromObject(G), pts = []; for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) pts.push(new T.Vector3(x, y, z).project(cam));
+    return { minX: Math.min(...pts.map(p => p.x)), maxX: Math.max(...pts.map(p => p.x)) }; });
+  rec('Vase switch: the sliced vase fits across a phone screen', fit.noCam || (fit.minX > -1 && fit.maxX < 1), fit);
+  await page.selectOption('#SL_SUP', 'tree');
+  const off = await ev(() => ({ checked: document.getElementById('cbSlVase').checked, wallsOff: document.getElementById('SL_W').disabled, st: document.getElementById('slSt').textContent }));
+  rec('Vase switch: picking tree supports turns vase mode off and says why', !off.checked && !off.wallsOff && /no supports/.test(off.st), off);
+  await page.click('#cbSlVase'); await page.click('#cbSlVase');
+  const back = await ev(() => ({ checked: document.getElementById('cbSlVase').checked, sup: document.getElementById('SL_SUP').value, wallsOff: document.getElementById('SL_W').disabled }));
+  rec('Vase switch: unticking it puts your supports back', !back.checked && back.sup === 'tree' && !back.wallsOff, back);
+  await page.setViewportSize({ width: 1400, height: 900 });
 };
