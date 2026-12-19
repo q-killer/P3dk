@@ -491,7 +491,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
     </div>
   </div>
   <div class=pnl id=pCfd>
-    <div class="ph cl" onclick="window.tP(this)"><span>&#x03A8; CFD TUNNEL</span><span class=tg>100k GPU PARTICLES</span><span class=ar>&#9658;</span></div>
+    <div class="ph cl" onclick="window.tP(this)"><span>&#x03A8; CFD TUNNEL</span><span class=tg>AIRFLOW &middot; WAKE</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
       <div class=r><span class=lb>&#x2192; WIND DIR</span><div class=g3 style="flex:1;margin-left:6px"><button class="btn on" id=cfdDX onclick="window.cfdSetDir(1,0,0)">+X</button><button class=btn id=cfdDY onclick="window.cfdSetDir(0,1,0)">+Y</button><button class=btn id=cfdDZ onclick="window.cfdSetDir(0,0,1)">+Z</button></div></div>
       <div class=r><span class=lb>&#x26A1; SPEED</span><span class=vl id=cfdSpV>1.0</span></div><input type=range id=CFD_SP min=0.1 max=5 step=0.1 value=1 oninput="window.uS(this,'cfdSpV');window.cfdSetSpeed(+this.value)">
@@ -3371,7 +3371,7 @@ window.closeSplatViewer=()=>{
 
 
 // ══════════════════════════════════════════════════════════════════════════════
-// Ψ CFD TUNNEL — 100k GPU Particle Lagrangian Wind Tunnel
+// Ψ CFD TUNNEL — Lagrangian Particle Wind Tunnel
 // ══════════════════════════════════════════════════════════════════════════════
 //
 // ALGORITHM: Lagrangian particle tracer (not full Navier-Stokes, but physically
@@ -3716,15 +3716,15 @@ window.cfdReset=()=>{
 
 window.cfdBakeDrag=()=>{
   if(!CFD.dragVoxels||CFD.frameCount<60){sS('> Ψ RUN CFD LONGER BEFORE BAKING (min 60 frames)');return}
-  // Export drag field to topo-opt system
+  // Save the drag field for a future topology coupling (topoRun does not read it yet)
   window._cfdDragField=CFD.getDragField();
   const maxD=CFD.dragVoxels.reduce((m,v)=>M.max(m,v),0)||1;
   // Normalise 0→1
   const norm=new Float32Array(CFD.dragVoxels.length);
   for(let i=0;i<norm.length;i++)norm[i]=CFD.dragVoxels[i]/maxD;
   window._cfdDragField.normalized=norm;
-  const st=$('cfdSt');if(st){st.textContent='✔ DRAG FIELD BAKED — open ⚗ Architect\'s Compass and BAKE to apply';st.style.color='#0f9'}
-  sS('> Ψ DRAG FIELD EXPORTED → TOPO-OPT COUPLED');
+  const st=$('cfdSt');if(st){st.textContent='✔ DRAG FIELD SAVED (the topology tool does not use it yet)';st.style.color='#0f9'}
+  sS('> Ψ DRAG FIELD SAVED');
 };
 
 // ── TUNNEL BOX VISIBILITY TOGGLE ─────────────────────────────────────────────

@@ -25,8 +25,15 @@ node run.mjs fuzz         # one suite
 | matrix | every operation on several shapes must stay printable (watertight, manifold, positive volume, no broken triangles), and its output must match `golden/golden.json` |
 | fuzz | broken and extreme meshes, seeded random meshes, extreme settings on every tool, rapid repeated clicks |
 | misc | supports, splats, CFD, command palette, search, visuals |
+| layout | the portrait bottom-sheet layout follows the window's shape and switches back when it's wide again |
 | hide | the hidden features stay hidden |
 | slice | exported files go through PrusaSlicer's command line and must be manifold, the right size, and produce G-code |
+| slicer | Slice Forge in the browser (three-slicer): G-code homes, stays on the bed, is as tall as the part, has supports when asked, hands over to Wave Forge |
+| multicolor | Slice Forge multi-color and the Elegoo Centauri Carbon 2 preset: Elegoo's start, end and swap G-code, painting by click, one color per piece, purge tower, refusals |
+| vase | Slice Forge vase mode (one wall in a spiral on a solid bottom) and the panel search box |
+| tools | round edges, fillet corners, grow, shrink, TPMS lattices, STEP export, welded exports, glTF import, large-mesh decimation, Fibonacci Loom sliders, curve wrap, exclusion zones |
+| ui | keyboard shortcuts, every slash command, size lock, part rotation, right-click menu, camera feed, about box, material sliders, theme, CFD controls, closing a splat, the gear page, site files, saved session |
+| gcode | Wave Forge from an opened .gcode or .gco file, and Slice Forge download, brim, infill, walls, pattern and printer presets |
 | sliders | every slider changes what it should (the part, the G-code, the files or the wind tunnel flow); the wind tunnel's air goes around the part and never inside; a new slider without a check fails |
 | screenshot | fixed views compared pixel by pixel with `golden/screens/<browser>-<system>/` |
 
@@ -37,4 +44,4 @@ GitHub runs save their own pictures under `golden/screens/<browser>-linux-ci/` o
 After a deliberate change to an operation's output or the look of the page:
 `UPDATE_GOLDEN=1 node run.mjs matrix` and `UPDATE_SCREENS=1 node run.mjs screenshot`.
 
-Where Playwright's own browsers can't be installed, `SPARTICUZ=1` uses @sparticuz/chromium (software WebGL), or `CHROME_PATH=/path/to/chrome` uses any Chromium.
+Where Playwright's own browsers can't be installed, `SPARTICUZ=1` uses @sparticuz/chromium (software WebGL; install it first with `npm install --no-save @sparticuz/chromium`), or `CHROME_PATH=/path/to/chrome` uses any Chromium.
