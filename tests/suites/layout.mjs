@@ -24,8 +24,8 @@ export default async function ({ page, rec, load, ev }) {
   s = await look(); rec('Layout: turning back to landscape restores the side panel', side(s) && s.fhLeftInline !== '', s);
   // Collapse and expand still work in portrait
   await page.setViewportSize({ width: 1080, height: 1920 }); await w(400);
-  await ev(() => window.togUI()); await w(500);
-  const col = await ev(() => { const r = document.getElementById('ui').getBoundingClientRect(); return { top: Math.round(r.top), h: innerHeight }; });
+  await ev(() => window.togUI());
+  let col; for (let i = 0; i < 30; i++) { await w(100); col = await ev(() => { const r = document.getElementById('ui').getBoundingClientRect(); return { top: Math.round(r.top), h: innerHeight }; }); if (col.top >= col.h - 2) break; } // a slow machine can still be sliding the panel down
   await ev(() => window.togUI()); await w(1500);
   s = await look(); rec('Layout: hide and show the panel in portrait', col.top >= col.h - 2 && sheet(s), { collapsed: col, after: s });
   // Gear link: visible in the panel header in both layouts, opens /gear in a new tab

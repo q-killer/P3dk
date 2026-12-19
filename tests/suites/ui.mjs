@@ -69,7 +69,7 @@ export default async ({ rec, load, ev, near, page, downloads, logs, FIX, TESTS }
     rec('Commands: /lattice fills the part with lattice', lt < 64000 * 0.9 && lt > 0, { vol: lt, sts: await sts() });
     await load('fuzz/flipped.stl'); await cmd('/heal'); await w(500); const a = await ev(() => window.__an());
     rec('Commands: /heal repairs a part', a.watertight && a.vol > 7900, { vol: a.vol, watertight: a.watertight, sts: await sts() });
-    await load('cube.stl'); await cmd('/fit'); await w(500);
+    await load('cube.stl'); await cmd('/fit'); for (let i = 0; i < 30 && !/FITS|PIECE|SPLIT/i.test(await sts()); i++) await w(100);
     rec('Commands: /fit checks the part against the bed', /FITS|PIECE|SPLIT/i.test(await sts()), { sts: await sts() });
   });
   await safe('Commands: panels', async () => {
