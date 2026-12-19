@@ -9,8 +9,8 @@ Updated December 19, 2026 to match the code. Anything marked **Planned** is an i
 
 P3dK is a 3D-printing workbench that runs entirely in a browser tab. You open a mesh, repair it, cut patterns and
 lattices into it, split it to fit the bed with real connectors, slice it to G-code and export it. There's no
-install, no account and no upload. The goal is the whole path from a phone scan to a physics-optimised,
-print-ready part in one tab. The scan end and the optimisation end of that path aren't finished yet (see
+install, no account and no upload. The goal is the whole path from a phone scan to a physics-optimized,
+print-ready part in one tab. The scan end and the optimization end of that path aren't finished yet (see
 What's built).
 
 ---
@@ -23,13 +23,13 @@ Here are the panels, in the order the app shows them:
 | Panel | What it does today |
 |---|---|
 | Σ I/O | Opens STL, OBJ, PLY, 3MF, GLB/glTF, splats (.ply .spz .sog .rad .splat .ksplat) and G-code (.gcode .gco), from a file, drag and drop or a URL. Heal (manifold-3d repair), restore, size lock. Exports STL, PLY, 3MF, GLB, OBJ and STEP (planar B-rep, up to 60,000 triangles). A fresh visit opens the low-poly rose vase demo (`demo/rose-vase.stl`; `?nodemo` skips it). |
-| λ Visuals | Material colour, metalness, roughness, wireframe, ghost, grid, stars, theme, camera feed and its opacity. |
+| λ Visuals | Material color, metalness, roughness, wireframe, ghost, grid, stars, theme, camera feed and its opacity. |
 | Φ Fibonacci Loom | 12 pattern cuts on a picked face (hex, tri, hyperbolic tri, square, brick, diamond, Moroccan, herringbone, circuit, Islamic 8-star, Voronoi, emoji/text), with sliders for cell scale, density, strut, inset, rotation and depth. Also emboss, Skin Deep, curve wrap and exclusion zones. |
 | ✂ Occam Cleaver | Twist. Cut planes on X, Y and Z, giving two STLs or keeping half A. Connectors on cuts: pins, push-fit plugs, loose tenons or magnet sockets, round or square, with size, length, count and fit gap. Split to fit the printer bed, as a ZIP. Hollow. Round edges, fillet corners, grow and shrink. Lattice infill or whole-part lattice (gyroid, Schwarz P, diamond, Neovius, I-WP, lidinoid, Fischer-Koch S, split P). Smooth. |
 | ↔ Elongate | Stretch or compress a part along X, Y or Z at a chosen position, one or more times. |
-| ⨁ Hephaestus Pin | Drag-placed holes and bosses, with live diameter and depth, plus grid snap and centre snap. |
+| ⨁ Hephaestus Pin | Drag-placed holes and bosses, with live diameter and depth, plus grid snap and center snap. |
 | ✶ Splat Forge | Views Gaussian splats with Gaussian-Splat-Lite (GaussianSplats3D handles .ksplat and steps in as the fallback). Turns a splat into a watertight voxel mesh, with sliders for alpha cut, voxel size and max splats, plus smoothing. |
-| ⧉ Slice Forge | Slices in the browser with three-slicer. It has 9 printer presets (Elegoo, Bambu Lab, Prusa, Creality) and PLA, PETG, ABS or TPU, with settings for layer height, walls, infill and pattern. It also does brim, tree or grid supports and vase mode, plus multi-colour painting for the Elegoo Centauri Carbon 2. It hands its G-code to Wave Forge. |
+| ⧉ Slice Forge | Slices in the browser with three-slicer. It has 9 printer presets (Elegoo, Bambu Lab, Prusa, Creality) and PLA, PETG, ABS or TPU, with settings for layer height, walls, infill and pattern. It also does brim, tree or grid supports and vase mode, plus multi-color painting for the Elegoo Centauri Carbon 2. It hands its G-code to Wave Forge. |
 | ∿ Wave Forge | Opens G-code sliced without supports, and replaces flat overhangs (and bridges, if you choose) with support-free wave paths. |
 | Ψ CFD Tunnel | A particle wind tunnel around the part (see Wind tunnel below). |
 
@@ -107,7 +107,7 @@ keeps the tests, CI config, Markdown and Python files off the site. There's no b
 ## Planned (not built)
 
 - **PoissonRecon WASM** for Indra's Net scans (today they use TSDF and marching cubes).
-- **Real SIMP topology optimisation**, with fixed faces, loads and the material library (PLA, PETG, ABS,
+- **Real SIMP topology optimization**, with fixed faces, loads and the material library (PLA, PETG, ABS,
   Nylon, metal). The panel and the material picker exist, but the solver is a proxy and the bake fails.
 - **CFD and topology coupling:** keep the voxels that carry either structural load or aerodynamic drag.
 - **Shiva Rasp** (erosion lightweighting), **Moulding Foundry** (ogee, ovolo and chamfer profiles),
@@ -115,7 +115,7 @@ keeps the tests, CI config, Markdown and Python files off the site. There's no b
 - **Pro and Studio keys:** one-time payments for the advanced tools, with a supports watermark on the free tier.
 
 These are the goal workflows they would enable:
-- A prosthetic socket from a phone scan, optimised and supported.
+- A prosthetic socket from a phone scan, optimized and supported.
 - An RC aircraft skeleton from CFD-guided topology.
 - Scan to art: a splat for sharing and a printable mesh.
 
