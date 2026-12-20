@@ -4506,10 +4506,10 @@ window.slVaseToggle=(on,why)=>{const cb=$('cbSlVase'),sup=$('SL_SUP'),nc=$('SL_N
   if(on){if(sup&&sup.value!=='off'){cb.dataset.sup=sup.value;sup.value='off'}
     if(nc&&+nc.value>1){nc.value=1;window.uS(nc,'slMcV');window.slicePaintUI?.()}
     SL_VASE_OFF.forEach(id=>{const e=$(id);if(e){e.disabled=true;e.style.opacity=.35}});
-    slStatus('⚱ Vase mode: one wall spiralling up from a solid bottom. Supports are set to none, and walls and infill don\'t apply. Press SLICE.','#0f9')}
+    slStatus('⚱ Vase mode: one wall spiralling up from a solid bottom. Supports are set to none, and walls and infill don\'t apply. Press SLICE.','var(--ok)')}
   else{SL_VASE_OFF.forEach(id=>{const e=$(id);if(e){e.disabled=false;e.style.opacity=''}});
     if(!why&&sup&&cb.dataset.sup&&sup.value==='off')sup.value=cb.dataset.sup;delete cb.dataset.sup;
-    slStatus(why||'Vase mode is off.','#0f9')}};
+    slStatus(why||'Vase mode is off.','var(--ok)')}};
 $('SL_SUP')?.addEventListener('change',e=>{if($('cbSlVase')?.checked&&e.target.value!=='off')window.slVaseToggle(false,'Vase mode is off, because it prints with no supports.')});
 $('SL_NC')?.addEventListener('input',e=>{if($('cbSlVase')?.checked&&+e.target.value>1)window.slVaseToggle(false,'Vase mode is off, because it prints one color.')});
 
