@@ -7,7 +7,8 @@ export default async ({ rec, load, ev, near, page, downloads, TESTS }) => {
     if (!sel.n) { rec('Pattern cut: ' + p, false, { err: 'face not selected', sel }); continue; }
     const t0 = Date.now();
     await ev(pt => { const s = document.getElementById('PT'); s.value = pt; s.dispatchEvent(new Event('change')); document.getElementById('XV').value = 3; document.getElementById('C').value = 10; document.getElementById('W').value = 2; return window.exeC(); }, p);
-    await page.waitForTimeout(500); const a = await ev(() => window.__an()); const s = await ev(() => window.__sts());
+    // the status line updates on the next animation frame, which can lag on a slow machine: wait for it, up to 5 s
+    await page.waitForTimeout(500); let s = ''; for (let i = 0; i < 25 && !/COMPLETE|SAVED|ERR/.test(s); i++) { s = await ev(() => window.__sts()); if (!/COMPLETE|SAVED|ERR/.test(s)) await page.waitForTimeout(200); } const a = await ev(() => window.__an());
     rec('Pattern cut: ' + p, /COMPLETE|SAVED/.test(s) && a.watertight && a.manifold?.ok && a.vol < 64000 && a.vol > 50000, { sts: s, vol: a.vol, tris: a.tris, genus: a.manifold?.genus, ms: Date.now()-t0 });
   }
   // emboss (negative depth)
