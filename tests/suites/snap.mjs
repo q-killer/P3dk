@@ -1,6 +1,8 @@
 // Snapping, measuring, lay on face, pick the cut, the right-click menu, the tool keys and the regrouped panels (Dec 22, 2026).
 // Points are found from the part's own box and turned into screen positions, so the checks don't depend on the window size.
-export default async ({ rec, load, ev, page, logs }) => {
+import path from 'path';
+export default async ({ rec, load, ev, page, logs, OUT, BROWSER }) => {
+  const pic = name => page.screenshot({ path: path.join(OUT, 'preview-' + BROWSER + '-' + name + '.png') }).catch(() => {}); // pictures for review, kept with the CI results
   const w = ms => page.waitForTimeout(ms);
   const safe = async (name, fn) => { try { await fn(); } catch (e) { rec(name, false, { threw: e.message }); } };
   const blur = () => ev(() => { document.activeElement?.blur?.(); document.body.focus(); });
@@ -52,6 +54,7 @@ export default async ({ rec, load, ev, page, logs }) => {
     await ev(() => window.startDrag({}, 'hole')); await page.mouse.click(840, 450); await w(200); await page.mouse.move(850, 450); await page.mouse.click(850, 450); await w(200);
     await ev(() => { window.cD1 = 6; window.cD2 = 10; window.updateCylPrv(); return window.runCylCut(); }); await w(700);
     const b = await box(); const c = [(b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, b.max[2]];
+    await ev(() => window.snapTool('measure')); { const s0 = await scr([c[0] + 3, c[1], c[2]]); await page.mouse.move(s0[0] + 1, s0[1]); await w(250); await pic('hole-center'); } await ev(() => window.snapTool('measure'));
     let r = await snap([c[0] + 3, c[1], c[2]], 1, 0); rec('Snap: the rim of a 6 mm hole snaps to its CENTER and reads Ø6', r?.t === 'center' && !r.fc && Math.abs(r.r * 2 - 6) < 0.1 && near3(r.p, c, 0.1), r);
     // A second hole snaps onto the first one's center (concentric), so the hole tool can follow existing holes
     await ev(() => window.startDrag({}, 'hole')); const s = await scr([c[0] + 3, c[1], c[2]]); await page.mouse.move(s[0] + 1, s[1]); await w(150);
@@ -66,6 +69,7 @@ export default async ({ rec, load, ev, page, logs }) => {
     let s = await scr([x0, y1, z1]); await page.mouse.click(s[0] + 3, s[1] + 3); s = await scr([x1, y1, z1]); await page.mouse.click(s[0] - 4, s[1] + 3); await w(200);
     const m = await ev(() => window.__snapState().m); const lab = await ev(() => !document.getElementById('msr').classList.contains('hi') && document.getElementById('msr').textContent);
     rec('Measure: M turns it on; two corners of the 40 mm cube measure 40.00 mm, all along X', on === 'measure' && m && Math.abs(m.d - 40) < .05 && Math.abs(m.dx - 40) < .05 && m.dy < .05 && m.dz < .05, { on, m, lab });
+    await ev(() => { document.querySelector('#pVis .pb').classList.remove('hi'); }); await pic('measure');
     rec('Measure: the result shows in a label on the part', !!lab && /40\.00 mm/.test(lab), { lab });
     s = await scr([x0 + 12, y1, z0 + 9]); await page.mouse.click(s[0], s[1]); s = await scr([x0 + 12, y0 + 14, z1]); await page.mouse.click(s[0], s[1]); await w(200);
     const a = await ev(() => window.__snapState().m); rec('Measure: two faces give the angle between them (top and front: 90°)', a && Math.abs(a.ang - 90) < .1, a);
@@ -84,7 +88,7 @@ export default async ({ rec, load, ev, page, logs }) => {
     // The T stands on its post; lay it on the end of its cap: the 40 mm cap then stands upright, so the part is 40 mm tall
     const b = await box(); const s = await scr([b.max[0], b.max[1] - 2.5, (b.min[2] + b.max[2]) / 2 + 2]);
     await ev(() => window.snapTool('lay')); await w(100); await page.mouse.move(s[0], s[1]); await w(150);
-    const lit = await ev(() => !!window.msh.children.find(o => o.isMesh));
+    const lit = await ev(() => !!window.msh.children.find(o => o.isMesh)); await pic('lay-on-face-hover');
     await page.mouse.click(s[0], s[1]); await w(500);
     const r = await ev(() => { const b = window.__box(), g = window.msh.geometry, P = g.attributes.position; let low = 0; for (let i = 0; i < P.count; i++) if (Math.abs(P.getY(i) - b.min[1]) < 1e-3) low++;
       return { h: +(b.max[1] - b.min[1]).toFixed(3), minY: +b.min[1].toFixed(4), low, undo: !document.getElementById('bU').disabled, an: window.__an(), sts: window.__sts() }; });

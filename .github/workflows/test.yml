@@ -50,6 +50,7 @@ jobs:
           name: results-${{ matrix.browser }}
           path: |
             tests/results/*.json
+            tests/results/preview-*.png
             tests/results/screen-diffs
             tests/golden/screens
           retention-days: 14
