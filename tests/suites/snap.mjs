@@ -106,7 +106,7 @@ export default async ({ rec, load, ev, page, logs, OUT, BROWSER }) => {
     const r = await ev(() => ({ sly: +document.getElementById('SLY').value, slx: +document.getElementById('SLX').value, ex: window._cutExact, prv: !!window.slicePrv, open: !document.querySelector('#pAdv .pb').classList.contains('hi'), sts: window.__sts() }));
     rec('Pick the cut: a click 10 mm up the side sets a flat cut there and opens the Occam Cleaver', r.ex?.ax === 'y' && Math.abs(r.ex.f - .25) < .01 && r.sly === 25 && r.slx === 100 && r.prv && r.open, r);
     await ev(() => window.applySlice(true)); await w(800); const a = await ev(() => window.__an());
-    rec('Pick the cut: KEEP A keeps the bottom 10 mm (16,000 mm³)', a.watertight && Math.abs(a.vol - 16000) < 40, { vol: a.vol, sts: await ev(() => window.__sts()) });
+    rec('Pick the cut: KEEP A keeps the bottom 10 mm (16,000 mm³, give or take a pixel of the click)', a.watertight && Math.abs(a.vol - 16000) < 200, { vol: a.vol, sts: await ev(() => window.__sts()) });
     await ev(() => { document.getElementById('cbPins').checked = true; });
   });
 
