@@ -34,6 +34,7 @@ node run.mjs fuzz         # one suite
 | tools | round edges, fillet corners, grow, shrink, TPMS lattices, STEP export, welded exports, glTF import, large-mesh decimation, Fibonacci Loom sliders, curve wrap, exclusion zones |
 | ui | keyboard shortcuts, every slash command, size lock, part rotation, right-click menu, camera feed, about box, material sliders, theme, CFD controls, closing a splat, the gear page, site files, saved session |
 | gcode | Wave Forge from an opened .gcode or .gco file, and Slice Forge download, brim, infill, walls, pattern and printer presets |
+| snap | the snap engine (vertex, mid, edge, face center, face, hole centers, filter, Alt, off), Measure, Lay on face, Pick the cut, the right-click menu actions, the tool keys and where each control sits in the panels |
 | sliders | every slider changes what it should (the part, the G-code, the files or the wind tunnel flow); the wind tunnel's air goes around the part and never inside; a new slider without a check fails |
 | screenshot | fixed views compared pixel by pixel with `golden/screens/<browser>-<system>/` |
 

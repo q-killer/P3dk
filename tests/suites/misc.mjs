@@ -32,7 +32,7 @@ export default async ({ rec, load, ev, near, page, downloads, logs, FIX }) => {
   await page.fill('#srch', '/stl'); await page.press('#srch', 'Enter'); await page.waitForTimeout(800);
   rec('Command palette: /stl exports', downloads.length > n, { sts: await sts() });
   await page.fill('#srch', 'hollow'); await ev(() => window.srh('hollow')); const vis = await ev(() => [...document.querySelectorAll('.pnl')].filter(p => p.style.display !== 'none').map(p => p.id));
-  rec('Search filters panels ("hollow")', vis.includes('pAdv') && vis.length <= 4, { visiblePanels: vis }); await ev(() => window.srh(''));
+  rec('Search filters panels ("hollow")', vis.includes('pShape') && vis.length <= 4, { visiblePanels: vis }); await ev(() => window.srh(''));
   // Visual toggles / theme / camera
   const before = logs.length; await ev(() => { window.tog('w'); window.tog('g'); window.tog('gr'); window.tog('s'); window.togT(); window.togT(); window.snapCam('top'); window.snapCam('iso'); document.getElementById('MC').value = '#ff0000'; window.syM(); });
   await page.waitForTimeout(800); const errs = logs.slice(before).filter(l => /error/i.test(l));

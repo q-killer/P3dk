@@ -52,7 +52,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:499;b
 #ui.col{transform:translateX(-100%)}
 #tog{position:fixed;top:14px;left:288px;z-index:11;background:var(--bl);border:1px solid var(--bh);color:var(--fg);padding:7px 9px;cursor:pointer;font:bold 12px 'Courier New';transition:all .3s}
 #tog.col{left:14px;background:rgba(0,0,0,.8)}
-#fh{position:fixed;bottom:14px;left:288px;z-index:11;display:flex;gap:5px;transition:left .3s}
+#fh{position:fixed;bottom:14px;left:288px;z-index:11;display:flex;gap:5px;transition:left .3s;flex-wrap:wrap;max-width:calc(100vw - 66px)}
 #fh button{background:var(--p);border:1px solid var(--bh);color:var(--fg);padding:8px 14px;cursor:pointer;font:bold 14px monospace;backdrop-filter:blur(5px)}
 #hdr{padding:8px 12px 6px;flex-shrink:0;border-bottom:1px solid var(--bl);background:linear-gradient(180deg,var(--bl) 0%,transparent 100%);display:flex;align-items:center;justify-content:space-between;gap:6px}
 #hdrT{cursor:pointer;flex:1}#hdrT h1{margin:0;font-size:13px;letter-spacing:2px;font-style:italic;color:var(--fg)}
@@ -89,6 +89,15 @@ select{width:100%;background:var(--bg);color:var(--dm);border:1px solid var(--bh
 .on{background:var(--bh)!important;border-color:var(--fg)!important;color:#fff!important}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px}
+/* ── SNAP · MEASURE · TOOL BAR ─────────────────────────────────────────── */
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:3px 0}.g5 .btn{padding:5px 1px;font-size:8.5px;letter-spacing:0}
+#fh button.hb{padding:8px 10px;font-size:13px;min-width:38px}#fh button.hb.on{background:var(--bh);border-color:var(--ac);color:#fff}
+#snapM{position:fixed;z-index:120;pointer-events:none;transform:translate(-50%,-50%);font:bold 10px 'Courier New';color:var(--ac);white-space:nowrap;text-shadow:0 0 4px #000}
+#snapM b{display:inline-block;width:14px;height:14px;line-height:12px;text-align:center;border:2px solid var(--ac);background:rgba(0,0,0,.35);margin-right:4px;vertical-align:middle}
+#snapM.vertex b{border-radius:0}#snapM.mid b{border-radius:0;transform:rotate(45deg)}#snapM.center b{border-radius:50%}#snapM.edge b{width:6px;height:6px;border-radius:50%}#snapM.face b{width:8px;height:8px;border-width:1px;border-color:var(--fg)}
+#msr{position:fixed;z-index:110;pointer-events:none;transform:translate(-50%,-130%);background:var(--p);border:1px solid var(--ac);color:var(--fg);font:bold 10px 'Courier New';padding:4px 7px;line-height:1.6;white-space:nowrap}
+#keys{position:fixed;z-index:2100;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--p);border:1px solid var(--bh);padding:12px 16px;font:11px 'Courier New';color:var(--fg);line-height:1.8;backdrop-filter:blur(8px);cursor:pointer;max-width:92vw}
+#keys kbd{display:inline-block;min-width:22px;padding:0 5px;border:1px solid var(--bh);color:var(--ac);text-align:center;margin-right:8px;font:bold 11px monospace}
 .fw{position:relative;overflow:hidden}.fw input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .cr{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--dm);cursor:pointer;padding:1px 0}.cr:hover{color:var(--fg)}
 .db{padding:6px 2px;border:1px solid;font-size:10px;font-weight:bold;text-align:center;cursor:grab;background:var(--bb)}.db:active{cursor:grabbing}
@@ -232,7 +241,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
 [
   'rstM','healMesh','doX','tog','syM','hollowMesh','applyTwist','prvSlice','applySlice','fitBed','prvFit','bedSet','bedPreset',
   'applyRounding','minkowskiOp','latticeOp','togSkin','togExcl','clrExcl','exeC','startDrag','togLock',
-  'togSnap','doU','doD','togPR','upS','uPrv','prvTwist','snapCam',
+  'togSnap','doU','doD','togPR','upS','uPrv','prvTwist','snapCam','snapTool','snapSet','ctxAct','keysBox',
   'scanOvh','genSup','rmvSup','topoRun','topoPreview','elongateDo','topoMerge','mrgSup',
   'startXRScan','stopXRScan','bakeXRMesh','loadSplat','splatToMesh','closeSplatViewer',
   'loadGcode','waveRun','waveDownload','waveClose','waveLayer',
@@ -248,6 +257,11 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
 <div id=fh>
   <button onclick="window.doU()" id=bU disabled title="Undo">&#8617;</button>
   <button onclick="window.doD()" id=bRd disabled title="Redo">&#8618;</button>
+  <button class=hb id=tbSnap onclick="window.snapSet('on')" title="Snap on or off (S)">&#x2316;</button>
+  <button class=hb id=tbMeasure onclick="window.snapTool('measure')" title="Measure (M)">&#x1F4CF;</button>
+  <button class=hb id=tbLay onclick="window.snapTool('lay')" title="Lay on face (F)">&#x2B07;</button>
+  <button class=hb id=tbCut onclick="window.snapTool('cut')" title="Pick the cut plane on the part (K)">&#x2702;</button>
+  <button class=hb id=tbKeys onclick="window.keysBox()" title="Keyboard shortcuts (?)">?</button>
 </div>
 <div id=tog onclick="window.togUI()">&lt;</div>
 <div id=ui>
@@ -283,8 +297,15 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
     </div>
   </div>
   <div class=pnl id=pVis>
-    <div class="ph cl" onclick="window.tP(this)"><span>&#955; VISUALS</span><span class=tg>&#961; &#949; &#955;</span><span class=ar>&#9658;</span></div>
+    <div class="ph cl" onclick="window.tP(this)"><span>&#955; VIEW + SNAP</span><span class=tg>CAMERA &bull; SNAP &bull; MEASURE &bull; LOOK</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
+      <div class=g4><button class=btn onclick="window.snapCam('front')" style="color:var(--ok)" title="Front view (1)">FRONT</button><button class=btn onclick="window.snapCam('top')" style="color:var(--ok)" title="Top view (2)">TOP</button><button class=btn onclick="window.snapCam('iso')" style="color:var(--ok)" title="Iso view (3)">ISO</button><button class=btn onclick="window.fitView()" style="color:var(--ok)" title="Fit the part in the view (0)">FIT</button></div>
+      <div class=r style="margin-top:4px"><span class=lb>&#x2316; SNAP TO</span><label class=cr style="margin:0 0 0 auto"><input type=checkbox id=cbSnapOn checked onchange="window.snapSet('on',this.checked)"> ON (S)</label></div>
+      <div class=g5 id=snapF><button class="btn on" data-k=v onclick="window.snapSet('v')" title="Corners and mesh points">&#x25A1; VERTEX</button><button class="btn on" data-k=m onclick="window.snapSet('m')" title="Middle of an edge">&#x25B3; MID</button><button class="btn on" data-k=c onclick="window.snapSet('c')" title="Center of a hole, a round edge or a flat face">&#x25CE; CENTER</button><button class="btn on" data-k=e onclick="window.snapSet('e')" title="Nearest point on a sharp edge">&#x2215; EDGE</button><button class="btn on" data-k=f onclick="window.snapSet('f')" title="Any point on the surface">&#x25AD; FACE</button></div>
+      <label class=cr><input type=checkbox id=cbSnap onchange="window.togSnap()"> &#x1F9F2; GRID SNAP (1 mm)</label>
+      <div class=g2><button class=btn id=bMeasure onclick="window.snapTool('measure')" title="Click two points, edges, hole centers or faces">[ &#x1F4CF; MEASURE (M) ]</button><button class=btn id=bLayFlat onclick="window.snapTool('lay')" title="Click a face: the part turns so that face sits on the bed">[ &#x2B07; LAY ON FACE (F) ]</button></div>
+      <div class="nt nh">Hold Alt to place a point without snapping. Right-click the part for more. ? lists the keys.</div>
+      <div class=dv></div>
       <div class=r><span class=lb>&#955; COLOR</span><input type=color id=MC value="#00e5ff" oninput="window.syM()"></div>
       <div class=r><span class=lb>&#961; METALNESS</span><span class=vl id=mnv>0.6</span></div><input type=range id=MN min=0 max=1 step=.05 value=.6 oninput="window.uS(this,'mnv');window.syM()">
       <div class=r><span class=lb>&#949; ROUGHNESS</span><span class=vl id=rgv>0.4</span></div><input type=range id=RG min=0 max=1 step=.05 value=.4 oninput="window.uS(this,'rgv');window.syM()">
@@ -317,30 +338,11 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <button class=btn id=bExcl onclick="window.togExcl()" disabled>[ &#x22A1; DRAW EXCL ]</button><button class="btn r2" id=bClrExcl onclick="window.clrExcl()" style="display:none">[ &#x2715; CLEAR EXCL ]</button>
     </div>
   </div>
-  <div class=pnl id=pAdv>
-    <div class="ph cl" onclick="window.tP(this)"><span>&#x2702; OCCAM CLEAVER</span><span class=tg>&#x03C4; &#x2200;</span><span class=ar>&#9658;</span></div>
+      <div class=dv></div>
+  <div class=pnl id=pShape>
+    <div class="ph cl" onclick="window.tP(this)"><span>&#x25C7; SHAPE</span><span class=tg>TWIST &bull; HOLLOW &bull; ROUND &bull; LATTICE</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
       <div class=r><span class=lb>&#x03C4; TWIST&deg;</span><span class=vl id=twtv>0</span></div><input type=range id=TWT min=-360 max=360 value=0 oninput="window.uS(this,'twtv');window.prvTwist()"><button class="btn m" onclick="window.applyTwist()">[ &#x1F300; APPLY TWIST ]</button>
-      <div class=dv></div>
-      <div class=r><span class=lb>&#x2702; X%</span><span class=vl id=slxv>100</span></div><input type=range id=SLX min=1 max=100 value=100 oninput="window.uS(this,'slxv');window.prvSlice()">
-      <div class=r><span class=lb>&#x2702; Y%</span><span class=vl id=slyv>100</span></div><input type=range id=SLY min=1 max=100 value=100 oninput="window.uS(this,'slyv');window.prvSlice()">
-      <div class=r><span class=lb>&#x2702; Z%</span><span class=vl id=slzv>100</span></div><input type=range id=SLZ min=1 max=100 value=100 oninput="window.uS(this,'slzv');window.prvSlice()">
-      <div class=r><span class=lb>&#x2295; CONNECTOR</span></div>
-      <div class=g2><select id=CONN_T onchange="window.connType(this.value)" title="How the two sides of each cut join"><option value=pin selected>PINS</option><option value=plug>PUSH-FIT PLUGS</option><option value=tenon>LOOSE TENONS</option><option value=magnet>MAGNET SOCKETS</option></select><select id=CONN_S onchange="window.connSave()" title="Square connectors can't turn in their sockets"><option value=round selected>ROUND</option><option value=square>SQUARE</option></select></div>
-      <div class=r><span class=lb id=pinDL>&#x2295; PIN &#x00F8; mm</span><span class=vl id=pinDV>4</span></div><input type=range id=PIN_D min=1 max=12 step=0.5 value=4 oninput="window.uS(this,'pinDV');window.connSave()">
-      <div class=r><span class=lb id=connLL>&#x2295; PIN LENGTH mm</span><span class=vl id=connLV>15</span></div><input type=range id=CONN_L min=1 max=40 step=0.5 value=15 oninput="window.uS(this,'connLV');window.connSave()">
-      <div class=r><span class=lb>&#x2295; COUNT PER CUT</span><span class=vl id=pinNV>2</span></div><input type=range id=PIN_N min=0 max=6 step=1 value=2 oninput="window.uS(this,'pinNV');window.connSave()">
-      <div class=r><span class=lb>&#x2295; FIT mm</span><span class=vl id=connFV>0.20</span></div><input type=range id=CONN_F min=0 max=0.6 step=0.05 value=0.2 oninput="window.uS(this,'connFV');window.connSave()" title="Gap between each connector and its socket, per side. 0.2 suits most printers; try 0.1 for a tighter fit or 0.3 if parts won't go together">
-      <label class=cr><input type=checkbox id=cbPins checked onchange="window.connSave()"> &#x2295; CONNECTORS ON CUTS</label>
-      <div id=connSt class="nt nh">Pins are printed on one side and go into holes in the other.</div>
-      <div class=g2 style="margin-top:4px"><button class="btn g" onclick="window.applySlice()">[ &#x1F52A; SLICE &#x2192; 2&#xD7; STL ]</button><button class=btn onclick="window.applySlice(true)">[ &#x1F52A; KEEP A ]</button></div>
-      <div class=dv></div>
-      <div class=r><span class=lb>&#x229E; PRINTER BED mm</span><span class=vl id=bedV>220&times;220&times;250</span></div>
-      <select id=BED_PR onchange="window.bedPreset(this.value)" style="width:100%" title="Saved in this browser"><option value="220,220,250" selected>MOST PRINTERS (220&times;220&times;250)</option><option value="256,256,256">Bambu Lab A1 / P1 / X1 / P2S</option><option value="250,220,270">Prusa CORE One</option><option value="250,210,220">Prusa MK4 / MK4S</option><option value="235,235,265">Elegoo Neptune 4 / 4 Pro</option><option value="180,180,180">MINI (A1 mini, Prusa MINI)</option><option value=custom>CUSTOM</option></select>
-      <div class=r style="margin-top:3px"><span class=lb>W</span><input type=number id=BED_W value=220 min=20 max=2000 oninput="window.bedSet(1)"><span class=lb>D</span><input type=number id=BED_D value=220 min=20 max=2000 oninput="window.bedSet(1)"><span class=lb>H</span><input type=number id=BED_H value=250 min=20 max=2000 oninput="window.bedSet(1)"></div>
-      <div class=r><span class=lb>&#x229F; EDGE GAP mm</span><span class=vl id=bedGV>5</span></div><input type=range id=BED_G min=0 max=20 step=1 value=5 oninput="window.uS(this,'bedGV');window.bedSet()">
-      <button class="btn g" onclick="window.fitBed()" title="Cuts the part into the fewest equal pieces that each fit the bed, with the connectors above, and downloads them as one ZIP">[ &#x229E; SPLIT TO FIT BED &#x2192; ZIP ]</button>
-      <div id=bedSt class="nt nh">Pieces follow the connector settings above.</div>
       <div class=dv></div>
       <div class=r><span class=lb>&#x25A1; HOLLOW / VASE &middot; WALL mm</span><span class=vl id=hlwv>2.0</span></div><input type=range id=HLW min=.5 max=10 step=.5 value=2 oninput="window.uS(this,'hlwv')">
       <div class=g2><button class=btn id=bOpenF onclick="window.pickOpen()" title="Then click the flat face to leave open, like the top of a vase or a cup">[ &#x2299; PICK OPEN FACE ]</button><button class="btn m" id=bHollow onclick="window.hollowMesh()">[ &#x25A1; HOLLOW ]</button></div>
@@ -362,8 +364,6 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
   <div class=pnl id=pElong>
     <div class="ph cl" onclick="window.tP(this)"><span>&#x2194; ELONGATE</span><span class=tg>&#x0394; STRETCH</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
-      <div class=g3 style="margin-bottom:4px"><button class=btn onclick="window.snapCam('front')" style="color:var(--ok)">&#x1F3A5; FRONT</button><button class=btn onclick="window.snapCam('top')" style="color:var(--ok)">&#x1F3A5; TOP</button><button class=btn onclick="window.snapCam('iso')" style="color:var(--ok)">&#x1F3A5; ISO</button></div>
-      <div class=dv></div>
       <div class=r><span class=lb>&#x0394; AXIS</span><div class=g3 style="flex:1;margin-left:6px"><button class="btn" id=elX onclick="window.elongateAxis='x';document.querySelectorAll('#elX,#elY,#elZ').forEach((b,i)=>b.classList.toggle('on',i===0));window.elongatePrv()">X</button><button class="btn on" id=elY onclick="window.elongateAxis='y';document.querySelectorAll('#elX,#elY,#elZ').forEach((b,i)=>b.classList.toggle('on',i===1));window.elongatePrv()">Y</button><button class="btn" id=elZ onclick="window.elongateAxis='z';document.querySelectorAll('#elX,#elY,#elZ').forEach((b,i)=>b.classList.toggle('on',i===2));window.elongatePrv()">Z</button></div></div>
       <div class=r><span class=lb>&#x00B1; MODE</span><div class=g2 style="flex:1;margin-left:6px"><button class="btn on" id=elModeStretch onclick="window.elongateMode='stretch';document.getElementById('elModeStretch').classList.add('on');document.getElementById('elModeCompress').classList.remove('on');window.elongatePrv()">&#x2194; STRETCH</button><button class=btn id=elModeCompress onclick="window.elongateMode='compress';document.getElementById('elModeCompress').classList.add('on');document.getElementById('elModeStretch').classList.remove('on');window.elongatePrv()">&#x2190;&#x2192; COMPR</button></div></div>
       <div class=r><span class=lb>&#x2113; AMOUNT mm</span><input type=number id=elOMM value=10 min=0.5 max=500 step=0.5 style="width:54px" oninput="document.getElementById('EL_O').value=Math.min(100,+this.value);window.uS(document.getElementById('EL_O'),'elOv');window.elongatePrv()"></div>
@@ -372,6 +372,31 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>% POSITION</span><span class=vl id=elPv>50</span></div><input type=range id=EL_P min=5 max=95 step=5 value=50 oninput="window.uS(this,'elPv');window.elongatePrv()">
       <div id=elDimPrv class="nt hi" style="color:var(--ac);text-align:center"></div>
       <button class="btn y" onclick="window.elongateDo()">[ &#x2194; APPLY ]</button>
+    </div>
+  </div>
+  <div class=pnl id=pAdv>
+    <div class="ph cl" onclick="window.tP(this)"><span>&#x2702; OCCAM CLEAVER</span><span class=tg>CUT &bull; CONNECT &bull; BED FIT</span><span class=ar>&#9658;</span></div>
+    <div class="pb hi">
+      <div class=r><span class=lb>&#x2702; X%</span><span class=vl id=slxv>100</span></div><input type=range id=SLX min=1 max=100 value=100 oninput="window.uS(this,'slxv');window.prvSlice()">
+      <div class=r><span class=lb>&#x2702; Y%</span><span class=vl id=slyv>100</span></div><input type=range id=SLY min=1 max=100 value=100 oninput="window.uS(this,'slyv');window.prvSlice()">
+      <div class=r><span class=lb>&#x2702; Z%</span><span class=vl id=slzv>100</span></div><input type=range id=SLZ min=1 max=100 value=100 oninput="window.uS(this,'slzv');window.prvSlice()">
+      <button class=btn id=bCutPick onclick="window.snapTool('cut')" title="Then click the part: the cut goes through that point, parallel to the face you click. Snaps to corners, edges and hole centers">[ &#x2316; PICK THE CUT ON THE PART (K) ]</button>
+      <div class=r><span class=lb>&#x2295; CONNECTOR</span></div>
+      <div class=g2><select id=CONN_T onchange="window.connType(this.value)" title="How the two sides of each cut join"><option value=pin selected>PINS</option><option value=plug>PUSH-FIT PLUGS</option><option value=tenon>LOOSE TENONS</option><option value=magnet>MAGNET SOCKETS</option></select><select id=CONN_S onchange="window.connSave()" title="Square connectors can't turn in their sockets"><option value=round selected>ROUND</option><option value=square>SQUARE</option></select></div>
+      <div class=r><span class=lb id=pinDL>&#x2295; PIN &#x00F8; mm</span><span class=vl id=pinDV>4</span></div><input type=range id=PIN_D min=1 max=12 step=0.5 value=4 oninput="window.uS(this,'pinDV');window.connSave()">
+      <div class=r><span class=lb id=connLL>&#x2295; PIN LENGTH mm</span><span class=vl id=connLV>15</span></div><input type=range id=CONN_L min=1 max=40 step=0.5 value=15 oninput="window.uS(this,'connLV');window.connSave()">
+      <div class=r><span class=lb>&#x2295; COUNT PER CUT</span><span class=vl id=pinNV>2</span></div><input type=range id=PIN_N min=0 max=6 step=1 value=2 oninput="window.uS(this,'pinNV');window.connSave()">
+      <div class=r><span class=lb>&#x2295; FIT mm</span><span class=vl id=connFV>0.20</span></div><input type=range id=CONN_F min=0 max=0.6 step=0.05 value=0.2 oninput="window.uS(this,'connFV');window.connSave()" title="Gap between each connector and its socket, per side. 0.2 suits most printers; try 0.1 for a tighter fit or 0.3 if parts won't go together">
+      <label class=cr><input type=checkbox id=cbPins checked onchange="window.connSave()"> &#x2295; CONNECTORS ON CUTS</label>
+      <div id=connSt class="nt nh">Pins are printed on one side and go into holes in the other.</div>
+      <div class=g2 style="margin-top:4px"><button class="btn g" onclick="window.applySlice()">[ &#x1F52A; SLICE &#x2192; 2&#xD7; STL ]</button><button class=btn onclick="window.applySlice(true)">[ &#x1F52A; KEEP A ]</button></div>
+      <div class=dv></div>
+      <div class=r><span class=lb>&#x229E; PRINTER BED mm</span><span class=vl id=bedV>220&times;220&times;250</span></div>
+      <select id=BED_PR onchange="window.bedPreset(this.value)" style="width:100%" title="Saved in this browser"><option value="220,220,250" selected>MOST PRINTERS (220&times;220&times;250)</option><option value="256,256,256">Bambu Lab A1 / P1 / X1 / P2S</option><option value="250,220,270">Prusa CORE One</option><option value="250,210,220">Prusa MK4 / MK4S</option><option value="235,235,265">Elegoo Neptune 4 / 4 Pro</option><option value="180,180,180">MINI (A1 mini, Prusa MINI)</option><option value=custom>CUSTOM</option></select>
+      <div class=r style="margin-top:3px"><span class=lb>W</span><input type=number id=BED_W value=220 min=20 max=2000 oninput="window.bedSet(1)"><span class=lb>D</span><input type=number id=BED_D value=220 min=20 max=2000 oninput="window.bedSet(1)"><span class=lb>H</span><input type=number id=BED_H value=250 min=20 max=2000 oninput="window.bedSet(1)"></div>
+      <div class=r><span class=lb>&#x229F; EDGE GAP mm</span><span class=vl id=bedGV>5</span></div><input type=range id=BED_G min=0 max=20 step=1 value=5 oninput="window.uS(this,'bedGV');window.bedSet()">
+      <button class="btn g" onclick="window.fitBed()" title="Cuts the part into the fewest equal pieces that each fit the bed, with the connectors above, and downloads them as one ZIP">[ &#x229E; SPLIT TO FIT BED &#x2192; ZIP ]</button>
+      <div id=bedSt class="nt nh">Pieces follow the connector settings above.</div>
     </div>
   </div>
   <div class=pnl id=pCyl>
@@ -383,7 +408,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r><span class=lb>&#x00F8; mm</span><input type=number id=cylDiaIn value=6 min=0.5 max=100 step=0.5 style="width:50px" oninput="window.cD1=Math.max(0.2,+this.value);window.updateCylPrv&&window.updateCylPrv()"><span class=lb style="margin-left:4px">&#x2113; mm</span><input type=number id=cylDepIn value=10 min=0.5 max=200 step=0.5 style="width:50px" oninput="window.cD2=Math.max(0.5,+this.value);window.updateCylPrv&&window.updateCylPrv()"></div>
       <div class=r><span class=lb>&#x00F8; LIVE</span><span class=vl id=codv>6.0</span><span class=lb style="margin-left:8px">&#x2113; LIVE</span><span class=vl id=clnv>10.0</span></div>
       <div class=dv></div>
-      <label class=cr><input type=checkbox id=cbSnap onchange="window.togSnap()"> &#x1F9F2; GRID SNAP</label><label class=cr><input type=checkbox id=cbCylFaceSnap checked> &#x25CE; CENTER SNAP</label>
+      <label class=cr><input type=checkbox id=cbCylFaceSnap checked> &#x25CE; CENTER SNAP</label>
       <div id=cylDistNote class="nt hi" style="color:var(--ac)"></div>
     </div>
   </div>
@@ -521,12 +546,19 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
   <div id=hudI><span id=h0></span><span id=h1></span></div>
   <div id=vc><div id=vcW></div><button id=vca onclick="window.togPR()" title="Part Rotation">&#9875;</button></div>
 </div>
-<div id=hnt>&#x2316;=FACE &middot; &#x2295;CTRL=ADD &middot; SPC=&#x26A1; &middot; SCROLL=PATTERN</div>
+<div id=hnt>&#x2316;=FACE &middot; &#x2295;CTRL=ADD &middot; SPC=&#x26A1; &middot; SCROLL=PATTERN &middot; M=MEASURE &middot; F=FLAT &middot; ?=KEYS</div>
 <div id=meas class=hi></div>
 <div id=ctx>
-  <button class=cb onclick="window.ctxAct&&window.ctxAct('align')">&#x25CE; ALIGN VIEW</button>
-  <button class=cb onclick="window.ctxAct&&window.ctxAct('heal')">&#x2295; HEAL FLUSH</button>
+  <button class=cb onclick="window.ctxAct('lay')">&#x2B07; LAY ON THIS FACE</button>
+  <button class=cb onclick="window.ctxAct('cut')">&#x2702; CUT HERE</button>
+  <button class=cb onclick="window.ctxAct('measure')">&#x1F4CF; MEASURE FROM HERE</button>
+  <button class=cb onclick="window.ctxAct('align')">&#x25CE; ALIGN VIEW (LOOK AT FACE)</button>
+  <button class=cb onclick="window.ctxAct('fit')">&#x2302; FIT VIEW</button>
+  <button class=cb onclick="window.ctxAct('heal')">&#x2295; HEAL</button>
 </div>
+<div id=snapM class=hi></div>
+<div id=msr class=hi></div>
+<div id=keys class=hi onclick="this.classList.add('hi')"></div>
 <div id=ab class=hi onclick="window.togA()">
   <canvas id=abC></canvas>
   <div class=abx onclick="event.stopPropagation()">
@@ -1382,8 +1414,10 @@ window.applyTwist=async()=>{
 window.prvSlice=()=>{
   if(window.slicePrv){sc.remove(window.slicePrv);window.slicePrv.geometry.dispose();window.slicePrv=null}
   if(!msh)return;const px=+($('SLX')||{value:100}).value/100,py=+($('SLY')||{value:100}).value/100,pz=+($('SLZ')||{value:100}).value/100;if(px===1&&py===1&&pz===1)return;
+  // A cut picked on the part keeps its exact place until its slider is moved
+  const cx=window._cutExact,ex=a=>cx&&cx.ax===a&&M.round(cx.f*100)===M.round({x:px,y:py,z:pz}[a]*100)?cx.f:{x:px,y:py,z:pz}[a];
   msh.geometry.computeBoundingBox();const bb=msh.geometry.boundingBox;
-  const sw=new T.Vector3((bb.max.x-bb.min.x)*px,(bb.max.y-bb.min.y)*py,(bb.max.z-bb.min.z)*pz);
+  const sw=new T.Vector3((bb.max.x-bb.min.x)*ex('x'),(bb.max.y-bb.min.y)*ex('y'),(bb.max.z-bb.min.z)*ex('z'));
   const sg=new T.BoxGeometry(sw.x||.01,sw.y||.01,sw.z||.01);sg.translate(bb.min.x+sw.x/2,bb.min.y+sw.y/2,bb.min.z+sw.z/2);
   window.slicePrv=new T.Mesh(sg,new T.MeshBasicMaterial({color:0x00ffff,wireframe:true,transparent:true,opacity:.4}));window.slicePrv.applyMatrix4(msh.matrixWorld);sc.add(window.slicePrv);
 };
@@ -1997,7 +2031,8 @@ const updCylPrv=()=>{
   if(cMesh){sc.remove(cMesh);cMesh.geometry.dispose();cMesh=null}
   if(!cWn||!cWp)return;
   // Face-center snap: if enabled, snap placement to face centroid
-  if(($('cbCylFaceSnap')||{checked:true}).checked&&cylFd){
+  if(window.__cylSnap&&cylFd)cWp.copy(window.__cylSnap); // snapped to a hole's center or an edge's middle
+  else if(($('cbCylFaceSnap')||{checked:true}).checked&&cylFd){
     // Snap cWp to the centroid of the selected face data
     const cx=(cylFd.b.minU+cylFd.b.maxU)/2,cy=(cylFd.b.minV+cylFd.b.maxV)/2;
     cWp.copy(cylFd.wp.clone()
@@ -2065,7 +2100,7 @@ const runCylCut=async()=>{
 };
 window.runCylCut=runCylCut;
 window.togSnap=()=>{isSnap=!isSnap;if($('cbSnap'))$('cbSnap').checked=isSnap};
-window.startDrag=(e,mode)=>{
+window.startDrag=(e,mode)=>{window.__cylSnap=null;
   if(!msh){sS('> LOAD A MESH FIRST');return}
   cMode=mode;cylState=1;ct.enabled=false;
   sS('> CLICK FACE TO PLACE '+mode.toUpperCase());
@@ -2674,14 +2709,15 @@ window.snapCam=(view)=>{const dist=cm.position.distanceTo(ct.target)||150,tp=ct.
 const ray=new T.Raycaster(),ms=new T.Vector2();
 let isDragMesh=false,meshDragLast={x:0,y:0};
 window.addEventListener('pointerdown',e=>{
+  if(e.target.closest('#ctx'))return;
   $('ctx').style.display='none';
-  if(e.target.closest('#ui')||e.target.closest('#hud')||e.target.closest('#ab')||e.target.closest('#fh')||e.button!==0)return;
+  if(e.target.closest('#ui')||e.target.closest('#hud')||e.target.closest('#ab')||e.target.closest('#fh')||e.target.closest('#keys')||e.button!==0)return;
   if(!msh)return;
   if(isPartRot){isDragMesh=true;meshDragLast.x=e.clientX;meshDragLast.y=e.clientY;return}
   ms.x=(e.clientX/innerWidth)*2-1;ms.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(ms,cm);
   if(cylState===1){
     const h=ray.intersectObject(msh);
-    if(h.length){cylFd=getFaceData(h[0],false);if(cylFd){cWn=cylFd.wn;cWp=cylFd.wp.clone();dragStart=cWp.clone();dragPlane=new T.Plane().setFromNormalAndCoplanarPoint(cWn,cWp);cylState=2;ct.enabled=false;cD1=6;cD2=10;updCylPrv();sS('> MOVE MOUSE ON FACE → DIAMETER  |  CLICK TO LOCK')}}
+    if(h.length){cylFd=getFaceData(h[0],false);if(cylFd){cWn=cylFd.wn;cWp=cylFd.wp.clone();window.__cylSnap=window.__snapHole?.(e,h[0])||null;if(window.__cylSnap)cWp.copy(window.__cylSnap);dragStart=cWp.clone();dragPlane=new T.Plane().setFromNormalAndCoplanarPoint(cWn,cWp);cylState=2;ct.enabled=false;cD1=6;cD2=10;updCylPrv();sS('> MOVE MOUSE ON FACE → DIAMETER  |  CLICK TO LOCK')}}
     return;
   }
   if(cylState===2){cylState=3;ct.enabled=false;sS('> MOVE UP/DOWN → DEPTH  |  CLICK TO CUT');return}
@@ -2699,6 +2735,7 @@ window.loomVis=loomVis;
 const loomPick=e=>{
   if(!msh)return;ms.x=(e.clientX/innerWidth)*2-1;ms.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(ms,cm);
   if(window.openPick){window.openPickAt(ray);return}
+  if(window.__snapToolOn?.()){window.__snapClick(e);return}
   if(!loomOpen())return;
   for(let i=0;i<selFaces.length;i++){if(selFaces[i].fM&&ray.intersectObject(selFaces[i].fM).length){const f=selFaces.splice(i,1)[0];if(f.fM){sc.remove(f.fM);f.fM.geometry.dispose()}if(f.ol){sc.remove(f.ol);f.ol.geometry.dispose()}if(f.prv)sc.remove(f.prv);(f.em||[]).forEach(m=>{sc.remove(m);m.geometry.dispose()});if(!selFaces.length){$('XCT').disabled=1;$('bExcl').disabled=1}loomMsg();return}}
   const h=ray.intersectObject(msh);if(!h.length)return;
@@ -2723,7 +2760,7 @@ const loomMsg=()=>{const n=selFaces.length,el=$('loomSt');const t=n?`${n} face${
 window.addEventListener('pointerup',e=>{const d=pickDown;pickDown=null;if(!d||e.button!==0)return;if(M.hypot(e.clientX-d.x,e.clientY-d.y)>6)return;loomPick({clientX:e.clientX,clientY:e.clientY,ctrl:d.ctrl})});
 window.addEventListener('pointermove',e=>{
   if(isDragMesh&&msh){const dx=e.clientX-meshDragLast.x,dy=e.clientY-meshDragLast.y;msh.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),dx*.01));msh.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),dy*.01));meshDragLast.x=e.clientX;meshDragLast.y=e.clientY;return}
-  if(cylState===1){ms.x=(e.clientX/innerWidth)*2-1;ms.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(ms,cm);const h=ray.intersectObject(msh);if(h.length){cylFd=getFaceData(h[0],false);if(cylFd){cWn=cylFd.wn;cWp=cylFd.wp.clone()}}updCylPrv()}
+  if(cylState===1){ms.x=(e.clientX/innerWidth)*2-1;ms.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(ms,cm);const h=ray.intersectObject(msh);if(h.length){cylFd=getFaceData(h[0],false);if(cylFd){cWn=cylFd.wn;cWp=cylFd.wp.clone();window.__cylSnap=window.__snapHole?.(e,h[0])||null}}updCylPrv()}
   else if(cylState===2){
     // Diameter: distance from placement point on face plane
     ms.x=(e.clientX/innerWidth)*2-1;ms.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(ms,cm);
@@ -2766,6 +2803,185 @@ window.addEventListener('keydown',e=>{
   if(cylState===3&&e.key==='Enter'){if(kbBuf){cD3=parseFloat(kbBuf)||cD3;kbBuf=''}runCylCut()}
 });
 window.addEventListener('keyup',e=>window.fKeys[e.key]=false);
+window.addEventListener('blur',()=>{window.fKeys={}});
+// ── SNAP · MEASURE · LAY ON FACE · PICK THE CUT · RIGHT-CLICK MENU · KEYS ───────────
+// One snap engine for every tool that picks a point on the part (CAD-style: vertex, midpoint, center, edge, face).
+// snpData builds, once per geometry, the welded vertices, the flat regions (coplanar triangles) with their centers,
+// and the sharp edges (between faces more than 20 degrees apart, or open edges). snapAt turns the cursor into the best snap.
+const SNP={on:true,f:{v:1,m:1,c:1,e:1,f:1},px:12};
+try{const q=JSON.parse(localStorage.getItem('p3dk.snap')||'null');if(q){SNP.on=q.on!==false;Object.assign(SNP.f,q.f||{})}}catch(e){}
+const SNP_N={v:'VERTEX',m:'MID',c:'CENTER',e:'EDGE',f:'FACE'};
+const snpUI=()=>{if($('cbSnapOn'))$('cbSnapOn').checked=SNP.on;$('tbSnap')?.classList.toggle('on',SNP.on);document.querySelectorAll('#snapF [data-k]').forEach(b=>b.classList.toggle('on',!!SNP.f[b.dataset.k]))};
+window.snapSet=(k,v)=>{if(k==='on')SNP.on=v===undefined?!SNP.on:!!v;else if(k in SNP.f)SNP.f[k]=SNP.f[k]?0:1;
+  try{localStorage.setItem('p3dk.snap',JSON.stringify({on:SNP.on,f:SNP.f}))}catch(e){}
+  snpUI();sS('> \u2316 SNAP '+(SNP.on?'ON: '+Object.keys(SNP.f).filter(x=>SNP.f[x]).map(x=>SNP_N[x]).join(' '):'OFF'))};
+window.__snap=SNP;snpUI();
+const snpCache=new WeakMap();
+const snpData=g=>{let d=snpCache.get(g);if(d)return d;
+  const P=g.attributes.position,nt=P.count/3|0;d={nt,big:nt>300000};snpCache.set(g,d);if(d.big||!nt)return d;
+  const vid=new Int32Array(P.count),key=new Map(),vx=[];let nv=0;
+  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),k=M.round(x*1e3)+','+M.round(y*1e3)+','+M.round(z*1e3);let id=key.get(k);if(id===undefined){id=nv++;key.set(k,id);vx.push(x,y,z)}vid[i]=id}
+  const tn=new Float32Array(nt*3),ta=new Float32Array(nt),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
+  for(let t=0;t<nt;t++){a.fromBufferAttribute(P,t*3);b.fromBufferAttribute(P,t*3+1).sub(a);c.fromBufferAttribute(P,t*3+2).sub(a);b.cross(c);const l=b.length();ta[t]=l/2;if(l>0)b.divideScalar(l);tn[t*3]=b.x;tn[t*3+1]=b.y;tn[t*3+2]=b.z}
+  const ek=(t,k)=>{const p=vid[t*3+k],q=vid[t*3+(k+1)%3];return p<q?p*nv+q:q*nv+p},em=new Map();
+  for(let t=0;t<nt;t++)for(let k=0;k<3;k++){if(vid[t*3+k]===vid[t*3+(k+1)%3])continue;const e=ek(t,k),l=em.get(e);if(l)l.push(t);else em.set(e,[t])}
+  // Flat regions: triangles joined across an edge when they share a plane (normals within ~2.5 degrees, 0.05 mm)
+  const reg=new Int32Array(nt).fill(-1),rs=[];
+  for(let t0=0;t0<nt;t0++){if(reg[t0]>=0)continue;const r=rs.length,nx=tn[t0*3],ny=tn[t0*3+1],nz=tn[t0*3+2],d0=nx*P.getX(t0*3)+ny*P.getY(t0*3)+nz*P.getZ(t0*3),st=[t0];reg[t0]=r;
+    let A=0,cx=0,cy=0,cz=0,cnt=0;
+    while(st.length){const t=st.pop(),w=ta[t];A+=w;cnt++;for(let j=0;j<3;j++){cx+=w*P.getX(t*3+j)/3;cy+=w*P.getY(t*3+j)/3;cz+=w*P.getZ(t*3+j)/3}
+      for(let k=0;k<3;k++)for(const u of em.get(ek(t,k))||[]){if(reg[u]>=0||tn[u*3]*nx+tn[u*3+1]*ny+tn[u*3+2]*nz<.999)continue;
+        let ok=true;for(let j=0;j<3;j++)if(M.abs(nx*P.getX(u*3+j)+ny*P.getY(u*3+j)+nz*P.getZ(u*3+j)-d0)>.05){ok=false;break}
+        if(ok){reg[u]=r;st.push(u)}}}
+    rs.push({A,c:A>0?[cx/A,cy/A,cz/A]:[P.getX(t0*3),P.getY(t0*3),P.getZ(t0*3)],n:[nx,ny,nz],cnt})}
+  // Sharp edges: open, non-manifold, or between regions that meet at more than 20 degrees
+  const fv=[];for(const[e,l]of em){let f=l.length!==2;if(!f){const[s,u]=l;f=reg[s]!==reg[u]&&tn[s*3]*tn[u*3]+tn[s*3+1]*tn[u*3+1]+tn[s*3+2]*tn[u*3+2]<.94}
+    if(f){const p=M.floor(e/nv);fv.push(p,e-p*nv)}}
+  d.vx=new Float32Array(vx);d.fv=new Int32Array(fv);d.ne=fv.length/2;d.reg=reg;d.rs=rs;d.arc=new Map();
+  const adj=new Map();for(let i=0;i<d.ne;i++)for(const v of[d.fv[i*2],d.fv[i*2+1]]){let l=adj.get(v);if(!l)adj.set(v,l=[]);l.push(i)}d.adj=adj;
+  return d};
+// Circle through three points: center, radius and plane normal (null when they're in a line)
+const snpCirc=(a,b,c)=>{const ab=b.clone().sub(a),ac=c.clone().sub(a),n=ab.clone().cross(ac),n2=n.lengthSq();if(n2<1e-12)return null;
+  const o=n.clone().cross(ab).multiplyScalar(ac.lengthSq()).add(ac.clone().cross(n).multiplyScalar(ab.lengthSq())).divideScalar(2*n2);return{c:a.clone().add(o),r:o.length(),n:n.normalize()}};
+// snpArc: does sharp edge i0 belong to a round edge (a hole, a boss, a fillet's rim)? Walks the sharp edges from both ends while
+// they keep turning by 0.5 to 46 degrees, then checks every point lies on one circle. Gives its center, radius and points.
+const snpArc=(d,i0)=>{if(d.arc.has(i0))return d.arc.get(i0);const V=d.vx,F=d.fv,P3=v=>new T.Vector3(V[v*3],V[v*3+1],V[v*3+2]);
+  const walk=(from,v)=>{const out=[];let i=i0;for(let s=0;s<180;s++){const dir=P3(v).sub(P3(from)).normalize();let bj=-1,bw=-1,ba=9;
+      for(const j of d.adj.get(v)||[]){if(j===i)continue;const w=F[j*2]===v?F[j*2+1]:F[j*2],an=M.acos(M.max(-1,M.min(1,dir.dot(P3(w).sub(P3(v)).normalize()))));if(an<ba){ba=an;bj=j;bw=w}}
+      if(bj<0||ba<.009||ba>.8||bj===i0)return{out,closed:bj===i0};out.push(bw);from=v;v=bw;i=bj}return{out,closed:false}};
+  const p=F[i0*2],q=F[i0*2+1],fw=walk(p,q);let ids=[p,q,...fw.out];if(!fw.closed)ids=[...walk(q,p).out.reverse(),...ids];
+  let res=null;const n=ids.length;
+  if(n>=5){const pts=ids.map(P3),k=fw.closed?[0,n/3|0,2*n/3|0]:[0,n>>1,n-1],ci=snpCirc(pts[k[0]],pts[k[1]],pts[k[2]]);
+    if(ci&&ci.r>0&&pts.every(x=>M.abs(x.distanceTo(ci.c)-ci.r)<ci.r*.03+.01&&M.abs(x.clone().sub(ci.c).dot(ci.n))<ci.r*.03+.01)){
+      // it has to turn far enough to be a round edge, not a gentle bend: at least 60 degrees
+      const a0=pts[0].clone().sub(ci.c),a1=pts[n-1].clone().sub(ci.c);if(fw.closed||n>=8||a0.angleTo(a1)>1.05)res={c:ci.c,r:ci.r,n:ci.n,pts,closed:fw.closed}}}
+  d.arc.set(i0,res);return res};
+// snapAt: the best snap under the screen point (cx, cy). alt = place a plain point on the surface, no snapping.
+// Returns {t: vertex|mid|center|edge|face, p: world point, n: world normal of the face under the cursor, hit, seg|ring|r}
+const snapAt=(cx,cy,alt)=>{if(!msh)return null;ms.x=(cx/innerWidth)*2-1;ms.y=-(cy/innerHeight)*2+1;ray.setFromCamera(ms,cm);const h=ray.intersectObject(msh)[0];if(!h)return null;
+  msh.updateMatrixWorld(true);const mw=msh.matrixWorld,wn=h.face.normal.clone().applyMatrix3(new T.Matrix3().getNormalMatrix(mw)).normalize();
+  const sc0=M.max(M.abs(msh.scale.x),M.abs(msh.scale.y),M.abs(msh.scale.z))||1,W=p=>p.clone().applyMatrix4(mw);
+  const face={t:'face',p:h.point.clone(),n:wn,hit:h};if(isSnap)face.p.set(M.round(face.p.x),M.round(face.p.y),M.round(face.p.z));
+  if(alt||!SNP.on)return face;
+  const d=snpData(msh.geometry),F=SNP.f,tol=SNP.px*2*h.distance*M.tan(cm.fov*M.PI/360)/innerHeight/sc0,pL=msh.worldToLocal(h.point.clone());
+  let bv=null,dv=tol,bm=null,dm=tol,be=null,de=tol,ei=-1,seg=null,mseg=null;
+  const P=msh.geometry.attributes.position,q=new T.Vector3();
+  for(let j=0;j<3;j++){q.fromBufferAttribute(P,h.faceIndex*3+j);const x=q.distanceTo(pL);if(x<dv){dv=x;bv=q.clone()}}
+  if(d.ne){const V=d.vx,E=d.fv,a=new T.Vector3(),b=new T.Vector3(),ab=new T.Vector3(),cp=new T.Vector3();
+    for(let i=0;i<d.ne;i++){const p=E[i*2]*3,r=E[i*2+1]*3;a.set(V[p],V[p+1],V[p+2]);b.set(V[r],V[r+1],V[r+2]);ab.subVectors(b,a);const L2=ab.lengthSq();
+      const t=L2>0?M.max(0,M.min(1,cp.subVectors(pL,a).dot(ab)/L2)):0;cp.copy(a).addScaledVector(ab,t);const x=cp.distanceTo(pL);if(x>tol)continue;
+      if(x<de){de=x;be=cp.clone();ei=i;seg=[a.clone(),b.clone()]}
+      for(const y of[a,b]){const z=y.distanceTo(pL);if(z<dv){dv=z;bv=y.clone()}}
+      if(L2>36*tol*tol){const m=a.clone().add(b).multiplyScalar(.5),z=m.distanceTo(pL);if(z<dm){dm=z;bm=m;mseg=[a.clone(),b.clone()]}}}}
+  const arc=ei>=0&&F.c?snpArc(d,ei):null;
+  // On a round edge the center wins over its many little vertices, except at the corner where an open arc ends
+  const arcEnd=arc&&bv&&!arc.closed&&M.min(bv.distanceTo(arc.pts[0]),bv.distanceTo(arc.pts[arc.pts.length-1]))<1e-6;
+  if(F.v&&bv&&(!arc||arcEnd))return{t:'vertex',p:W(bv),n:wn,hit:h};
+  if(arc)return{t:'center',p:W(arc.c),n:wn,hit:h,r:arc.r*sc0,ring:arc.pts.map(W),closed:arc.closed,an:arc.n.clone().transformDirection(mw)};
+  if(F.m&&bm)return{t:'mid',p:W(bm),n:wn,hit:h,seg:mseg.map(W)};
+  if(F.e&&be)return{t:'edge',p:W(be),n:wn,hit:h,seg:seg.map(W)};
+  if(F.c&&d.rs){const R=d.rs[d.reg[h.faceIndex]];if(R&&R.cnt>1){const c=new T.Vector3(...R.c);if(c.distanceTo(pL)<tol*1.5)return{t:'center',p:W(c),n:wn,hit:h,fc:1}}}
+  return F.f?face:null};
+window.snapAt=snapAt;
+// ── Snap marker and edge highlight ─────────────────────────────────────────────────────
+const snpLn=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xff00ff,depthTest:false,transparent:true,opacity:.95}));snpLn.renderOrder=9;snpLn.visible=false;snpLn.raycast=()=>{};sc.add(snpLn);
+let snpHl=null,snpHlR=-1,hov=null,snapT=null;
+const scr=p=>{const v=p.clone().project(cm);return{x:(v.x+1)/2*innerWidth,y:(1-v.y)/2*innerHeight,ok:v.z<1}};
+const fmt=x=>(M.abs(x)<.005?0:x).toFixed(2);
+const snpLabel=r=>r.t==='center'?(r.r?'CENTER \u00d8'+fmt(2*r.r):'FACE CENTER'):SNP_N[{vertex:'v',mid:'m',edge:'e',face:'f'}[r.t]];
+const snpHlClear=()=>{if(snpHl){snpHl.parent?.remove(snpHl);snpHl.geometry.dispose();snpHl=null;snpHlR=-1}};
+const snpShow=r=>{hov=r;const m=$('snapM');if(!m)return;
+  if(!r){m.classList.add('hi');snpLn.visible=false;snpHlClear();return}
+  m.className=r.t==='center'?'center':r.t;m.innerHTML='<b></b>'+snpLabel(r);
+  const pts=r.ring?(r.closed?[...r.ring,r.ring[0]]:r.ring):r.seg;
+  if(pts){snpLn.geometry.dispose();snpLn.geometry=new T.BufferGeometry().setFromPoints(pts);snpLn.visible=true}else snpLn.visible=false;
+  // Lay on face lights up the whole flat face it would put on the bed
+  if(snapT==='lay'&&msh){const d=snpData(msh.geometry),ri=d.reg?d.reg[r.hit.faceIndex]:-1;
+    if(ri!==snpHlR||snpHl?.parent!==msh){snpHlClear();if(ri>=0){const P=msh.geometry.attributes.position,a=[];for(let t=0;t<d.nt;t++)if(d.reg[t]===ri)for(let j=0;j<3;j++)a.push(P.getX(t*3+j),P.getY(t*3+j),P.getZ(t*3+j));
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));snpHl=new T.Mesh(g,new T.MeshBasicMaterial({color:window.iL?0xff6a00:0xffaa00,transparent:true,opacity:.55,side:2,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));snpHl.raycast=()=>{};msh.add(snpHl);snpHlR=ri}}}
+  else snpHlClear()};
+const snpPos=()=>{const m=$('snapM');if(!m||!hov||m.classList.contains('hi'))return;const s=scr(hov.p);m.style.left=s.x+'px';m.style.top=s.y+'px'};
+// ── Tool state: measure, lay on face, pick the cut ──────────────────────────────────────
+const TB=[['measure','tbMeasure','bMeasure'],['lay','tbLay','bLayFlat'],['cut','tbCut','bCutPick']];
+const tbUI=()=>TB.forEach(([t,...ids])=>ids.forEach(id=>$(id)?.classList.toggle('on',snapT===t)));
+const SNP_TIP={measure:'> \ud83d\udccf MEASURE: CLICK TWO POINTS, EDGES, HOLE CENTERS OR FACES \u00b7 ESC ENDS',lay:'> \u2b07 LAY ON FACE: CLICK THE FACE THAT SHOULD SIT ON THE BED',
+  cut:'> \u2702 CLICK WHERE THE CUT GOES: FLAT CUT THROUGH THAT POINT \u00b7 SHIFT+CLICK CUTS ACROSS THE SCREEN'};
+let msA=null,msB=null,msrObj=null,mvX=0,mvY=0,mvOn=false,dirty=false;
+const toolOff=()=>{snapT=null;msA=msB=null;msrClear();tbUI();snpShow(null)};
+window.snapTool=t=>{if(!msh){sS('> OPEN A PART FIRST');return}const was=snapT;toolOff();if(was!==t){snapT=t;tbUI();sS(SNP_TIP[t]);dirty=true;window.hx?.(8)}else sS('> TOOL OFF')};
+window.__snapState=()=>({tool:snapT,hov:hov&&{t:hov.t,p:hov.p.toArray(),r:hov.r},a:msA&&msA.t,b:msB&&msB.t,m:window.__lastMeasure||null});
+// ── Measure ───────────────────────────────────────────────────────────────────────────
+const msrClear=keep=>{if(msrObj){sc.remove(msrObj);msrObj.traverse(o=>o.geometry?.dispose());msrObj=null}if(!keep)$('msr')?.classList.add('hi')};
+const msrDraw=()=>{msrClear(true);const el=$('msr');if(!msA){el?.classList.add('hi');return}
+  const pts=msB?[msA.p,msB.p]:[msA.p],col=window.iL?0xcc00aa:0xff00ff;msrObj=new T.Group();
+  const dots=new T.Points(new T.BufferGeometry().setFromPoints(pts),new T.PointsMaterial({color:col,size:9,sizeAttenuation:false,depthTest:false}));dots.renderOrder=11;msrObj.add(dots);
+  if(msB){const ln=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:col,depthTest:false}));ln.renderOrder=11;msrObj.add(ln)}
+  sc.add(msrObj);const dia=r=>r.r?' \u00d8'+fmt(2*r.r):'';let html,st;
+  if(!msB){html=`A: ${snpLabel(msA)}<br><span style="opacity:.7">click the second point</span>`;st=`> \ud83d\udccf A: ${snpLabel(msA)} \u2014 CLICK THE SECOND POINT`;window.__lastMeasure=msA.r?{dia:2*msA.r}:null}
+  else{const v=msB.p.clone().sub(msA.p),D=v.length(),dx=M.abs(v.x),dy=M.abs(v.z),dz=M.abs(v.y),out={d:D,dx,dy,dz};
+    // print axes: X = scene X, Y = scene depth, Z = height (scene Y), the same frame P3dK exports
+    html=`<span style="color:var(--ac)">${fmt(D)} mm</span><br>\u0394X ${fmt(dx)} \u00b7 \u0394Y ${fmt(dy)} \u00b7 \u0394Z ${fmt(dz)}`;st=`> \ud83d\udccf ${fmt(D)} mm (\u0394X ${fmt(dx)} \u0394Y ${fmt(dy)} \u0394Z ${fmt(dz)})`;
+    if(msA.t==='face'&&msB.t==='face'){const c=msA.n.dot(msB.n);if(M.abs(c)>.9998){out.gap=M.abs(v.dot(msA.n));html+=`<br>PARALLEL FACES \u00b7 GAP ${fmt(out.gap)} mm`;st+=` \u00b7 GAP ${fmt(out.gap)} mm`}
+      else{out.ang=M.acos(M.max(-1,M.min(1,c)))*180/M.PI;html+=`<br>ANGLE BETWEEN FACES ${out.ang.toFixed(1)}\u00b0`;st+=` \u00b7 ANGLE ${out.ang.toFixed(1)}\u00b0`}}
+    if(msA.r||msB.r)html+=`<br>A${dia(msA)||' '+snpLabel(msA)} \u00b7 B${dia(msB)||' '+snpLabel(msB)}`;window.__lastMeasure=out}
+  if(el){el.innerHTML=html;el.classList.remove('hi')}sS(st);msrPos()};
+const msrPos=()=>{const el=$('msr');if(!el||!msA||el.classList.contains('hi'))return;const p=msB?msA.p.clone().add(msB.p).multiplyScalar(.5):msA.p,s=scr(p);el.style.left=s.x+'px';el.style.top=s.y+'px'};
+const msrAdd=r=>{if(!msA||msB){msA=r;msB=null}else msB=r;msrDraw();window.hx?.(8)};
+// ── Lay on face: turn the part so the picked flat face sits on the bed (undoable, like any other edit) ──
+const layFlat=h=>{if(!msh||!h)return;const d=snpData(msh.geometry);let n=d.rs?new T.Vector3(...d.rs[d.reg[h.faceIndex]].n):h.face.normal.clone();
+  msh.updateMatrixWorld(true);const g=msh.geometry.clone();g.applyMatrix4(msh.matrixWorld);n.applyMatrix3(new T.Matrix3().getNormalMatrix(msh.matrixWorld)).normalize();
+  g.computeBoundingBox();const c0=g.boundingBox.getCenter(new T.Vector3());g.translate(-c0.x,-c0.y,-c0.z);
+  g.applyQuaternion(new T.Quaternion().setFromUnitVectors(n,new T.Vector3(0,-1,0)));g.computeBoundingBox();g.translate(c0.x,-g.boundingBox.min.y,c0.z);
+  toolOff();clrAll();window.openClear?.();msh.scale.set(1,1,1);msh.position.set(0,0,0);msh.rotation.set(0,0,0);['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));msh.updateMatrixWorld();
+  msh.geometry.dispose();msh.geometry=g;mem.sv(g);sD=true;uH();window.fitView?.();sS('> \u2b07 LAID ON THE PICKED FACE (CTRL+Z PUTS IT BACK)');window.hx?.(12)};
+window.layFlatAt=(cx,cy)=>{const r=snapAt(cx,cy,true);if(r)layFlat(r.hit);return!!r};
+// ── Pick the cut: sets the Occam Cleaver's cut slider so the plane goes through the snapped point ──────
+// A plain click cuts flat (parallel to the bed) at that height; Shift+click cuts across the screen (an upright cut along X or Y).
+window._cutExact=null;
+const cutAt=(r,across)=>{if(!msh||!r)return;msh.updateMatrixWorld(true);const inv=msh.matrixWorld.clone().invert(),pL=r.p.clone().applyMatrix4(inv);
+  let dir=new T.Vector3(0,1,0);if(across)dir=new T.Vector3(1,0,0).applyQuaternion(cm.quaternion).setY(0);if(dir.lengthSq()<1e-6)dir.set(1,0,0);
+  dir.transformDirection(inv);const A=[M.abs(dir.x),M.abs(dir.y),M.abs(dir.z)],ax='xyz'[A.indexOf(M.max(...A))];
+  msh.geometry.computeBoundingBox();const bb=msh.geometry.boundingBox,sz=bb.max[ax]-bb.min[ax],f=sz>0?(pL[ax]-bb.min[ax])/sz:0;
+  if(!(f>.005&&f<.995)){sS('> \u2702 THAT POINT IS AT THE END OF THE PART: PICK ONE PART-WAY ALONG IT');return}
+  toolOff();const ids={x:['SLX','slxv'],y:['SLY','slyv'],z:['SLZ','slzv']};
+  for(const k in ids){const[s,v]=ids[k],e=$(s);if(!e)continue;e.value=k===ax?M.min(99,M.max(1,M.round(f*100))):100;$(v)&&($(v).textContent=k===ax?(f*100).toFixed(1):'100')}
+  window._cutExact={ax,f};window.prvSlice();
+  const pb=$('pAdv')?.querySelector('.pb');if(pb?.classList.contains('hi'))window.tP(pb.previousElementSibling);
+  const sc1=M.abs(msh.scale[ax])||1,nm={x:'X',y:'Z (HEIGHT)',z:'Y'}[ax];
+  sS(`> \u2702 CUT SET ${fmt((pL[ax]-bb.min[ax])*sc1)} mm UP ${nm}: PRESS SLICE \u2192 2\u00d7 STL OR KEEP A`);window.hx?.(12)};
+window.cutAtScreen=(cx,cy,across)=>{const r=snapAt(cx,cy,false)||snapAt(cx,cy,true);if(r)cutAt(r,across);return!!r};
+// A click on the part while a tool is on (routed here from the face-pick handler, so dragging still turns the view)
+window.__snapClick=e=>{const alt=!!window.fKeys?.Alt,r=snapAt(e.clientX,e.clientY,alt)||(snapT!=='measure'?snapAt(e.clientX,e.clientY,true):null);
+  if(!r){sS('> NOTHING TO SNAP TO THERE (SNAP FILTER)');return}
+  if(snapT==='measure')msrAdd(r);else if(snapT==='lay')layFlat(r.hit);else if(snapT==='cut')cutAt(r,!!window.fKeys?.Shift)};
+window.__snapToolOn=()=>!!snapT;
+// Holes and bosses snap their center to a hole's center or an edge's middle; other snaps would put them on an edge
+window.__snapHole=(e,h)=>{if(!SNP.on||window.fKeys?.Alt){snpShow(null);return null}const r=snapAt(e.clientX,e.clientY,false);
+  if(!r||!((r.t==='center'&&!r.fc)||r.t==='mid')){snpShow(null);return null}snpShow(r);const n=r.n;return r.p.clone().addScaledVector(n,-r.p.clone().sub(h.point).dot(n))};
+window.addEventListener('pointermove',e=>{mvX=e.clientX;mvY=e.clientY;mvOn=!e.target.closest?.('#ui,#fh,#hud,#ctx,#keys,#tog');dirty=true},{passive:true});
+// Called once per frame before rendering: refresh the hover snap and keep the labels on their points as the view turns
+window._snapFrame=()=>{if(snapT){if(dirty){dirty=false;snpShow(mvOn?snapAt(mvX,mvY,!!window.fKeys?.Alt):null)}}else if(hov&&cylState!==1)snpShow(null);
+  if(msA&&!msh)toolOff();snpPos();msrPos()};
+// ── Right-click menu (the ALIGN VIEW and HEAL FLUSH buttons used to call a function that didn't exist) ──
+let ctxHit=null;
+window.addEventListener('contextmenu',e=>{if(!msh||e.target.closest('#ui'))return;ctxHit=snapAt(e.clientX,e.clientY,!!window.fKeys?.Alt)||snapAt(e.clientX,e.clientY,true)});
+window.ctxAct=k=>{const c=$('ctx');if(c)c.style.display='none';const r=ctxHit;
+  if(k==='fit')return window.fitView();if(k==='heal')return window.healMesh();
+  if(!r||!msh){sS('> RIGHT-CLICK ON THE PART FIRST');return}
+  if(k==='lay')return layFlat(r.hit);if(k==='cut')return cutAt(r,false);
+  if(k==='measure'){toolOff();snapT='measure';tbUI();msrAdd(r);return}
+  if(k==='align'){const d=snpData(msh.geometry);let n=r.n.clone();if(d.rs)n=new T.Vector3(...d.rs[d.reg[r.hit.faceIndex]].n).applyMatrix3(new T.Matrix3().getNormalMatrix(msh.matrixWorld)).normalize();
+    const dist=cm.position.distanceTo(ct.target)||150;ct.target.copy(r.p);camTween={from:cm.position.clone(),to:r.p.clone().addScaledVector(n,dist),prog:0,dur:.4};sS('> \u25ce LOOKING STRAIGHT AT THE FACE')}};
+// ── Keys (only when not typing; Ctrl, Alt and Cmd combinations are left to the browser and the handlers above) ──
+const KEYS=[['M','Measure'],['F','Lay on face'],['K','Pick the cut (Shift+click: across the screen)'],['S','Snap on or off'],['Alt','Hold while clicking: no snap'],['1 2 3','Front, top, iso view'],['0','Fit the part in view'],['W','Wireframe'],['G','Ghost'],['Space','Run the pattern cut or the hole'],['Esc','Cancel the tool'],['Ctrl+Z / Y','Undo / redo'],['Ctrl+F','Search (type / for commands)'],['?','This list']];
+window.keysBox=()=>{const k=$('keys');if(!k)return;k.innerHTML=KEYS.map(([a,b])=>`<div><kbd>${a}</kbd>${b}</div>`).join('')+'<div style="opacity:.65;margin-top:6px">Right-click the part: lay on face, cut here, measure, look at face.<br>Click this box to close it.</div>';k.classList.toggle('hi')};
+window.addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.key==='Escape'){$('keys')?.classList.add('hi');if(snapT){toolOff();sS('> TOOL OFF')}return}
+  if(cylState>=2)return; // while sizing a hole, numbers go to its size
+  const fn={m:()=>window.snapTool('measure'),f:()=>window.snapTool('lay'),k:()=>window.snapTool('cut'),s:()=>window.snapSet('on'),'1':()=>window.snapCam('front'),'2':()=>window.snapCam('top'),'3':()=>window.snapCam('iso'),'0':()=>window.fitView(),w:()=>window.tog('w'),g:()=>window.tog('g'),'?':()=>window.keysBox()}[e.key.length===1?e.key.toLowerCase():''];
+  if(fn){e.preventDefault();fn()}});
+Object.assign(_cmds,{'/measure':()=>window.snapTool('measure'),'/flat':()=>window.snapTool('lay'),'/cut':()=>window.snapTool('cut'),'/snap':()=>window.snapSet('on'),'/keys':()=>window.keysBox(),
+  '/front':()=>window.snapCam('front'),'/top':()=>window.snapCam('top'),'/iso':()=>window.snapCam('iso'),'/view':()=>window.fitView()});
 rn.domElement.addEventListener('wheel',e=>{
   if(e.ctrlKey||e.metaKey){e.preventDefault();const f=e.deltaY>0?1.1:.91,dir=cm.position.clone().sub(ct.target),nl=dir.length()*f;if(nl>5&&nl<3000)cm.position.copy(ct.target).addScaledVector(dir.normalize(),nl);ct.update()}
   else{e.preventDefault();const sel=$('PT');if(!sel)return;let idx=sel.selectedIndex+(e.deltaY>0?1:-1);idx=M.max(0,M.min(sel.options.length-1,idx));sel.selectedIndex=idx;$('cR')?.classList.toggle('hi',sel.value!=='char');uPrv()}
@@ -3855,6 +4071,7 @@ rn.setAnimationLoop(t=>{
   if(camTween){camTween.prog=M.min(1,camTween.prog+.016/(camTween.dur||.4));const ease=1-M.pow(1-camTween.prog,3);cm.position.lerpVectors(camTween.from,camTween.to,ease);if(camTween.prog>=1)camTween=null}
   if(CFD.active&&!window.bgTab)CFD.advect(dt);
   if(window._splatUpdate)try{window._splatUpdate()}catch(e){}
+  if(window._snapFrame)try{window._snapFrame()}catch(e){}
   rn.render(sc,cm);
   const qi=cm.quaternion.clone().invert();vcCube.quaternion.copy(qi);vcRn.render(vcSc,vcCm);
   fF++;if(t-t0>=1000){

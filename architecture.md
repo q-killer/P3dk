@@ -23,10 +23,11 @@ Here are the panels, in the order the app shows them:
 | Panel | What it does today |
 |---|---|
 | Σ I/O | Opens STL, OBJ, PLY, 3MF, GLB/glTF, splats (.ply .spz .sog .rad .splat .ksplat) and G-code (.gcode .gco), from a file, drag and drop or a URL. Heal (manifold-3d repair), restore, size lock. Exports STL, PLY, 3MF, GLB, OBJ and STEP (planar B-rep, up to 60,000 triangles). A fresh visit opens the low-poly rose vase demo (`demo/rose-vase.stl`; `?nodemo` skips it). |
-| λ Visuals | Material color, metalness, roughness, wireframe, ghost, grid, stars, theme, camera feed and its opacity. |
+| λ View + Snap | Front, top, iso and fit views; the snap filter (vertex, mid, center, edge, face) and 1 mm grid snap; Measure and Lay on face; material color, metalness, roughness, wireframe, ghost, grid, stars, theme, camera feed and its opacity. |
 | Φ Fibonacci Loom | 12 pattern cuts on a picked face (hex, tri, hyperbolic tri, square, brick, diamond, Moroccan, herringbone, circuit, Islamic 8-star, Voronoi, emoji/text), with sliders for cell scale, density, strut, inset, rotation and depth. Also emboss, Skin Deep, curve wrap and exclusion zones. |
-| ✂ Occam Cleaver | Twist. Cut planes on X, Y and Z, giving two STLs or keeping half A. Connectors on cuts: pins, push-fit plugs, loose tenons or magnet sockets, round or square, with size, length, count and fit gap. Split to fit the printer bed, as a ZIP. Hollow. Round edges, fillet corners, grow and shrink. Lattice infill or whole-part lattice (gyroid, Schwarz P, diamond, Neovius, I-WP, lidinoid, Fischer-Koch S, split P). Smooth. |
+| ◇ Shape | Twist. Hollow, with an open face for vases and cups. Round edges, fillet corners, grow and shrink. Lattice infill or whole-part lattice (gyroid, Schwarz P, diamond, Neovius, I-WP, lidinoid, Fischer-Koch S, split P). Smooth. |
 | ↔ Elongate | Stretch or compress a part along X, Y or Z at a chosen position, one or more times. |
+| ✂ Occam Cleaver | Cut planes on X, Y and Z, set by slider or picked on the part, giving two STLs or keeping half A. Connectors on cuts: pins, push-fit plugs, loose tenons or magnet sockets, round or square, with size, length, count and fit gap. Split to fit the printer bed, as a ZIP. |
 | ⨁ Hephaestus Pin | Drag-placed holes and bosses, with live diameter and depth, plus grid snap and center snap. |
 | ✶ Splat Forge | Views Gaussian splats with Gaussian-Splat-Lite (GaussianSplats3D handles .ksplat and steps in as the fallback). Turns a splat into a watertight voxel mesh, with sliders for alpha cut, voxel size and max splats, plus smoothing. |
 | ⧉ Slice Forge | Slices in the browser with three-slicer. It has 9 printer presets (Elegoo, Bambu Lab, Prusa, Creality) and PLA, PETG, ABS or TPU, with settings for layer height, walls, infill and pattern. It also does brim, tree or grid supports and vase mode, plus multi-color painting for the Elegoo Centauri Carbon 2. It hands its G-code to Wave Forge. |
@@ -38,10 +39,31 @@ Three panels exist but are hidden for now:
 - **Architect's Compass:** the topology bake fails with "no geometry". Its solver is a density-gradient stress proxy, not full FEA.
 - **Indra's Net:** a WebXR depth scan, then TSDF, then marching cubes. It needs a phone with a depth sensor.
 
-Also built: undo and redo, a session saved in IndexedDB (restoring it after a reload is a known bug), the view cube,
+Also built: the snap engine and its tools (see Snapping below), undo and redo, a session saved in IndexedDB (restoring it after a reload is a known bug), the view cube,
 slash commands, panel search and the gear page (`gear.html`, served as `/gear`).
 
 Known bugs are listed in `tests/known-failures.json`.
+
+---
+
+## Snapping
+
+One snap engine serves every tool that picks a point on the part: Measure, Lay on face, Pick the cut, the right-click menu
+and the hole and boss tool. For each geometry it works out once, and keeps until the part changes:
+
+- the welded vertices,
+- the flat regions (triangles that share a plane) with their area-weighted centers,
+- the sharp edges: open edges, and edges where two regions meet at more than 20 degrees,
+- round edges, found on demand by walking sharp edges that keep turning by 0.5 to 46 degrees and checking that the
+  points lie on one circle. This finds hole and boss centers and their diameters.
+
+Under the cursor it picks, in this order: a vertex, a round edge's center, an edge's middle, a point on a sharp edge,
+a flat face's center, or a plain point on the face. The tolerance is 12 pixels. The filter in View + Snap turns each
+kind on or off, S turns snapping off, and holding Alt places a plain point. Parts over 300,000 triangles snap only
+to the triangle under the cursor.
+
+Tool bar (next to undo and redo) and keys: M measure, F lay on face, K pick the cut (Shift+click cuts across the
+screen), S snap, 1 2 3 views, 0 fit, ? the key list. Lay on face is an ordinary edit, so Ctrl+Z undoes it.
 
 ---
 
