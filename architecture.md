@@ -63,7 +63,7 @@ kind on or off, S turns snapping off, and holding Alt places a plain point. Part
 to the triangle under the cursor.
 
 Tool bar (next to undo and redo) and keys: M measure, F lay on face, K pick the cut (Shift+click cuts across the
-screen), S snap, 1 2 3 views, 0 fit, ? the key list. Lay on face is an ordinary edit, so Ctrl+Z undoes it.
+screen), S snap, 1 2 3 views, 0 fit, ? the key list. The mouse wheel zooms; hold P while turning it to step through the Fibonacci Loom patterns. Lay on face is an ordinary edit, so Ctrl+Z undoes it.
 
 ---
 

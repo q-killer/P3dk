@@ -546,7 +546,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
   <div id=hudI><span id=h0></span><span id=h1></span></div>
   <div id=vc><div id=vcW></div><button id=vca onclick="window.togPR()" title="Part Rotation">&#9875;</button></div>
 </div>
-<div id=hnt>&#x2316;=FACE &middot; &#x2295;CTRL=ADD &middot; SPC=&#x26A1; &middot; SCROLL=PATTERN &middot; M=MEASURE &middot; F=FLAT &middot; ?=KEYS</div>
+<div id=hnt>&#x2316;=FACE &middot; &#x2295;CTRL=ADD &middot; SPC=&#x26A1; &middot; SCROLL=ZOOM &middot; P+SCROLL=PATTERN &middot; M=MEASURE &middot; F=FLAT &middot; ?=KEYS</div>
 <div id=meas class=hi></div>
 <div id=ctx>
   <button class=cb onclick="window.ctxAct('lay')">&#x2B07; LAY ON THIS FACE</button>
@@ -2973,7 +2973,7 @@ window.ctxAct=k=>{const c=$('ctx');if(c)c.style.display='none';const r=ctxHit;
   if(k==='align'){const d=snpData(msh.geometry);let n=r.n.clone();if(d.rs)n=new T.Vector3(...d.rs[d.reg[r.hit.faceIndex]].n).applyMatrix3(new T.Matrix3().getNormalMatrix(msh.matrixWorld)).normalize();
     const dist=cm.position.distanceTo(ct.target)||150;ct.target.copy(r.p);camTween={from:cm.position.clone(),to:r.p.clone().addScaledVector(n,dist),prog:0,dur:.4};sS('> \u25ce LOOKING STRAIGHT AT THE FACE')}};
 // ── Keys (only when not typing; Ctrl, Alt and Cmd combinations are left to the browser and the handlers above) ──
-const KEYS=[['M','Measure'],['F','Lay on face'],['K','Pick the cut (Shift+click: across the screen)'],['S','Snap on or off'],['Alt','Hold while clicking: no snap'],['1 2 3','Front, top, iso view'],['0','Fit the part in view'],['W','Wireframe'],['G','Ghost'],['Space','Run the pattern cut or the hole'],['Esc','Cancel the tool'],['Ctrl+Z / Y','Undo / redo'],['Ctrl+F','Search (type / for commands)'],['?','This list']];
+const KEYS=[['M','Measure'],['F','Lay on face'],['K','Pick the cut (Shift+click: across the screen)'],['S','Snap on or off'],['Alt','Hold while clicking: no snap'],['1 2 3','Front, top, iso view'],['0','Fit the part in view'],['Wheel','Zoom'],['P + wheel','Next or previous pattern'],['W','Wireframe'],['G','Ghost'],['Space','Run the pattern cut or the hole'],['Esc','Cancel the tool'],['Ctrl+Z / Y','Undo / redo'],['Ctrl+F','Search (type / for commands)'],['?','This list']];
 window.keysBox=()=>{const k=$('keys');if(!k)return;k.innerHTML=KEYS.map(([a,b])=>`<div><kbd>${a}</kbd>${b}</div>`).join('')+'<div style="opacity:.65;margin-top:6px">Right-click the part: lay on face, cut here, measure, look at face.<br>Click this box to close it.</div>';k.classList.toggle('hi')};
 window.addEventListener('keydown',e=>{const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='Escape'){$('keys')?.classList.add('hi');$('meas')?.classList.add('hi');if(snapT){toolOff();sS('> TOOL OFF')}return}
@@ -2984,8 +2984,13 @@ Object.assign(_cmds,{'/measure':()=>window.snapTool('measure'),'/flat':()=>windo
   '/front':()=>window.snapCam('front'),'/top':()=>window.snapCam('top'),'/iso':()=>window.snapCam('iso'),'/view':()=>window.fitView()});
 rn.domElement.addEventListener('wheel',e=>{
   if(e.ctrlKey||e.metaKey){e.preventDefault();const f=e.deltaY>0?1.1:.91,dir=cm.position.clone().sub(ct.target),nl=dir.length()*f;if(nl>5&&nl<3000)cm.position.copy(ct.target).addScaledVector(dir.normalize(),nl);ct.update()}
-  else{e.preventDefault();const sel=$('PT');if(!sel)return;let idx=sel.selectedIndex+(e.deltaY>0?1:-1);idx=M.max(0,M.min(sel.options.length-1,idx));sel.selectedIndex=idx;$('cR')?.classList.toggle('hi',sel.value!=='char');uPrv()}
+  else if(window.__patKey){e.preventDefault();const sel=$('PT');if(!sel)return;let idx=sel.selectedIndex+(e.deltaY>0?1:-1);idx=M.max(0,M.min(sel.options.length-1,idx));sel.selectedIndex=idx;$('cR')?.classList.toggle('hi',sel.value!=='char');uPrv()}
 },{passive:false,capture:true});
+// P held (and not typing in a box): the mouse wheel steps through the Fibonacci Loom patterns; otherwise it zooms like other CAD tools
+window.__patKey=false;
+window.addEventListener('keydown',e=>{if(e.key.toLowerCase()==='p'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&!e.target.isContentEditable)window.__patKey=true});
+window.addEventListener('keyup',e=>{if(e.key.toLowerCase()==='p')window.__patKey=false});
+window.addEventListener('blur',()=>{window.__patKey=false});
 window.addEventListener('mouseup',e=>{if(e.button===3)window.doU();if(e.button===4)window.doD()});
 // In the bottom-sheet layout, centre the 3D view in the space above the panel instead of behind it
 // The part of the window the menu doesn't cover: right of the side panel on a wide screen, above the bottom sheet on a phone

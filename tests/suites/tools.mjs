@@ -167,12 +167,20 @@ export default async ({ rec, load, loadPath, ev, near, page, exp, OUT, FIX }) =>
   });
   await safe('Mouse wheel', async () => {
     await load('cube.stl'); const i0 = await ev(() => { const s = document.getElementById('PT'); s.selectedIndex = 0; return s.selectedIndex; });
-    await page.mouse.move(840, 450); await page.mouse.wheel(0, 120); await w(200);
+    await page.mouse.move(840, 450); await ev(() => { document.activeElement?.blur?.(); document.body.focus(); });
+    const z0 = await ev(() => window.__cm.position.distanceTo(window.__ct ? window.__ct.target : new window.T.Vector3()));
+    await page.mouse.wheel(0, 240); await w(500);
+    const iz = await ev(() => document.getElementById('PT').selectedIndex), z1 = await ev(() => window.__cm.position.distanceTo(window.__ct ? window.__ct.target : new window.T.Vector3()));
+    await page.keyboard.down('p'); await page.mouse.wheel(0, 120); await w(200); await page.keyboard.up('p');
     const i1 = await ev(() => document.getElementById('PT').selectedIndex);
+    await page.fill('#srch', 'p'); await page.focus('#srch'); await page.keyboard.down('p'); await page.mouse.move(840, 450); await page.mouse.wheel(0, 120); await w(200); await page.keyboard.up('p');
+    const typed = await ev(() => document.getElementById('PT').selectedIndex); await page.fill('#srch', ''); await ev(() => { window.srh(''); document.activeElement?.blur?.(); });
     const d0 = await ev(() => window.__cm.position.distanceTo(new window.T.Vector3()));
     await page.keyboard.down('Control'); await page.mouse.wheel(0, 120); await page.keyboard.up('Control'); await w(200);
     const d1 = await ev(() => window.__cm.position.distanceTo(new window.T.Vector3()));
-    rec('Mouse wheel over the 3D view steps to the next pattern', i1 === i0 + 1, { before: i0, after: i1 });
+    rec('Mouse wheel over the 3D view zooms and leaves the pattern alone', iz === i0 && Math.abs(z1 - z0) > 1, { before: i0, after: iz, dist: [+z0.toFixed(1), +z1.toFixed(1)] });
+    rec('P + mouse wheel steps to the next pattern', i1 === i0 + 1, { before: i0, after: i1 });
+    rec('Typing p in the search box does not turn the wheel into pattern switching', typed === i1, { before: i1, after: typed });
     rec('Ctrl + mouse wheel zooms the 3D view', Math.abs(d1 - d0) > 1, { before: +d0.toFixed(1), after: +d1.toFixed(1) });
     await ev(() => { document.getElementById('PT').value = 'hex'; });
   });
