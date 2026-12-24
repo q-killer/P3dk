@@ -70,6 +70,9 @@ export default async ({ rec, load, ev, page }) => {
   // painting by clicking the part: color 3 on the first box with the whole-piece tool
   await ev(async () => { document.getElementById('SL_NC').value = '3'; window.uS(document.getElementById('SL_NC'), 'slMcV'); await window.slicePaintClear(); document.getElementById('SL_TOOL').value = 'piece'; document.getElementById('SL_CUR').value = '3'; await window.slicePaint(); window.snapCam?.('front'); });
   await page.waitForTimeout(700);
+  // The view turns frame by frame, slowly on a busy machine: click only once it has stopped
+  const cam = () => ev(() => (window.cm || window.__cm).position.toArray().map(v => v.toFixed(2)).join());
+  for (let i = 0, a = await cam(), same = 0; i < 40 && same < 3; i++) { await page.waitForTimeout(250); const b = await cam(); same = a === b ? same + 1 : 0; a = b; }
   const pt = await ev(() => { window.msh.updateMatrixWorld(true); const T = window.T, b = new T.Box3().setFromObject(window.msh), c = b.getCenter(new T.Vector3()); const p = new T.Vector3(b.min.x + (b.max.x - b.min.x) * 0.2, c.y, b.max.z).project(window.cm || window.__cm); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight }; });
   await page.mouse.click(pt.x, pt.y);
   let c3 = 0; for (let i = 0; i < 40 && !c3; i++) { await page.waitForTimeout(150); c3 = await ev(() => window.SLICE.counts[3] || 0); }
