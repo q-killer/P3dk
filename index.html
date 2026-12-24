@@ -4396,14 +4396,14 @@ window.waveClose=()=>{if(WAVE.group){sc.remove(WAVE.group);WAVE.group.traverse(o
 //   2. Spring length comes from the stretch the filament can take, so PETG gives shorter springs than PLA.
 //   3. Overhangs stay at 45 degrees or steeper, so nothing needs supports. Loose parts are held by 45 degree cones and V edges.
 //
-// Filament data: UltiMaker PLA, PETG and TPU 95A data sheets (printed bars). e = MPa, y = stretch at yield in the plane of the layers.
+// Filament data: UltiMaker PLA, PETG and TPU 95A data sheets (printed bars). d = g/cm3, e = MPa, y = stretch at yield in the plane of the layers.
 // Allowed stretch follows Bayer's snap-fit guide for amorphous plastics: 70 % of yield for a few uses, 60 % of that for repeated use.
 // These numbers guard against bending for good or snapping at once. They don't predict how many clicks a part survives.
 //
 // build(p,k) returns the solids (Z up, mm), each with a move(point,s) for the live preview (s = 0 as printed … 1 done).
 //
 const FX={
-  mats:{pla:{n:'PLA',e:3250,y:.034,fit:.3},petg:{n:'PETG',e:1939,y:.059,fit:.35},tpu:{n:'TPU 95A',e:26,y:.55,fit:.4}},
+  mats:{pla:{n:'PLA',d:1.24,e:3250,y:.034,fit:.3},petg:{n:'PETG',d:1.27,e:1939,y:.059,fit:.35},tpu:{n:'TPU 95A',d:1.22,e:26,y:.55,fit:.4}},
   parts:[],group:null,s:0,t0:0,play:false,info:null,timer:0,key:'',val:{},fit:{}};
 const FX_LW=.4; // springs are whole line widths of a 0.4 mm nozzle
 const fxStrain=(m,use)=>M.min(.15,m.y*.7*(use==='rep'?.6:1));
@@ -4426,17 +4426,21 @@ const fxKit=m=>{const W=wasm.Manifold,C=wasm.CrossSection,t=o=>m.track(o);
   k.num=(txt,x,y,h,z1)=>{const w=h*.55,b=h*.14,S={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg'},o=[];
     [...txt].forEach((c,i)=>{const X=x+i*(w+b*2.2),q={a:[0,h-b,w,h],b:[w-b,h/2,w,h],c:[w-b,0,w,h/2],d:[0,0,w,b],e:[0,0,b,h/2],f:[0,h/2,b,h],g:[0,h/2-b/2,w,h/2+b/2]};
       for(const s of S[c]||''){const r=q[s];o.push(k.bx(X+r[0],y+r[1],z1-.6,X+r[2],y+r[3],z1+1))}});return k.un(o)};
-  // ── The hinge. Axis along X at y=0, height za, from x0 to x1. Side A lies at y<0, side B at y>0, both printed flat.
-  // Knuckles alternate; A's end in 45 degree cones that sit in sockets in B's. Each cone face clears its socket by the fit gap g.
-  // The barrel is cut flat where its underside would lean past 45 degrees, so it needs no supports. arm(y) makes each knuckle's link to its side.
-  k.hinge=(x0,x1,T,g,opt={})=>{const za=opt.za||T+g/2,R=M.min(za/.72,za+1.6),gx=g*M.SQRT2,L=x1-x0,rc=za-.8-g,cl=rc-.5,wm=2*cl+2.2;
-    let n=opt.n||M.max(3,M.floor(L/M.max(wm,9)));if(n%2===0)n--;const w=(L-(n-1)*gx)/n,A=[],B=[];
-    const ring=t(k.cs(k.circ(0,za,R)).intersect([k.rc(-R,0,R,za+R)]));
-    for(let i=0;i<n;i++){const a=x0+i*(w+gx),b=a+w,sd=i%2?1:-1,arm=opt.arm?opt.arm(sd,za,R,g):k.rc(M.min(0,sd*(R+g+.6)),0,M.max(0,sd*(R+g+.6)),M.min(T,za));
-      let q=k.ax(k.cs(ring,arm),a,b);
-      if(i%2){const cut=[];cut.push(k.cone(a-.001,za,rc+.001,rc-cl,cl,1),k.cone(b+.001,za,rc+.001,rc-cl,cl,-1));q=k.df(q,cut);B.push(q)}
-      else{if(i<n-1)A.push(k.cone(b-.01,za,rc,rc-cl,cl,1));if(i>0)A.push(k.cone(a+.01,za,rc,rc-cl,cl,-1));A.push(q)}}
-    return{A,B,za,R,e:R+g,n,w}};
+  // ── Hinge layout, as little barrel as will do the job. Side A has a knuckle at each end (long hinges get more), side B one beside each of
+  // them, with nothing between. Every cone points at its neighbour, so each stretch is held both ways. c = which ends carry a cone (A) or socket (B).
+  k.spans=(x0,x1,w,gx,far=75)=>{const u=M.max(1,M.ceil((x1-x0)/far)),o=[],at=i=>i===0?x0:i===u?x1-w:x0+(x1-x0)*i/u-w/2;
+    for(let i=0;i<=u;i++){const a=at(i);o.push({a,b:a+w,sd:-1,c:[i>0,i<u]});if(i===u)break;
+      const p=a+w+gx,q=at(i+1)-gx;if(q-p<2*w+4)o.push({a:p,b:q,sd:1,c:[1,1]});else o.push({a:p,b:p+w,sd:1,c:[1,0]},{a:q-w,b:q,sd:1,c:[0,1]})}
+    return o};
+  // Knuckles from an outline that depends on the side (sd): A's get 45 degree cones, B's the matching sockets, clear of each other by the fit gap
+  k.knuckles=(spans,za,rc,cl,prof)=>{const A=[],B=[];for(const{a,b,sd,c}of spans){const q=k.ax(prof(sd),a,b);
+      if(sd>0)B.push(k.df(q,[...(c[0]?[k.cone(a-.001,za,rc+.001,rc-cl,cl,1)]:[]),...(c[1]?[k.cone(b+.001,za,rc+.001,rc-cl,cl,-1)]:[])]));
+      else{A.push(q);if(c[1])A.push(k.cone(b-.01,za,rc,rc-cl,cl,1));if(c[0])A.push(k.cone(a+.01,za,rc,rc-cl,cl,-1))}}return{A,B}};
+  // ── The flat hinge. Axis along X at y=0, just above the plates, from x0 to x1. Side A lies at y<0, side B at y>0, both printed flat.
+  // The barrel is only the cone's radius plus a wall. Its free side runs down to the bed or its own arm at 45 degrees, so it needs no supports.
+  k.hinge=(x0,x1,T,g)=>{const za=T+g/2,rc=M.max(1.8,.45*T),R=rc+.9,cl=rc-.5,w=cl+3,gx=g*M.SQRT2,e=R+g,h=R*M.SQRT1_2;
+    const prof=sd=>k.t(k.cs(k.circ(0,za,R),[[-h,za-h],[0,za-2*h],[h,za-h],[0,za]],k.rc(M.min(0,sd*(e+.6)),0,M.max(0,sd*(e+.6)),T)).intersect([k.rc(-99,0,99,99)]));
+    const s=k.spans(x0,x1,w,gx);return{...k.knuckles(s,za,rc,cl,prof),za,R,e,n:s.length,w}};
   return k};
 // Preview motions: turn about a line along X or Y, slide
 const fxRotX=(y,z,f)=>(p,s)=>{const a=f(s),c=M.cos(a),d=M.sin(a),Y=p[1]-y,Z=p[2]-z;p[1]=y+Y*c-Z*d;p[2]=z+Y*d+Z*c};
@@ -4447,20 +4451,20 @@ const fxV=(T,v)=>[[0,0],[0,T/2-v],[v,T/2],[0,T/2+v],[0,T]];
 
 // Panel windows for the fold-up box: the Loom's own cells, sized to the panel and clipped to the window
 const fxPattern=(k,typ,x0,y0,x1,y1)=>{const w=x1-x0,h=y1-y0;if(w<8||h<8)return null;const cu=(x0+x1)/2,cv=(y0+y1)/2,C=M.max(7,M.min(14,M.min(w,h)/3.2));
-  const cs=window.Fnd.mk(typ,{minU:-w/2,maxU:w/2,minV:-h/2,maxV:h/2},C,2,0,0,0,0,0,0,1).map(s=>k.t(new wasm.CrossSection([s.getPoints(4).map(p=>[p.x+cu,p.y+cv])],'NonZero'))).filter(c=>M.abs(c.area())>3);
+  const cs=window.Fnd.mk(typ,{minU:-w/2,maxU:w/2,minV:-h/2,maxV:h/2},C,typ==='voronoi'?1.1:2,0,0,0,0,0,0,1).map(s=>k.t(new wasm.CrossSection([s.getPoints(4).map(p=>[p.x+cu,p.y+cv])],'NonZero'))).filter(c=>M.abs(c.area())>3);
   return cs.length?k.t(k.t(k.t(wasm.CrossSection.union(cs)).offset(-.4,'Round')).offset(.4,'Round',2,{segments:12})):null}; // drops slivers and rounds corners
 
 const FX_KINDS={
   gauge:{n:'FIT TEST',d:'Print this first. Six little hinges with gaps from 0.15 to 0.40 mm. Bend each one: the smallest number that moves freely is your fit gap. Set it below and every mechanism is cut to suit your printer.',
     build(p,k){const T=3,cw=17,gs=[.15,.2,.25,.3,.35,.4],A=[],o=[];let e=0;
-      gs.forEach((g,i)=>{const x=i*cw+1,h=k.hinge(x,x+cw-2,T,g,{n:3});e=M.max(e,h.e);A.push(...h.A,k.bx(x,-h.e-1,0,x+cw-2,-h.e,T));
+      gs.forEach((g,i)=>{const x=i*cw+1,h=k.hinge(x,x+cw-2,T,g);e=M.max(e,h.e);A.push(...h.A,k.bx(x,-h.e-1,0,x+cw-2,-h.e,T));
         const tab=k.un([...h.B,k.bx(x,h.e,0,x+cw-2,h.e+13,T)]);o.push({q:k.df(tab,k.num((g*100).toFixed(0),x+2.6,h.e+3.2,7,T)),mv:fxRotX(0,h.za,s=>M.PI*.55*M.max(0,M.min(1,s*7-i)))})});
       A.push(k.bx(0,-e-9,0,cw*6,-e-.5,T));return{parts:[{q:k.un(A)},...o],n:7,note:'Try the tabs from 40 down to 15. If 40 is stuck, lower the flow or the first layer squish and print again.'}}},
-  hinge:{n:'PIN HINGE',d:'Two plates on a captive cone hinge. Prints flat and folds shut.',a:['LENGTH',20,150,2,50],b:['LEAF',8,60,1,22],c:['THICKNESS',2.4,6,.2,3],
+  hinge:{n:'PIN HINGE',d:'Two plates on a captive cone hinge. Prints flat and folds shut.',a:['LENGTH',20,150,2,50],b:['LEAF',8,60,1,22],c:['THICKNESS',2,6,.2,2.4],
     build(p,k){const T=p.c,h=k.hinge(0,p.a,T,p.g),hole=y=>[k.ex(k.circ(p.a*.2,y,1.7,32),-1,T+1),k.ex(k.circ(p.a*.8,y,1.7,32),-1,T+1)],yc=h.e+p.b*.55;
       const A=k.df(k.un([...h.A,k.bx(0,-h.e-p.b,0,p.a,-h.e,T)]),p.b>=12?hole(-yc):null),B=k.df(k.un([...h.B,k.bx(0,h.e,0,p.a,h.e+p.b,T)]),p.b>=12?hole(yc):null);
-      return{parts:[{q:A},{q:B,mv:fxRotX(0,h.za,s=>M.PI*s)}],n:2,note:`${h.n} knuckles. Opens flat and folds to 180°.`+(p.b>=12?' Holes fit M3 screws.':'')}}},
-  foldbox:{n:'FOLD-UP BOX',d:'Prints flat as a cross, folds up into a box and clips shut. Give the panels a Loom pattern and it is a lantern.',a:['WIDTH',36,90,2,50],b:['HEIGHT',30,90,2,40],c:['THICKNESS',2.4,4,.2,3],pat:1,
+      return{parts:[{q:A},{q:B,mv:fxRotX(0,h.za,s=>M.PI*s)}],n:2,note:`Opens flat and folds to 180°.`+(p.b>=12?' Holes fit M3 screws.':'')}}},
+  foldbox:{n:'FOLD-UP BOX',d:'Prints flat as a cross, folds up into a box and clips shut. Give the panels a Loom pattern and it is a lantern.',a:['WIDTH',36,90,2,50],b:['HEIGHT',30,90,2,40],c:['THICKNESS',2,4,.2,2.4],pat:1,
     build(p,k){const T=p.c,g=p.g,S=p.a/2,H=p.b,h0=k.hinge(0,30,T,g),e=h0.e,za=h0.za,out=S+za,tb=1.2,bd=.85+g/2;
       // Clips lie in the plane of the wall. A slit lets each barbed prong bend; its length comes from the filament's stretch.
       // The next panel swings on, so its slot arrives (T+3.2)²/2r low: slots are that much longer on the far side, and wall clips have one barb, on the hinge side.
@@ -4489,9 +4493,8 @@ const FX_KINDS={
         eps:1.5*tb*bd/(L*L),spring:`clip prongs ${tb.toFixed(1)} × ${L.toFixed(1)} mm`,note:`Fold the two walls with clips first, press the plain walls onto them, then close the lid. Print it with the hinge side up, as shown.`}}},
   clickbox:{n:'CLICK BOX',d:'A hinged case printed open. The latch spring lies along the front wall, so it bends flat instead of across the layers.',a:['WIDTH',36,140,2,60],b:['DEPTH',20,100,2,36],c:['HALF HEIGHT',10,40,1,14],
     build(p,k){const W=p.a,D=p.b,H=p.c,g=p.g,tw=1.6,R0=3,za=H+g/2,arm=(sd,z,R,gg)=>{const y=sd*(R+gg+.8),lo=M.max(0,z-R*M.SQRT2-(R+gg+.8));return k.cs(k.circ(0,z,R),k.t(k.t(wasm.CrossSection.hull([k.circ(0,z,R),[[y,lo],[y,H],[0,H]]])).intersect([k.rc(-99,0,99,H)])))};
-      const hg=(()=>{const gx=g*M.SQRT2,R=R0,rc=R-.9-g*.5,cl=rc-.45,x0=4,L=W-8;let n=M.max(3,M.floor(L/11));if(n%2===0)n--;const w=(L-(n-1)*gx)/n,A=[],B=[];
-        for(let i=0;i<n;i++){const a=x0+i*(w+gx),b=a+w,sd=i%2?1:-1;let q=k.ax(k.t(arm(sd,za,R,g).intersect([k.rc(-20,0,20,za+R)])),a,b);
-          if(i%2)B.push(k.df(q,[k.cone(a-.001,za,rc,rc-cl,cl,1),k.cone(b+.001,za,rc,rc-cl,cl,-1)]));else{if(i<n-1)A.push(k.cone(b-.01,za,rc,rc-cl,cl,1));if(i>0)A.push(k.cone(a+.01,za,rc,rc-cl,cl,-1));A.push(q)}}return{A,B,e:R+g,n}})();
+      const hg=(()=>{const R=R0,rc=R-.9-g*.5,cl=rc-.45,s=k.spans(4,W-4,cl+3.4,g*M.SQRT2);
+        return{...k.knuckles(s,za,rc,cl,sd=>k.t(arm(sd,za,R,g).intersect([k.rc(-20,0,20,za+R)]))),e:R+g,n:s.length}})();
       const shell=sd=>{const y0=sd>0?hg.e:-hg.e-D,o=k.t(k.cs(k.rc(2,y0+2,W-2,y0+D-2)).offset(2,'Round',2,{segments:24}));return k.df(k.ex(o,0,H),k.ex(k.t(o.offset(-tw,'Round',2,{segments:24})),1.2,H+1))};
       // Latch: a leaf spring along the front wall, held at both ends. Its bump and the tongue's ridge pass each other by d.
       let hb=1+g,zb=H-3.5;for(let i=0;i<6;i++){hb=1+g+(za-zb+hb)*(2*hb+.25)/(D+hg.e+4);zb=M.min(H-hb-.2,M.max(H-3.5,3*hb+1.3))} // the lid swings on, so its ridge arrives further out: taller ridges make up for it
@@ -4557,7 +4560,7 @@ const fxGet=()=>{const id=$('FX_K').value,K=FX_KINDS[id],mat=$('FX_M').value,m=F
 const fxMake=(p,whole)=>withManifold(m=>{const k=fxKit(m),r=p.K.build(p,k),q=r.parts.map(x=>x.q);
   if(q.some(x=>x.isEmpty()||x.status()!=='NoError'))throw new Error('SHAPE FAILED, TRY OTHER SIZES');
   const U=k.un(q),dc=U.decompose();dc.forEach(x=>m.track(x));let gap=9;for(let i=0;i<q.length;i++)for(let j=0;j<i;j++)gap=M.min(gap,q[i].minGap(q[j],9));
-  const bb=U.boundingBox(),info={...r,parts:undefined,pieces:dc.length,gap,size:[0,1,2].map(i=>bb.max[i]-bb.min[i]),c:[(bb.max[0]+bb.min[0])/2,(bb.max[1]+bb.min[1])/2]};
+  const bb=U.boundingBox(),info={...r,parts:undefined,pieces:dc.length,gap,vol:U.volume(),size:[0,1,2].map(i=>bb.max[i]-bb.min[i]),c:[(bb.max[0]+bb.min[0])/2,(bb.max[1]+bb.min[1])/2]};
   return whole?{info,geo:manifold2geo(U)}:{info,parts:r.parts.map(x=>({geo:manifold2geo(x.q),mv:x.mv}))}});
 const fxShow=p=>{const st=$('fxSt');clearTimeout(FX.timer);let r;
   try{r=fxMake(p)}catch(e){fxHide();st.textContent='✘ '+e.message;st.style.color='var(--red)';return console.error(e)}
@@ -4565,7 +4568,7 @@ const fxShow=p=>{const st=$('fxSt');clearTimeout(FX.timer);let r;
   G.name='flex';FX.parts=r.parts.map((x,i)=>{const o=new T.Mesh(x.geo,new T.MeshStandardMaterial({color:C[i%C.length],metalness:.15,roughness:.5}));o.frustumCulled=false;G.add(o);return{o,mv:x.mv,base:x.mv?x.geo.attributes.position.array.slice():null}});
   G.rotation.x=-M.PI/2;G.position.set(-r.info.c[0],0,r.info.c[1]);sc.add(G);if(msh)msh.visible=false;FX.info=r.info;fxPose(FX.s);if(first)window.fitView(G,[.5,1.1,1.5]);
   const f=r.info,ok=f.pieces===f.n&&(f.n<2||f.gap>.1),L=[];
-  L.push(f.n>1?`${ok?'✔':'✘'} ${f.pieces} separate pieces, smallest gap ${f.gap.toFixed(2)} mm`:'✔ One solid piece',f.size.map(v=>v.toFixed(0)).join(' × ')+' mm on the bed, no supports');
+  L.push(f.n>1?`${ok?'✔':'✘'} ${f.pieces} separate pieces, smallest gap ${f.gap.toFixed(2)} mm`:'✔ One solid piece',f.size.map(v=>v.toFixed(0)).join(' × ')+' mm on the bed, no supports',`${(f.vol/1000*p.m.d).toFixed(1)} g of ${p.m.n} if printed solid, less with infill`);
   if(f.spring)L.push(`Spring: ${f.spring}, stretched ${(f.eps*100).toFixed(1)} % (${p.m.n} limit here ${(p.eps*100).toFixed(1)} %)`);
   if(f.force)L.push(`About ${f.force.toFixed(f.force<10?1:0)} N (${(f.force*.2248).toFixed(1)} lbf) at the spring, calculated`);
   const b=bedGet(),w=M.max(f.size[0],f.size[1]),d=M.min(f.size[0],f.size[1]);if(w>M.max(b.w,b.d)||d>M.min(b.w,b.d))L.push(`✘ Larger than your ${b.w} × ${b.d} mm bed`);
