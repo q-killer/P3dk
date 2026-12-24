@@ -67,6 +67,14 @@ export default async ({ rec, load, loadPath, ev, page, downloads, FIX, OUT }) =>
   for (const [id, label, b] of [['EL_O', 'stretch length', 20], ['EL_N', 'stretch count', 2], ['EL_P', 'stretch position', 25]])
     await check(label, id, el[id], b, async v => { await load('tshape.stl'); await ev(o => { window.elongateAxis = 'y'; window.elongateMode = 'stretch'; for (const [k, x] of Object.entries(o)) document.getElementById(k).value = x; document.getElementById('elOMM').value = o.EL_O; return window.elongateDo(); }, { ...el, [id]: v }); await w(800); return geo(); });
 
+  // ── Flex Foundry ───────────────────────────────────────────────────────────────────────
+  const fx = async (id, v) => { await ev(([id, v]) => { window.FX.val = {}; const k = document.getElementById('FX_K'); k.value = 'hinge'; k.dispatchEvent(new Event('change')); const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, [id, v]);
+    await w(150); return ev(() => { const r = window.fxMake(window.fxGet(), true); return { size: r.info.size.map(x => +x.toFixed(2)), gap: +r.info.gap.toFixed(3) }; }); };
+  for (const [id, label, a, b] of [['FX_A', 'mechanism size 1', 40, 80], ['FX_B', 'mechanism size 2', 15, 30], ['FX_C', 'mechanism thickness', 3, 5], ['FX_G', 'fit gap of moving parts', 0.2, 0.4]])
+    await check(label, id, a, b, v => fx(id, v));
+  await check('motion preview', 'FX_S', 0, 60, async v => { await ev(() => window.fxUp()); await page.waitForFunction(() => window.FX.group, null, { timeout: 30000 }); await set('FX_S', v); await w(100); return ev(() => new window.T.Box3().setFromObject(window.FX.group).max.y.toFixed(2)); });
+  await ev(() => window.fxHide());
+
   // ── Support Foundry (hidden panel): supports under the T-shape ─────────────────────────
   const supTris = () => ev(() => { let n = 0, h = 0; window.msh.parent.traverse(o => { if (o.isMesh && o !== window.msh && o.geometry?.attributes?.position && o.parent?.isGroup) { const p = o.geometry.attributes.position; n += p.count; for (let i = 0; i < p.count; i++) h += Math.sin(p.getX(i) * 1.3 + p.getY(i) * 2.1 + p.getZ(i) * 0.7); } }); return { verts: n, h: +h.toFixed(3) }; });
   // The T-shape's overhangs are flat, so any angle finds them: the overhang angle is checked on the sphere

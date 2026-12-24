@@ -185,7 +185,7 @@ w.togUI=()=>{
   if(h&&!_mob.matches)h.style.left=c?'14px':((u.offsetWidth||280)+8)+'px';
   w._vOff?.();
 };
-w.tP=h=>{if(h?.nextElementSibling){h.nextElementSibling.classList.toggle('hi');h.classList.toggle('cl');w.fx?.(h.classList.contains('cl')?500:700);w.loomVis?.()}};
+w.tP=h=>{if(h?.nextElementSibling){h.nextElementSibling.classList.toggle('hi');h.classList.toggle('cl');w.fx?.(h.classList.contains('cl')?500:700);w.loomVis?.();w.modPanel?.(h.parentElement)}};
 // Global slider haptic — single listener covers all 30+ range inputs, zero per-slider code.
 // Light 8ms tick on every value change, throttled to once per 50ms to avoid vibration blur.
 let _hxLast=0;
@@ -412,6 +412,24 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div id=cylDistNote class="nt hi" style="color:var(--ac)"></div>
     </div>
   </div>
+  <div class=pnl id=pFlex>
+    <div class="ph cl" onclick="window.tP(this)"><span>&#x27C1; FLEX FOUNDRY</span><span class=tg>HINGES &bull; LATCHES &bull; CLICKS</span><span class=ar>&#9658;</span></div>
+    <div class="pb hi">
+      <div class=r><span class=lb>&#x27C1; MAKE</span><select id=FX_K style="flex:1;margin-left:6px" onchange="window.fxKind()" title="Working mechanisms that print in one go, with no hardware and no supports"></select></div>
+      <div class=nt id=fxD></div>
+      <div class=g2 style="margin-top:4px"><select id=FX_M onchange="window.fxMat()" title="Sets the spring lengths and the starting gap"><option value=pla>PLA</option><option value=petg selected>PETG</option><option value=tpu>TPU 95A</option></select><select id=FX_U onchange="window.fxUp()" title="How often it will move. Springs for daily use are longer, so they bend less"><option value=rep selected>DAILY USE</option><option value=occ>A FEW TIMES</option></select></div>
+      <div class=r id=fxRA><span class=lb id=fxLA>A</span><span class=vl id=fxVA>50</span></div><input type=range id=FX_A min=20 max=150 step=2 value=50 oninput="window.fxSize(this,'A')">
+      <div class=r id=fxRB><span class=lb id=fxLB>B</span><span class=vl id=fxVB>40</span></div><input type=range id=FX_B min=8 max=60 step=1 value=40 oninput="window.fxSize(this,'B')">
+      <div class=r id=fxRC><span class=lb id=fxLC>C</span><span class=vl id=fxVC>3</span></div><input type=range id=FX_C min=2.4 max=6 step=.2 value=3 oninput="window.fxSize(this,'C')">
+      <div class=r id=fxPr><span class=lb>&#x3A6; PANELS</span><select id=FX_P style="flex:1;margin-left:6px" onchange="window.fxUp()"><option value="">SOLID</option><option value=voronoi selected>VORONOI</option><option value=hex>HEXAGONS</option><option value=tri>TRIANGLES</option><option value=islamic>ISLAMIC STARS</option><option value=moroccan>MOROCCAN</option><option value=diamond>DIAMONDS</option></select></div>
+      <div class=r><span class=lb>&#x2295; FIT GAP mm</span><span class=vl id=fxVG>0.35</span></div><input type=range id=FX_G min=.15 max=.6 step=.05 value=.35 oninput="window.fxGap(this)" title="Space between moving parts. Find yours with the FIT TEST; it is remembered for each filament">
+      <div class=dv></div>
+      <div class=r><span class=lb>&#x25B7; MOTION %</span><span class=vl id=fxSv>0</span></div><input type=range id=FX_S min=0 max=100 step=1 value=0 oninput="window.uS(this,'fxSv');window.fxMove(+this.value)">
+      <div class=g2><button class=btn id=bFxPlay onclick="window.fxPlay()">[ &#x25B7; PLAY ]</button><button class="btn g" onclick="window.fxPlace()" title="Makes it the current part: slice it, export it, or cut patterns into it">[ &#x2193; TO BED ]</button></div>
+      <div id=fxSt class="nt" style="white-space:pre-line;margin-top:4px"></div>
+      <div id=fxNote class=nt></div>
+    </div>
+  </div>
   <div class="pnl off" id=pSup>
     <div class="ph cl" onclick="window.tP(this)"><span>&#x2766; SUPPORT FOUNDRY</span><span class=tg>DORIC IONIC GOTHIC</span><span class=ar>&#9658;</span></div>
     <div class="pb hi">
@@ -598,6 +616,7 @@ const _cmds={
   '/ghost':()=>{window.tog('g');window.sS('> ⌨ GHOST TOGGLE')},
   '/grid':()=>{window.tog('gr');window.sS('> ⌨ GRID TOGGLE')},
   '/stars':()=>{window.tog('s');window.sS('> ⌨ STARS TOGGLE')},
+  '/mem':()=>{const m=window.memStat();sS(`> ⌨ MEMORY: ENGINE ${m.engine} MB · UNDO ${m.undo} MB (${m.steps} STEPS) · PART ${m.part} MB · SLICER ${m.slicer?'ON':'OFF'}`)},
   '/undo':()=>window.doU(),
   '/redo':()=>window.doD(),
   '/heal':()=>window.healMesh(),
@@ -705,25 +724,42 @@ const sfTheme=()=>{sfO.material.color.set(window.iL?0x1a1440:0xddeeff);sfO.mater
 let gOn=true,sOn=false,msh=null,sD=false,scLnk=true,isSnap=false;
 window.msh=null;
 
+// ── MODULES: a tool that holds a lot of memory (a worker, a WASM heap, big buffers) says how to give it back ──
+// modReg(id,{panel,busy,free,idle}): free() runs when the tool's panel closes, or `idle` seconds after modPoke(id), but never while
+// busy(). start() runs when its panel opens. What a browser can't give back: a WASM heap never shrinks (so the engine below is
+// swapped for a fresh one), and library code stays loaded once imported.
+const MODS={};
+const modFree=id=>{const m=MODS[id];if(!m||m.busy?.())return false;clearTimeout(m.t);m.free();return true};
+const modReg=(id,m)=>{MODS[id]=m};
+const modPoke=id=>{const m=MODS[id];clearTimeout(m.t);if(m.idle)m.t=setTimeout(()=>{if(!modFree(id))modPoke(id)},m.idle*1000)};
+window.modPanel=p=>{const open=!p.querySelector('.pb')?.classList.contains('hi');for(const id in MODS)if(MODS[id].panel===p.id)open?MODS[id].start?.():modFree(id)};
+window.modFree=modFree;window.MODS=MODS;
+// drop: take an object out of the scene and free its geometry and materials, children included
+const drop=o=>{if(!o)return null;o.removeFromParent();o.traverse(c=>{c.geometry?.dispose();[].concat(c.material||[]).forEach(m=>m.dispose())});return null};
+
 // ── MEMORY / UNDO ──────────────────────────────────────────────────────────────
+// Snapshots keep positions only (flat normals are worked out again on undo) and at most UNDO_MB in total, fewer on small devices.
+const UNDO_MB=(navigator.deviceMemory||8)<=4?64:192;
 const mem={h:[],s:[],i:-1,
+  _snap(g){const q=new T.BufferGeometry();q.setAttribute('position',g.attributes.position.clone());if(g.index)q.setIndex(g.index.clone());return q},
+  _back(q){const g=q.clone();g.computeVertexNormals();return g},
+  mb(){return this.h.reduce((n,g)=>n+g.attributes.position.array.byteLength+(g.index?.array.byteLength||0),0)/1048576},
   sv(g){if(this.i<this.h.length-1){
       // Dispose forward history being overwritten
       this.h.splice(this.i+1).forEach(og=>og?.dispose?.());
       this.s.splice(this.i+1)}
-    this.h.push(g.clone());this.s.push({x:+$('X').value,y:+$('Y').value,z:+$('Z').value});
-    if(this.h.length>10){
-      // Dispose the oldest snapshot being evicted to prevent geometry memory leak
-      this.h.shift()?.dispose?.();
-      this.s.shift()}else this.i++;this._u()},
-  ud(){if(this.i>0){this.i--;this._u();return this.h[this.i].clone()}return null},
-  rd(){if(this.i<this.h.length-1){this.i++;this._u();return this.h[this.i].clone()}return null},
-  orig(){return this.h[0]?.clone()},
+    this.h.push(this._snap(g));this.s.push({x:+$('X').value,y:+$('Y').value,z:+$('Z').value});
+    this.i=this.h.length-1;
+    // Past 10 steps or the size budget, the oldest snapshots go (the last step back always stays)
+    while(this.h.length>10||(this.h.length>2&&this.mb()>UNDO_MB)){this.h.shift();this.s.shift();this.i--}this._u()},
+  ud(){if(this.i>0){this.i--;this._u();return this._back(this.h[this.i])}return null},
+  rd(){if(this.i<this.h.length-1){this.i++;this._u();return this._back(this.h[this.i])}return null},
+  orig(){return this.h[0]&&this._back(this.h[0])},
   _u(){$('bU').disabled=this.i<=0;$('bRd').disabled=this.i>=this.h.length-1}
 };
 window.doU=()=>{const g=mem.ud();if(g&&msh){clrAll();msh.geometry.dispose();msh.geometry=g;uH();sS('> ↺ UNDO')}};
 window.doD=()=>{const g=mem.rd();if(g&&msh){clrAll();msh.geometry.dispose();msh.geometry=g;uH();sS('> ↻ REDO')}};
-window.rstM=()=>{const o=mem.orig();if(!o||!msh)return;clrAll();gHoles=[];msh.geometry.dispose();msh.geometry=o;msh.scale.set(1,1,1);msh.position.set(0,0,0);['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));mem.h=[o.clone()];mem.s=[{x:100,y:100,z:100}];mem.i=0;mem._u();uH();sS('> ↺ RESTORED')};
+window.rstM=()=>{const o=mem.orig();if(!o||!msh)return;clrAll();gHoles=[];msh.geometry.dispose();msh.geometry=o;msh.scale.set(1,1,1);msh.position.set(0,0,0);['X','Y','Z'].forEach(id=>$(id)&&($(id).value=100));mem.h=[mem._snap(o)];mem.s=[{x:100,y:100,z:100}];mem.i=0;mem._u();uH();sS('> ↺ RESTORED')};
 
 // ── HUD ────────────────────────────────────────────────────────────────────────
 window.uH=()=>{
@@ -866,14 +902,25 @@ window.togCam=async(facing)=>{
 window.setCamAlpha=(v)=>{camEl.style.opacity=v};
 
 // ── MANIFOLD WASM ──────────────────────────────────────────────────────────────
-let wasm=null;
+// The heap of a WASM module can grow but never shrink: one lattice can take it from 16 MB to over 300 MB for the rest of the visit.
+// So when an operation leaves it above ENG_MB, the engine is swapped for a fresh instance (a few ms, from the compiled module) and
+// the browser takes the old heap back. That's safe because withManifold never lets a Manifold object outlive its operation.
+let wasm=null,engNew=null,engBusy=0,engT=0;const ENG_MB=64;
+const engMB=()=>(wasm?.__mem?.buffer.byteLength||0)/1048576;
+const engRecycle=()=>{clearTimeout(engT);if(engMB()>ENG_MB)engT=setTimeout(async()=>{if(engBusy)return;const old=wasm;
+  try{const w=await engNew();if(wasm===old&&!engBusy){wasm=w;window.__engSwaps=(window.__engSwaps||0)+1}}catch(e){console.warn('engine swap:',e.message)}},0)};
 (async()=>{
   // CDN order: jsdelivr first (most reliable for npm WASM), unpkg as fallback.
   // locateFile maps .wasm filename to the same CDN base so both files co-load.
   for(const cdn of['https://cdn.jsdelivr.net/npm/manifold-3d@4.0.0/','https://unpkg.com/manifold-3d@4.0.0/']){
     try{const mod=await import(cdn+'manifold.js');
-      wasm=await Promise.race([mod.default({locateFile:f=>cdn+f}),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),15000))]);
-      wasm.setup();sS('> \u03a3 ENGINE READY');
+      let cm=null; // the compiled module, kept so a fresh engine needs no download and no compile
+      engNew=async()=>{let mm=null;
+        if(!cm){const q=await fetch(cdn+'manifold.wasm');if(!q.ok)throw new Error('HTTP '+q.status);cm=await WebAssembly.compile(await q.arrayBuffer())}
+        const w=await mod.default({locateFile:f=>cdn+f,instantiateWasm:(im,ok)=>{WebAssembly.instantiate(cm,im).then(i=>{mm=Object.values(i.exports).find(x=>x instanceof WebAssembly.Memory);ok(i,cm)});return{}}});
+        w.setup();w.__mem=mm;return w};
+      wasm=await Promise.race([engNew(),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),15000))]);
+      sS('> \u03a3 ENGINE READY');
       window.dispatchEvent(new Event('engine-ready'));break;
     }catch(e){console.warn('manifold CDN:',cdn,e.message)}
   }
@@ -911,7 +958,9 @@ function manifold2geo(mf){
 // fn receives {track, wasm}; any manifold object passed to track() is cleaned up.
 // Return value can be a BufferGeometry OR {A:geo,B:geo} — both are safe since
 // manifold2geo() converts to Three.js geometry before the finally block runs.
-function withManifold(fn){const tr=[];const m={track(o){tr.push(o);return o},wasm};try{return fn(m)}finally{tr.forEach(o=>{try{o.delete()}catch(e){}})}};
+function withManifold(fn){const tr=[];const m={track(o){tr.push(o);return o},wasm};engBusy++;try{return fn(m)}finally{engBusy--;tr.forEach(o=>{try{o.delete()}catch(e){}});engRecycle()}};
+window.memStat=()=>{const mb=g=>g?Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0)/1048576:0,f=x=>+x.toFixed(1);
+  return{engine:f(engMB()),undo:f(mem.mb()),steps:mem.h.length,part:f(mb(msh?.geometry)),slicer:!!(SLICE.worker||SLICE.main),tunnel:!!CFD.particles,splats:!!gslRenderer,geometries:rn.info.memory.geometries,textures:rn.info.memory.textures,swaps:window.__engSwaps||0}};
 window.geo2manifold=geo2manifold;window.manifold2geo=manifold2geo;window.withManifold=withManifold;
 
 function csgBool(op,tool){
@@ -942,7 +991,7 @@ function onMeshLoaded(g,yUp){
     if(bad){g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(keep,3))}
     g.computeBoundingBox();if(g.boundingBox.getSize(new T.Vector3()).length()<1e-6)return _loadErr(new Error('MODEL HAS NO SIZE'))}
   if(msh){sc.remove(msh);msh.geometry.dispose();msh.material.dispose()}
-  clrAll();window.openClear?.();window.openPick=null;gHoles=[];mem.h=[];mem.s=[];mem.i=-1;
+  window.fxHide?.();clrAll();window.openClear?.();window.openPick=null;gHoles=[];mem.h=[];mem.s=[];mem.i=-1;
   if(g.index)g=g.toNonIndexed();
   g.computeVertexNormals();
   if(!yUp)g.applyMatrix4(new T.Matrix4().makeRotationX(-M.PI/2)); // Z-up print formats -> Y-up view; glTF is already Y-up
@@ -1290,7 +1339,7 @@ function getFaceData(hit,curved){
   return{wn,wp,xAx,yAx,zAx:wn.clone(),b:{minU:u0,maxU:u1,minV:v0,maxV:v1},pts,excl:[]};
 }
 const clrAll=()=>{
-  selFaces.forEach(f=>{if(f.fM){sc.remove(f.fM);f.fM.geometry.dispose()}if(f.ol){sc.remove(f.ol);f.ol.geometry.dispose()}if(f.prv){sc.remove(f.prv)}(f.em||[]).forEach(m=>{sc.remove(m);m.geometry.dispose()});if(f.il){sc.remove(f.il);f.il.geometry.dispose()}});
+  selFaces.forEach(f=>{if(f.fM){sc.remove(f.fM);f.fM.geometry.dispose()}if(f.ol){sc.remove(f.ol);f.ol.geometry.dispose()}f.prv=drop(f.prv);(f.em||[]).forEach(m=>{sc.remove(m);m.geometry.dispose()});if(f.il){sc.remove(f.il);f.il.geometry.dispose()}});
   selFaces.length=0;['XCT','bExcl'].forEach(id=>{const b=$(id);if(b)b.disabled=1});
   exclMode=false;$('bExcl')?.classList.remove('on');
   if(window.slicePrv){sc.remove(window.slicePrv);window.slicePrv.geometry.dispose();window.slicePrv=null}
@@ -1346,7 +1395,7 @@ window.Fnd={mk(typ,b,sc2,st,mg,an,oX,oY,stg,stgH,dn,excl=[],crnR=0){
 
 const uPrv=()=>{
   const pt=$('PT')?$('PT').value:'hex';
-  selFaces.forEach(f=>{if(f.prv){sc.remove(f.prv);f.prv=null}});
+  selFaces.forEach(f=>{f.prv=drop(f.prv)});
   if(!selFaces.length||!msh)return;queueMicrotask(()=>window.loomVis?.());
   selFaces.forEach(fd=>{
     const cV=+($('C')||{value:15}).value,wV=+($('W')||{value:2}).value,eV=+($('E')||{value:2}).value,rvV=+($('RV')||{value:0}).value,oxV=0,oyV=0,dnV=+($('DN')||{value:1}).value,crV=0;
@@ -1650,7 +1699,7 @@ window.fitBed=async()=>{
       const name=`${fn}-part${pad(i+1)}-x${r.ix[0]+1}y${r.ix[2]+1}z${r.ix[1]+1}.stl`;
       files.push([name,stlExp.parse(new T.Mesh(z),{binary:true})]);pieces.push({name,size:[s.x,s.y,s.z].map(v=>+v.toFixed(2)),vol:+r.vol.toFixed(2),fits:ok});z.dispose();r.geo.dispose()});
     if(res.loose){const z=zUpGeo(res.loose);files.push([`${fn}-tenons-x${placed}.stl`,stlExp.parse(new T.Mesh(z),{binary:true})]);z.dispose();res.loose.dispose()}
-    const zip=mkZip(files,'application/zip'),a=document.createElement('a');a.href=URL.createObjectURL(zip);a.download=`${fn}-fit-${b.w}x${b.d}x${b.h}.zip`;a.click();
+    window.saveFile(mkZip(files,'application/zip'),`${fn}-fit-${b.w}x${b.d}x${b.h}.zip`);
     window.__fitLast={grid:[p.ax[0].n,p.ax[2].n,p.ax[1].n],pieces,bed:b,pins:placed,skipped,fits,conn:c.type,loose:res.loose?placed:0};
     clrAll();
     const sk=connMsg(c,placed,skipped),cn=CONN_TYPES[c.type].name.toLowerCase();
@@ -2668,7 +2717,7 @@ const vcCtx=[],vcTex=[];
 const vcMats=vcFN.map((_,i)=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const cx=cv.getContext('2d');vcCtx.push(cx);const tx=new T.CanvasTexture(cv);tx.minFilter=T.LinearFilter;vcTex.push(tx);return new T.MeshStandardMaterial({map:tx,roughness:.2,metalness:.3})});
 window.cubeStats={v:'--',t:'--',fps:'--'};
 const uCF=()=>{
-  const cs=window.cubeStats,isL=window.iL;
+  const isL=window.iL;if(uCF.k===isL)return;uCF.k=isL; // the faces only depend on the theme; this used to redraw and re-upload them every second
   const bg=isL?'#d0d4dc':'#1a1c20',acc=isL?'#9900cc':'#00e5ff',txt=isL?'#222':'#fff',brd=isL?'#888':'#111';
   vcCtx.forEach((cx,i)=>{
     cx.clearRect(0,0,256,256);cx.fillStyle=bg;cx.fillRect(0,0,256,256);
@@ -2737,7 +2786,7 @@ const loomPick=e=>{
   if(window.openPick){window.openPickAt(ray);return}
   if(window.__snapToolOn?.()){window.__snapClick(e);return}
   if(!loomOpen())return;
-  for(let i=0;i<selFaces.length;i++){if(selFaces[i].fM&&ray.intersectObject(selFaces[i].fM).length){const f=selFaces.splice(i,1)[0];if(f.fM){sc.remove(f.fM);f.fM.geometry.dispose()}if(f.ol){sc.remove(f.ol);f.ol.geometry.dispose()}if(f.prv)sc.remove(f.prv);(f.em||[]).forEach(m=>{sc.remove(m);m.geometry.dispose()});if(!selFaces.length){$('XCT').disabled=1;$('bExcl').disabled=1}loomMsg();return}}
+  for(let i=0;i<selFaces.length;i++){if(selFaces[i].fM&&ray.intersectObject(selFaces[i].fM).length){const f=selFaces.splice(i,1)[0];if(f.fM){sc.remove(f.fM);f.fM.geometry.dispose()}if(f.ol){sc.remove(f.ol);f.ol.geometry.dispose()}f.prv=drop(f.prv);(f.em||[]).forEach(m=>{sc.remove(m);m.geometry.dispose()});if(!selFaces.length){$('XCT').disabled=1;$('bExcl').disabled=1}loomMsg();return}}
   const h=ray.intersectObject(msh);if(!h.length)return;
   if(!e.ctrl)clrAll();
   const curved=$('cbCurv')?.checked;
@@ -2996,9 +3045,9 @@ const _free=()=>{const u=$('ui'),W=innerWidth,H=innerHeight;let l=0,w=W,h=H;
 const _vOffRaw=()=>{const f=_free(),dx=f.l+f.w/2-f.W/2,dy=f.h/2-f.H/2;if(M.abs(dx)<.5&&M.abs(dy)<.5)cm.clearViewOffset();else cm.setViewOffset(f.W,f.H,-dx,-dy,f.W,f.H);cm.updateProjectionMatrix()};
 // fitView: centre the part in the free area and step back until all of it shows, with a small margin
 let camUser=false;ct.addEventListener('start',()=>{camUser=true});
-window.fitView=()=>{_vOffRaw();if(!msh)return;msh.updateMatrixWorld(true);const b=new T.Box3().setFromObject(msh);if(b.isEmpty())return;
+window.fitView=(o=window.FX?.group||msh,v=[0,.4,1.8])=>{_vOffRaw();if(!o)return;o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o);if(b.isEmpty())return;
   const c=b.getCenter(new T.Vector3()),r=M.max(b.getSize(new T.Vector3()).length()/2,.5),f=_free(),tv=M.tan(cm.fov*M.PI/360),tf=M.min(tv*f.h/f.H,tv*f.w/f.H);
-  const d=r/M.sin(M.atan(tf))*1.2,dir=new T.Vector3(0,.4,1.8).normalize();
+  const d=r/M.sin(M.atan(tf))*1.2,dir=new T.Vector3(...v).normalize();
   cm.position.copy(c).addScaledVector(dir,d);ct.target.copy(c);cm.far=M.max(5000,d*4);cm.updateProjectionMatrix();ct.update();camTween=null;camUser=false};
 // After a layout change, re-fit while the camera is still where P3dK put it; once you've moved it, only re-centre the picture
 const _vOff=()=>{if(msh&&!camUser)window.fitView();else _vOffRaw()};
@@ -3491,6 +3540,7 @@ async function loadGSL(){if(GSL)return GSL;sS('> ✶ LOADING SPLAT ENGINE...');G
 const removeSplats=()=>{
   if(splatDropIn){sc.remove(splatDropIn);splatDropIn.dispose?.();splatDropIn=null}
   if(splatLite){splatLite.removeFromParent();splatLite.dispose?.();splatLite=null}
+  if(gslRenderer){gslRenderer.removeFromParent();gslRenderer.dispose?.();gslRenderer=null} // its buffers and sort worker; the next splat makes a new one
   window._splatUpdate=null;
 };
 window.loadSplat=async(urlOrBuf,fileName)=>{
@@ -3988,6 +4038,8 @@ const CFD={
   }
 };
 window._cfd=CFD; // expose for topo coupling
+// A paused tunnel can't resume (RUN starts over), so closing its panel gives its particles and distance field back
+modReg('cfd',{panel:'pCfd',busy:()=>CFD.active||!CFD.particles,free:()=>CFD.destroy()});
 
 // ── CFD CONTROLS ──────────────────────────────────────────────────────────────
 window.cfdSetDir=(x,y,z)=>{
@@ -4072,6 +4124,7 @@ rn.setAnimationLoop(t=>{
   if(CFD.active&&!window.bgTab)CFD.advect(dt);
   if(window._splatUpdate)try{window._splatUpdate()}catch(e){}
   if(window._snapFrame)try{window._snapFrame()}catch(e){}
+  if(window.FX?.play)fxTick(t);
   rn.render(sc,cm);
   const qi=cm.quaternion.clone().invert();vcCube.quaternion.copy(qi);vcRn.render(vcSc,vcCm);
   fF++;if(t-t0>=1000){
@@ -4334,6 +4387,216 @@ window.waveDownload=()=>{if(!WAVE.out)return;const a=document.createElement('a')
 window.waveClose=()=>{if(WAVE.group){sc.remove(WAVE.group);WAVE.group.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});WAVE.group=null}WAVE.src=WAVE.out=null;if(msh)msh.visible=true;
   ['bWave','bWaveDl','bWaveClose'].forEach(id=>{const b=$(id);if(b)b.disabled=1});const st=$('waveSt');if(st)st.classList.add('hi');sS('> ∿ G-CODE CLOSED')};
 
+// ══════════════════════════════════════════════════════════════════════════════
+// ⟁ FLEX FOUNDRY — hinges, latches and clicks that print in one go, with no hardware
+// ══════════════════════════════════════════════════════════════════════════════
+//
+// Every mechanism is computed from the filament and the fit gap; nothing is stored. Three rules hold for all of them:
+//   1. Springs bend flat, in the plane of the bed. Across the layers printed PLA and PETG break at about 2 % stretch.
+//   2. Spring length comes from the stretch the filament can take, so PETG gives shorter springs than PLA.
+//   3. Overhangs stay at 45 degrees or steeper, so nothing needs supports. Loose parts are held by 45 degree cones and V edges.
+//
+// Filament data: UltiMaker PLA, PETG and TPU 95A data sheets (printed bars). e = MPa, y = stretch at yield in the plane of the layers.
+// Allowed stretch follows Bayer's snap-fit guide for amorphous plastics: 70 % of yield for a few uses, 60 % of that for repeated use.
+// These numbers guard against bending for good or snapping at once. They don't predict how many clicks a part survives.
+//
+// build(p,k) returns the solids (Z up, mm), each with a move(point,s) for the live preview (s = 0 as printed … 1 done).
+//
+const FX={
+  mats:{pla:{n:'PLA',e:3250,y:.034,fit:.3},petg:{n:'PETG',e:1939,y:.059,fit:.35},tpu:{n:'TPU 95A',e:26,y:.55,fit:.4}},
+  parts:[],group:null,s:0,t0:0,play:false,info:null,timer:0,key:'',val:{},fit:{}};
+const FX_LW=.4; // springs are whole line widths of a 0.4 mm nozzle
+const fxStrain=(m,use)=>M.min(.15,m.y*.7*(use==='rep'?.6:1));
+// Spring lengths (mm) for thickness t, deflection d and allowed stretch eps, with small-deflection beam formulas
+const fxArm=(t,d,eps)=>M.sqrt(1.5*t*d/eps);         // held at one end
+const fxLeaf=(t,d,eps)=>M.sqrt(12*t*d/eps);         // held at both ends, pushed in the middle
+const fxSnap=(t,h,eps)=>M.sqrt(33*t*h/eps);         // curved snap-through beam of rise h (coefficient solved numerically for h/t of 5 to 10)
+// Solids: a few helpers over Manifold. Outlines are lists of [x,y]; k.ex pushes one up from z0 to z1, k.ax lays one along X.
+const fxKit=m=>{const W=wasm.Manifold,C=wasm.CrossSection,t=o=>m.track(o);
+  const k={t,rc:(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],
+    cs:(...a)=>t(C.union(a.map(q=>Array.isArray(q)?t(new C(q)):q))),
+    ex:(o,z0,z1)=>t(t(W.extrude(Array.isArray(o)?k.cs(o):o,z1-z0)).translate([0,0,z0])),
+    // outline in (y,z) pushed along X
+    ax:(o,x0,x1)=>t(t(W.extrude(Array.isArray(o)?k.cs(o):o,x1-x0)).transform([0,1,0,0, 0,0,1,0, 1,0,0,0, x0,0,0,1])),
+    bx:(x0,y0,z0,x1,y1,z1)=>t(t(W.cube([x1-x0,y1-y0,z1-z0])).translate([x0,y0,z0])),
+    un:a=>a.length?t(W.union(a)):null,df:(a,b)=>b?t(a.subtract(Array.isArray(b)?k.un(b):b)):a,mv:(a,x,y,z)=>t(a.translate([x,y,z||0])),rz:(a,d)=>t(a.rotate([0,0,d])),
+    cone:(x,z,r0,r1,len,s)=>{const c=t(W.cylinder(len,r0,r1,{segments:48})),q=t(c.rotate([0,s>0?90:-90,0]));return t(q.translate([x,0,z]))},
+    circ:(cx,cy,r,n=64)=>Array.from({length:n},(_,i)=>[cx+r*M.cos(i/n*2*M.PI),cy+r*M.sin(i/n*2*M.PI)])};
+  // Seven-segment numbers, cut 0.6 mm deep
+  k.num=(txt,x,y,h,z1)=>{const w=h*.55,b=h*.14,S={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg'},o=[];
+    [...txt].forEach((c,i)=>{const X=x+i*(w+b*2.2),q={a:[0,h-b,w,h],b:[w-b,h/2,w,h],c:[w-b,0,w,h/2],d:[0,0,w,b],e:[0,0,b,h/2],f:[0,h/2,b,h],g:[0,h/2-b/2,w,h/2+b/2]};
+      for(const s of S[c]||''){const r=q[s];o.push(k.bx(X+r[0],y+r[1],z1-.6,X+r[2],y+r[3],z1+1))}});return k.un(o)};
+  // ── The hinge. Axis along X at y=0, height za, from x0 to x1. Side A lies at y<0, side B at y>0, both printed flat.
+  // Knuckles alternate; A's end in 45 degree cones that sit in sockets in B's. Each cone face clears its socket by the fit gap g.
+  // The barrel is cut flat where its underside would lean past 45 degrees, so it needs no supports. arm(y) makes each knuckle's link to its side.
+  k.hinge=(x0,x1,T,g,opt={})=>{const za=opt.za||T+g/2,R=M.min(za/.72,za+1.6),gx=g*M.SQRT2,L=x1-x0,rc=za-.8-g,cl=rc-.5,wm=2*cl+2.2;
+    let n=opt.n||M.max(3,M.floor(L/M.max(wm,9)));if(n%2===0)n--;const w=(L-(n-1)*gx)/n,A=[],B=[];
+    const ring=t(k.cs(k.circ(0,za,R)).intersect([k.rc(-R,0,R,za+R)]));
+    for(let i=0;i<n;i++){const a=x0+i*(w+gx),b=a+w,sd=i%2?1:-1,arm=opt.arm?opt.arm(sd,za,R,g):k.rc(M.min(0,sd*(R+g+.6)),0,M.max(0,sd*(R+g+.6)),M.min(T,za));
+      let q=k.ax(k.cs(ring,arm),a,b);
+      if(i%2){const cut=[];cut.push(k.cone(a-.001,za,rc+.001,rc-cl,cl,1),k.cone(b+.001,za,rc+.001,rc-cl,cl,-1));q=k.df(q,cut);B.push(q)}
+      else{if(i<n-1)A.push(k.cone(b-.01,za,rc,rc-cl,cl,1));if(i>0)A.push(k.cone(a+.01,za,rc,rc-cl,cl,-1));A.push(q)}}
+    return{A,B,za,R,e:R+g,n,w}};
+  return k};
+// Preview motions: turn about a line along X or Y, slide
+const fxRotX=(y,z,f)=>(p,s)=>{const a=f(s),c=M.cos(a),d=M.sin(a),Y=p[1]-y,Z=p[2]-z;p[1]=y+Y*c-Z*d;p[2]=z+Y*d+Z*c};
+const fxRotY=(x,z,f)=>(p,s)=>{const a=f(s),c=M.cos(a),d=M.sin(a),X=p[0]-x,Z=p[2]-z;p[0]=x+X*c-Z*d;p[2]=z+X*d+Z*c};
+const fxSeg=(a,b)=>s=>{const u=M.max(0,M.min(1,(s-a)/(b-a)));return u*u*(3-2*u)};
+// A 45 degree V edge: outline (offset, z) of a rim that sticks out by v at mid height, for loose parts held in a frame
+const fxV=(T,v)=>[[0,0],[0,T/2-v],[v,T/2],[0,T/2+v],[0,T]];
+
+// Panel windows for the fold-up box: the Loom's own cells, sized to the panel and clipped to the window
+const fxPattern=(k,typ,x0,y0,x1,y1)=>{const w=x1-x0,h=y1-y0;if(w<8||h<8)return null;const cu=(x0+x1)/2,cv=(y0+y1)/2,C=M.max(7,M.min(14,M.min(w,h)/3.2));
+  const cs=window.Fnd.mk(typ,{minU:-w/2,maxU:w/2,minV:-h/2,maxV:h/2},C,2,0,0,0,0,0,0,1).map(s=>k.t(new wasm.CrossSection([s.getPoints(4).map(p=>[p.x+cu,p.y+cv])],'NonZero'))).filter(c=>M.abs(c.area())>3);
+  return cs.length?k.t(k.t(k.t(wasm.CrossSection.union(cs)).offset(-.4,'Round')).offset(.4,'Round',2,{segments:12})):null}; // drops slivers and rounds corners
+
+const FX_KINDS={
+  gauge:{n:'FIT TEST',d:'Print this first. Six little hinges with gaps from 0.15 to 0.40 mm. Bend each one: the smallest number that moves freely is your fit gap. Set it below and every mechanism is cut to suit your printer.',
+    build(p,k){const T=3,cw=17,gs=[.15,.2,.25,.3,.35,.4],A=[],o=[];let e=0;
+      gs.forEach((g,i)=>{const x=i*cw+1,h=k.hinge(x,x+cw-2,T,g,{n:3});e=M.max(e,h.e);A.push(...h.A,k.bx(x,-h.e-1,0,x+cw-2,-h.e,T));
+        const tab=k.un([...h.B,k.bx(x,h.e,0,x+cw-2,h.e+13,T)]);o.push({q:k.df(tab,k.num((g*100).toFixed(0),x+2.6,h.e+3.2,7,T)),mv:fxRotX(0,h.za,s=>M.PI*.55*M.max(0,M.min(1,s*7-i)))})});
+      A.push(k.bx(0,-e-9,0,cw*6,-e-.5,T));return{parts:[{q:k.un(A)},...o],n:7,note:'Try the tabs from 40 down to 15. If 40 is stuck, lower the flow or the first layer squish and print again.'}}},
+  hinge:{n:'PIN HINGE',d:'Two plates on a captive cone hinge. Prints flat and folds shut.',a:['LENGTH',20,150,2,50],b:['LEAF',8,60,1,22],c:['THICKNESS',2.4,6,.2,3],
+    build(p,k){const T=p.c,h=k.hinge(0,p.a,T,p.g),hole=y=>[k.ex(k.circ(p.a*.2,y,1.7,32),-1,T+1),k.ex(k.circ(p.a*.8,y,1.7,32),-1,T+1)],yc=h.e+p.b*.55;
+      const A=k.df(k.un([...h.A,k.bx(0,-h.e-p.b,0,p.a,-h.e,T)]),p.b>=12?hole(-yc):null),B=k.df(k.un([...h.B,k.bx(0,h.e,0,p.a,h.e+p.b,T)]),p.b>=12?hole(yc):null);
+      return{parts:[{q:A},{q:B,mv:fxRotX(0,h.za,s=>M.PI*s)}],n:2,note:`${h.n} knuckles. Opens flat and folds to 180°.`+(p.b>=12?' Holes fit M3 screws.':'')}}},
+  foldbox:{n:'FOLD-UP BOX',d:'Prints flat as a cross, folds up into a box and clips shut. Give the panels a Loom pattern and it is a lantern.',a:['WIDTH',36,90,2,50],b:['HEIGHT',30,90,2,40],c:['THICKNESS',2.4,4,.2,3],pat:1,
+    build(p,k){const T=p.c,g=p.g,S=p.a/2,H=p.b,h0=k.hinge(0,30,T,g),e=h0.e,za=h0.za,out=S+za,tb=1.2,bd=.85+g/2;
+      // Clips lie in the plane of the wall. A slit lets each barbed prong bend; its length comes from the filament's stretch.
+      // The next panel swings on, so its slot arrives (T+3.2)²/2r low: slots are that much longer on the far side, and wall clips have one barb, on the hinge side.
+      const L=M.max(6,fxArm(tb,bd,p.eps)),cl=.35,hw=1+tb,tip=za+g+.3; // tip: how far the barb's catch sits outside the wall's own edge
+      const barb=q=>[[q*(hw-.01),tip],[q*(hw+bd),tip+.35],[q*(hw+.1),tip+2.6],[q*1.1,tip+2.6],[q*1.1,tip]],B=p.bare?0:1; // bare: no barbs, for the clearance test
+      const clip=sd=>{const o=[k.rc(-hw,-L+tip,hw,tip+(sd?1.6:0))],cut=sd?k.rc(M.min(0,sd*1),-L+tip,M.max(0,sd*1),tip+4):k.rc(-1,-L+tip,1,tip+4);
+        if(B)for(const q of sd?[sd]:[-1,1])o.push(q>0?barb(q):barb(q).reverse());
+        return{add:k.t(k.cs(...o).subtract([cut])),gap:k.cs(k.rc(-hw-1,-L+tip,hw+1,.001))}};
+      const slot=[2*(hw+cl),T+2*M.max(cl,g)],zc=(za-T+za)/2,uc=H*.55,dr=r=>(T+3.2)**2/2/r+.1; // zc: where the clip crosses the next panel, from the hinge axis outward
+      const put=(cs,x,y,a)=>k.t(k.t(cs.rotate(a)).translate([x,y])); // clips point along +Y before turning
+      const pat=(...a)=>p.pat?fxPattern(k,p.pat,...a):null;
+      const plate=(x0,y0,x1,y1,add,cut,win)=>{let c=k.cs(k.rc(x0,y0,x1,y1));if(cut.length)c=k.t(c.subtract(k.cs(...cut)));if(add.length)c=k.cs(c,...add);if(win)c=k.t(c.subtract(win));return k.ex(c,0,T)};
+      const hx=S-3,hin=(rot,x,y)=>{const h=k.hinge(-hx,hx,T,g),f=q=>k.mv(k.rz(q,rot),x,y);return{A:h.A.map(f),B:h.B.map(f)}};
+      const hY=hin(0,0,S),hY2=hin(180,0,-S),hX=hin(-90,S,0),hX2=hin(90,-S,0),hL=hin(0,0,S+H);
+      const i=S-e,wa=S-g,mg=5; // clip height up the wall; inner half width; half width of the clip walls
+      const base=k.un([plate(-i,-i,i,i,[],[],pat(-i+mg,-i+mg,i-mg,i-mg)),...hY.A,...hY2.A,...hX.A,...hX2.A]);
+      const wall=(sy,top)=>{const y0=S+e,y1=S+(top?H-e:H-g),cY=S+uc,cR=clip(1),cL=clip(-1),cT=clip(0),ad=[put(cR.add,wa,cY,-90),put(cL.add,-wa,cY,90)],cu=[put(cR.gap,wa,cY,-90),put(cL.gap,-wa,cY,90)];
+        if(!top){ad.push(put(cT.add,0,S+H-g,0));cu.push(put(cT.gap,0,S+H-g,0))}
+        const dl=L-tip+mg,w=pat(-wa+dl,y0+mg,wa-dl,top?y1-mg:y1-dl);const q=plate(-wa,y0,wa,y1,ad,cu,w);return sy<0?k.rz(q,180):q};
+      const wY=k.un([wall(1,1),...hY.B,...hL.A]),wY2=k.un([wall(-1,0),...hY2.B]);
+      const side=()=>{const oy=out+3,sl=q=>k.rc(q-slot[1]/2,S+uc-slot[0]/2,q+slot[1]/2,S+uc+slot[0]/2+dr(uc));return plate(-oy,S+e,oy,S+H-g,[],[sl(S+zc),sl(-S-zc)],pat(-S+mg,S+e+mg,S-mg,S+H-mg))};
+      const wX=k.un([k.rz(side(),-90),...hX.B]),wX2=k.un([k.rz(side(),90),...hX2.B]);
+      const y0=S+H+e,yL=S+H+2*S+zc,yS=yL+slot[1]/2+dr(2*S),lid=k.un([plate(-out,y0,out,yS+3,[],[k.rc(-slot[0]/2,yL-slot[1]/2,slot[0]/2,yS)],pat(-S+mg,y0+mg,S-mg,yL-slot[1]/2-mg)),...hL.B]);
+      const q90=M.PI/2,a=fxSeg(0,.35),b=fxSeg(.35,.7),c=fxSeg(.7,1),rY=fxRotX(S,za,s=>q90*a(s)),rL=fxRotX(S+H,za,s=>q90*c(s));
+      return{parts:[{q:base},{q:wY,mv:rY},{q:wY2,mv:fxRotX(-S,za,s=>-q90*a(s))},{q:wX,mv:fxRotY(S,za,s=>q90*b(s))},{q:wX2,mv:fxRotY(-S,za,s=>-q90*b(s))},{q:lid,mv:(q,s)=>{rL(q,s);rY(q,s)}}],n:6,
+        eps:1.5*tb*bd/(L*L),spring:`clip prongs ${tb.toFixed(1)} × ${L.toFixed(1)} mm`,note:`Fold the two walls with clips first, press the plain walls onto them, then close the lid. Print it with the hinge side up, as shown.`}}},
+  clickbox:{n:'CLICK BOX',d:'A hinged case printed open. The latch spring lies along the front wall, so it bends flat instead of across the layers.',a:['WIDTH',36,140,2,60],b:['DEPTH',20,100,2,36],c:['HALF HEIGHT',10,40,1,14],
+    build(p,k){const W=p.a,D=p.b,H=p.c,g=p.g,tw=1.6,R0=3,za=H+g/2,arm=(sd,z,R,gg)=>{const y=sd*(R+gg+.8),lo=M.max(0,z-R*M.SQRT2-(R+gg+.8));return k.cs(k.circ(0,z,R),k.t(k.t(wasm.CrossSection.hull([k.circ(0,z,R),[[y,lo],[y,H],[0,H]]])).intersect([k.rc(-99,0,99,H)])))};
+      const hg=(()=>{const gx=g*M.SQRT2,R=R0,rc=R-.9-g*.5,cl=rc-.45,x0=4,L=W-8;let n=M.max(3,M.floor(L/11));if(n%2===0)n--;const w=(L-(n-1)*gx)/n,A=[],B=[];
+        for(let i=0;i<n;i++){const a=x0+i*(w+gx),b=a+w,sd=i%2?1:-1;let q=k.ax(k.t(arm(sd,za,R,g).intersect([k.rc(-20,0,20,za+R)])),a,b);
+          if(i%2)B.push(k.df(q,[k.cone(a-.001,za,rc,rc-cl,cl,1),k.cone(b+.001,za,rc,rc-cl,cl,-1)]));else{if(i<n-1)A.push(k.cone(b-.01,za,rc,rc-cl,cl,1));if(i>0)A.push(k.cone(a+.01,za,rc,rc-cl,cl,-1));A.push(q)}}return{A,B,e:R+g,n}})();
+      const shell=sd=>{const y0=sd>0?hg.e:-hg.e-D,o=k.t(k.cs(k.rc(2,y0+2,W-2,y0+D-2)).offset(2,'Round',2,{segments:24}));return k.df(k.ex(o,0,H),k.ex(k.t(o.offset(-tw,'Round',2,{segments:24})),1.2,H+1))};
+      // Latch: a leaf spring along the front wall, held at both ends. Its bump and the tongue's ridge pass each other by d.
+      let hb=1+g,zb=H-3.5;for(let i=0;i<6;i++){hb=1+g+(za-zb+hb)*(2*hb+.25)/(D+hg.e+4);zb=M.min(H-hb-.2,M.max(H-3.5,3*hb+1.3))} // the lid swings on, so its ridge arrives further out: taller ridges make up for it
+      const d=1,c0=hb+g,tl=2*FX_LW,F=p.use==='rep'?7:10,wl=12,Lmax=W-10,Ls=fxLeaf(tl,d,p.eps),Lf=M.cbrt(16*p.m.e*H*tl**3*d/F),L=M.min(Lmax,M.max(Ls,Lf)),eps=12*tl*d/(L*L);
+      const f=16*p.m.e*H*tl**3*d/L**3,gp=d+.5,yf=-hg.e-D,xm=W/2,post=2.4;
+      const leaf=k.ex(k.cs(k.rc(xm-L/2-post,yf-gp-tl,xm+L/2+post,yf-gp),k.rc(xm-L/2-post,yf-gp-tl,xm-L/2,yf+.4),k.rc(xm+L/2,yf-gp-tl,xm+L/2+post,yf+.4)),0,H);
+      const ridge=(y,z,s)=>k.ax([[y,z-hb],[y+s*hb,z],[y,z+hb]].concat([[y-s*.3,z+hb],[y-s*.3,z-hb]]).sort((a,b)=>M.atan2(a[1]-z,a[0]-y)-M.atan2(b[1]-z,b[0]-y)),xm-wl/2+(s<0?1:0),xm+wl/2-(s<0?1:0));
+      const A=k.un([shell(-1),...hg.A,leaf,ridge(yf-gp-tl,zb,-1)]);
+      const yt=-yf+gp+tl+c0,zr=2*za-(zb-2*hb-.25),tongue=k.un([k.bx(xm-wl/2,-yf-.4,0,xm+wl/2,yt+3,H),k.bx(xm-wl/2,yt,H-1,xm+wl/2,yt+3,zr+hb+1),ridge(yt,zr,-1)]);
+      const B=k.un([shell(1),...hg.B,tongue]);
+      return{parts:[{q:A},{q:B,mv:fxRotX(0,za,s=>M.PI*s)}],n:2,eps,force:f,spring:`leaf ${tl.toFixed(1)} × ${L.toFixed(0)} mm`,warn:Ls>Lmax?'Too narrow for this filament: make it at least '+M.ceil(Ls+10)+' mm wide, or the spring may stay bent.':'',note:`Inside ${(W-2*tw).toFixed(0)} × ${(D-2*tw).toFixed(0)} × ${(2*H-2.4).toFixed(0)} mm. Pull the tongue out to open.`}}},
+  bolt:{n:'SLIDE BOLT',d:'A sliding bolt held in its frame by V edges, with a spring that clicks into each stop.',a:['THROW',6,40,1,12],b:['BOLT WIDTH',8,30,1,12],c:['THICKNESS',5,10,.5,6],
+    build(p,k){const T=p.c,g=p.g,v=1.2,th=p.a,hn=p.b/2,hs=hn+2.6,tl=3*FX_LW,d=.8,La=M.max(8,fxArm(tl,d,p.eps)),ls=M.max(16,th+6),nose=12+th,fr=5,gv=g*M.SQRT2; // shoulder half width hs, shoulder length ls
+      // bar: V edges left and right; the wide shoulder stops it at the front
+      const vbar=(h,o,x0,x1)=>{const q=fxV(T,v),P=q.map(([u,z])=>[h+u+o-(z<.01?.25:0),z]);return k.ax([...P,...P.map(([y,z])=>[-y,z]).reverse()],x0,x1)};
+      const xs=0,xe=xs+ls,xF=xe+th,xO=xF+8; // pocket for the shoulder 0…xF, front rail xF…xO
+      const n=M.max(2,M.round(th/6)+1),st=th/(n-1),yA=hs+v+g; // notches every st mm
+      let bar=k.un([vbar(hs,0,xs,xe),vbar(hn,0,xe-.01,xe+nose),k.ex(k.t(k.cs(k.rc(xs+3,-3,xs+7,3)).offset(1,'Round',2,{segments:24})),T-.01,T+4)]);
+      const bmp=(x,w,y0,y1)=>[[x-w,y1],[x+w,y1],[x+w+y0-y1,y0],[x-w-y0+y1,y0]]; // 45 degree bump, tip at y1
+      const xn=xe-3;
+      // the frame's spring arm runs along +Y side; its bump sits at x=xn in the printed (retracted) position; notches trail behind it
+      const nt=[];for(let i=0;i<n;i++){const x=xn-i*st;if(x>xs+1)nt.push(x)}
+      bar=k.df(bar,nt.map(x=>k.ex([[x-1-.41*g,hs+v-d-g],[x+1+.41*g,hs+v-d-g],[x+1.1+1.41*g+d,hs+v+.1],[x-1.1-1.41*g-d,hs+v+.1]],-1,T+1)));
+      const o=hs+v+g+tl+3.2,frame=k.bx(xs-fr,-o,0,xO,o,T),pocket=k.un([vbar(hs,gv,xs-g,xF+g),vbar(hn,gv,xF,xO+1)]);
+      const win=k.ex(k.rc(xn-2.2-d-.6,hs-1,xn+La+.0,yA+tl+d+.8),-1,T+1),arm=k.ex(k.cs(k.rc(xn-2.2-d,yA,xn+La+.6,yA+tl),bmp(xn,1,yA+.01,yA-g-d)),0,T);
+      const F=k.un([k.df(frame,[pocket,win]),arm]),holes=[[xs-fr/2+.2,-o+4],[xO-4,-o+3.2],[xO-4,o-3.2]].map(([x,y])=>k.ex(k.circ(x,y,1.6,24),-1,T+1));
+      const eps=1.5*tl*d/(La*La),f=p.m.e*T*tl**3*d/(4*La**3);
+      const lift=s=>{const x=((s*th)%st)/st;return d*M.min(1,M.min(x,1-x)*5)};
+      return{parts:[{q:k.df(F,holes),mv:(q,s)=>{const u=(xn+La-q[0])/La;if(q[1]>yA-g-d-.01&&q[1]<yA+tl+.01&&u>0&&q[0]>xn-2.3-d)q[1]+=lift(s)*M.min(1.1,u*u*(3-u)/2)}},{q:bar,mv:(q,s)=>{q[0]+=th*s}}],n:2,eps,force:f,spring:`arm ${tl.toFixed(1)} × ${La.toFixed(1)} mm`,note:`Clicks into ${nt.length} stop${nt.length>1?'s':''}. The shoulder keeps the bolt in the frame.`}}},
+  click:{n:'CLICK SWITCH',d:'Two curved springs that snap between two positions, with nothing holding them. One solid piece.',a:['TRAVEL',5,14,.5,6],b:['SPRING ROWS',2,4,1,2],c:['THICKNESS',4,12,.5,6],
+    build(p,k){const T=p.c,h=p.a/2,t=M.max(2*FX_LW,M.min(3*FX_LW,M.floor(h/5/FX_LW)*FX_LW)),l=fxSnap(t,h,p.eps),ws=9,n=p.b,sp=M.max(5,t+4),tf=4,c0=M.max(.4,p.g),X=l/2+ws/2;
+      const wv=x=>h/2*(1-M.cos(2*M.PI*x/l)),N=28,beam=y=>{const up=[],dn=[];for(let i=0;i<=N;i++){const x=i/N*l/2,sl=h*M.PI/l*M.sin(2*M.PI*x/l),q=1/M.hypot(1,sl);up.push([-X+x-sl*q*t/2,y+wv(x)+q*t/2]);dn.push([-X+x+sl*q*t/2,y+wv(x)-q*t/2])}
+        const a=[...dn,...up.reverse()].map(([x,z])=>[M.max(-X-1,x),z]);a.unshift([-X-1,y-t/2]);a.push([-X-1,y+t/2]);const b=a.map(([x,z])=>[-x,z]).reverse();return[a,b]};
+      const yT=h+t+1.5,yB=-(n-1)*sp-h-t-1.5,bs=[];for(let i=0;i<n;i++)bs.push(...beam(-i*sp));
+      const sh=k.rc(-ws/2,-(n-1)*sp+h-t*1.5,ws/2,h+t*1.5),walls=[k.rc(-X-tf,yB-tf,-X,yT+tf),k.rc(X,yB-tf,X+tf,yT+tf)];
+      const mid=k.t(k.t(k.cs(...bs,sh,...walls).offset(.7,'Round',2,{segments:24})).offset(-.7,'Round',2,{segments:24})); // rounds the spring roots, where they'd crack first
+      const bar=k.cs(k.rc(-X,yT,X,yT+tf),k.rc(-X,yB-tf,X,yB)),open=k.rc(-ws/2-c0,yB-tf-1,ws/2+c0,yT+tf+1),stem=k.rc(-ws/2,yB-tf-2-.0,ws/2,yT+tf+2*h+2);
+      const all=k.cs(mid,k.t(bar.subtract([open])),stem),q=k.ex(all,0,T),I=T*t**3/12,f=n*660*p.m.e*I*h/l**3,ok=h/t>=2.6;
+      return{parts:[{q,mv:(q,s)=>{const x=M.abs(q[0]),y=q[1],m=2*h*.98*s;if(x<=ws/2+.01)q[1]-=m;else if(x<X-.001&&y>yB+.01&&y<yT-.01){const u=X-x;q[1]-=m*.5*(1-M.cos(2*M.PI*u/l))}}}],n:1,eps:33*t*h/(l*l),force:f,spring:`${n} springs ${t.toFixed(1)} mm thick, ${l.toFixed(0)} mm span`,
+        warn:ok?'':'The travel is too short to stay put in the second position.',note:'Leave it in the printed position when you store it: held in the other one, the springs slowly relax.'}}},
+  ratchet:{n:'RATCHET DIAL',loop:9,d:'A dial that turns one way and clicks, held in its frame by a V edge. The hex hole takes a 1/4 inch bit.',a:['DIAMETER',24,70,1,36],b:['TEETH',8,36,1,18],c:['THICKNESS',5,10,.5,6],
+    build(p,k){const T=p.c,g=p.g,v=1.3,ro=p.a/2,n=p.b,gv=g*M.SQRT2,d=M.min(1.1,M.PI*2*ro/n*.3),tl=3*FX_LW,La=M.max(9,fxArm(tl,d+.2,p.eps)),W=wasm.Manifold;
+      const disc=(r,o)=>{const q=fxV(T,v).map(([u,z])=>[r-v+u+o-(z<.01?.25:0),z]);return k.t(W.revolve(k.cs([[0,0],...q,[0,T]]),{segments:128}))};
+      const saw=[];for(let i=0;i<n;i++)for(let j=0;j<=6;j++){const a=(90+(i+j/6)*360/n)*M.PI/180,r=ro+.02-d*j/6;saw.push([r*M.cos(a),r*M.sin(a)])} // drops at each tooth's face, then climbs
+      const hex=k.circ(0,0,(6.35+.35)/2/M.cos(M.PI/6),6),mark=k.bx(-.7,ro*.64,T-.6,.7,ro-3,T+1);
+      const rk=ro*.62,knob=k.ex(k.t(k.cs(k.circ(0,0,rk,72)).subtract(k.cs(...Array.from({length:8},(_,i)=>k.circ(rk*1.12*M.cos((i+.5)*M.PI/4),rk*1.12*M.sin((i+.5)*M.PI/4),rk*.24,32))))),T-.01,T+7);
+      const rot=k.df(k.un([k.t(disc(ro,0).intersect(k.ex(saw,0,T))),knob]),[k.ex(hex,-1,T+8),mark]);
+      const yA=ro+g+.3,o=ro+gv+4.5,yo=yA+tl+d+4,frame=k.ex(k.t(k.cs(k.rc(-o+3,-o+3,M.max(o,La+6)-3,yo-3)).offset(3,'Round',2,{segments:32})),0,T);
+      const win=k.ex(k.cs(k.rc(-2.2,ro*.8,La,yA+tl+d+.8)),-1,T+1);
+      const sl=d*n/(2*M.PI*ro),paw=k.cs(k.rc(g,yA,La+.8,yA+tl),[[g,yA+.01],[g,ro-d+1.1*g+sl*g],[g+1.1,ro-d+1.2*g+sl*(g+1.1)],[g+1.1+(yA-ro+d)*1.6,yA+.01]]);
+      const F=k.un([k.df(frame,[disc(ro,gv),win]),k.ex(paw,0,T)]),eps=1.5*tl*(d+.2)/(La*La),f=p.m.e*T*tl**3*d/(4*La**3);
+      const ph=s=>(s*n)%1;
+      return{parts:[{q:F,mv:(q,s)=>{const u=(La-q[0])/La;if(q[0]>-.01&&u>0&&q[1]>ro-d&&q[1]<yA+tl+.01&&q[0]<La)q[1]+=(d-.2)*ph(s)*u*u*(3-u)/2}},{q:rot,mv:(q,s)=>{const a=s*2*M.PI,c=M.cos(a),e=M.sin(a),x=q[0],y=q[1];q[0]=x*c-y*e;q[1]=x*e+y*c}}],n:2,eps,force:f,spring:`pawl ${tl.toFixed(1)} × ${La.toFixed(1)} mm`,note:`Turns counterclockwise in ${(360/n).toFixed(0)}° clicks and locks the other way.`}}},
+  film:{n:'FILM HINGE',d:'One thin strip that bends. The simplest hinge, and the one that wears out: in a published test, 1.5 mm long printed hinges lasted about 860 full folds in PETG and 160 in PLA.',a:['LENGTH',20,150,2,50],b:['LEAF',8,60,1,22],c:['THICKNESS',1.6,5,.2,2.4],
+    build(p,k){const T=p.c,tf=p.mat==='tpu'?.8:.4,g=M.max(1.5,3*tf),y=g/2,A=k.ax([[-y-p.b,0],[-y,0],[-y,tf],[-y-(T-tf),T],[-y-p.b,T]],0,p.a),B=k.ax([[y,0],[y+p.b,0],[y+p.b,T],[y+(T-tf),T],[y,tf]],0,p.a),f=k.bx(0,-y-.01,0,p.a,y+.01,tf);
+      return{parts:[{q:k.un([A,B,f]),mv:(q,s)=>{const a=M.PI/2*s,u=M.max(-y,M.min(y,q[1])),r=q[1]-u,th=a*(u+y)/(2*y);if(q[1]<=-y+1e-6)return;const R=a>1e-4?2*y/a:1e9,Y=a>1e-4?-y+R*M.sin(th):u,Z=a>1e-4?R*(1-M.cos(th)):0,c=M.cos(th),e=M.sin(th),z=q[2];q[1]=Y+r*c-z*e;q[2]=Z+r*e+z*c}}],n:1,film:1,
+        note:`${tf} mm film, ${g.toFixed(1)} mm wide. Print the first ${p.mat==='tpu'?'four':'two'} layers slowly with lines running across the fold.`+(p.mat==='pla'?' Use PETG or TPU, or the pin hinge.':'')}}}
+};
+
+const fxGet=()=>{const id=$('FX_K').value,K=FX_KINDS[id],mat=$('FX_M').value,m=FX.mats[mat],use=$('FX_U').value;
+  return{id,K,mat,m,use,a:+$('FX_A').value,b:+$('FX_B').value,c:+$('FX_C').value,g:+$('FX_G').value,eps:fxStrain(m,use),pat:K.pat?$('FX_P').value:''}};
+// Build the bodies, then measure them: how many separate pieces they make and the smallest gap between any two
+const fxMake=(p,whole)=>withManifold(m=>{const k=fxKit(m),r=p.K.build(p,k),q=r.parts.map(x=>x.q);
+  if(q.some(x=>x.isEmpty()||x.status()!=='NoError'))throw new Error('SHAPE FAILED, TRY OTHER SIZES');
+  const U=k.un(q),dc=U.decompose();dc.forEach(x=>m.track(x));let gap=9;for(let i=0;i<q.length;i++)for(let j=0;j<i;j++)gap=M.min(gap,q[i].minGap(q[j],9));
+  const bb=U.boundingBox(),info={...r,parts:undefined,pieces:dc.length,gap,size:[0,1,2].map(i=>bb.max[i]-bb.min[i]),c:[(bb.max[0]+bb.min[0])/2,(bb.max[1]+bb.min[1])/2]};
+  return whole?{info,geo:manifold2geo(U)}:{info,parts:r.parts.map(x=>({geo:manifold2geo(x.q),mv:x.mv}))}});
+const fxShow=p=>{const st=$('fxSt');clearTimeout(FX.timer);let r;
+  try{r=fxMake(p)}catch(e){fxHide();st.textContent='✘ '+e.message;st.style.color='var(--red)';return console.error(e)}
+  const first=!FX.group||FX.key!==p.id;FX.key=p.id;drop(FX.group);const G=FX.group=new T.Group(),C=[0x00d8e8,0xff2bd6,0xa8e000,0xffa000,0x8a6cff,0x18e08a,0xff5a5a];
+  G.name='flex';FX.parts=r.parts.map((x,i)=>{const o=new T.Mesh(x.geo,new T.MeshStandardMaterial({color:C[i%C.length],metalness:.15,roughness:.5}));o.frustumCulled=false;G.add(o);return{o,mv:x.mv,base:x.mv?x.geo.attributes.position.array.slice():null}});
+  G.rotation.x=-M.PI/2;G.position.set(-r.info.c[0],0,r.info.c[1]);sc.add(G);if(msh)msh.visible=false;FX.info=r.info;fxPose(FX.s);if(first)window.fitView(G,[.5,1.1,1.5]);
+  const f=r.info,ok=f.pieces===f.n&&(f.n<2||f.gap>.1),L=[];
+  L.push(f.n>1?`${ok?'✔':'✘'} ${f.pieces} separate pieces, smallest gap ${f.gap.toFixed(2)} mm`:'✔ One solid piece',f.size.map(v=>v.toFixed(0)).join(' × ')+' mm on the bed, no supports');
+  if(f.spring)L.push(`Spring: ${f.spring}, stretched ${(f.eps*100).toFixed(1)} % (${p.m.n} limit here ${(p.eps*100).toFixed(1)} %)`);
+  if(f.force)L.push(`About ${f.force.toFixed(f.force<10?1:0)} N (${(f.force*.2248).toFixed(1)} lbf) at the spring, calculated`);
+  const b=bedGet(),w=M.max(f.size[0],f.size[1]),d=M.min(f.size[0],f.size[1]);if(w>M.max(b.w,b.d)||d>M.min(b.w,b.d))L.push(`✘ Larger than your ${b.w} × ${b.d} mm bed`);
+  if(f.force<1)f.warn='Too soft for this one: use PLA or PETG.';
+  if(f.warn)L.push('✘ '+f.warn);st.textContent=L.join('\n');st.style.color=ok&&!f.warn?'var(--ok)':'var(--warn)';$('fxNote').textContent=f.note||''};
+const fxPose=s=>{FX.s=s;const v=[0,0,0];for(const q of FX.parts){if(!q.mv)continue;const g=q.o.geometry,a=g.attributes.position.array,b=q.base;
+  for(let i=0;i<a.length;i+=3){v[0]=b[i];v[1]=b[i+1];v[2]=b[i+2];q.mv(v,s);a[i]=v[0];a[i+1]=v[1];a[i+2]=v[2]}g.attributes.position.needsUpdate=true;g.boundingBox=g.boundingSphere=null;g.computeVertexNormals()}};
+// Runs from the render loop while the preview plays: there and back with a short rest at each end, or round and round
+const fxTick=t=>{if(!FX.play||!FX.group)return;const K=FX_KINDS[FX.key],T0=K.loop||(FX.key==='foldbox'||FX.key==='gauge'?5:2.4);FX.t0=FX.t0||t-FX.s*T0*1000;const u=(t-FX.t0)/1000/T0;
+  const s=K.loop?u%1:(q=>M.max(0,M.min(1,q<1.25?q:2.5-q)))(u%2.7);if(s!==FX.s)fxPose(s);$('FX_S').value=s*100;$('fxSv').textContent=M.round(s*100)};
+const fxHide=()=>{clearTimeout(FX.timer);FX.group=drop(FX.group);FX.parts=[];FX.info=null;if(msh&&!WAVE.group)msh.visible=true};
+Object.assign(window,{FX,FX_KINDS,fxKit,fxStrain,fxMake,fxGet,fxHide});
+window.fxPlay=on=>{FX.play=on??!FX.play;FX.t0=0;$('bFxPlay').classList.toggle('on',FX.play);if(FX.play&&!FX.group)window.fxUp()};
+window.fxMove=v=>{FX.play&&window.fxPlay(false);if(FX.group)fxPose(v/100)};
+// A control changed: rebuild shortly after the last change
+window.fxUp=()=>{clearTimeout(FX.timer);FX.timer=setTimeout(()=>{if(!wasm){$('fxSt').textContent='Engine still loading…';return window.fxUp()}fxShow(fxGet())},90)};
+window.fxKind=()=>{const id=$('FX_K').value,K=FX_KINDS[id];$('fxD').textContent=K.d;$('fxPr').style.display=K.pat?'':'none';
+  for(const q of 'abc'){const r=K[q],U=q.toUpperCase(),e=$('FX_'+U);$('fxR'+U).style.display=e.style.display=r?'':'none';if(!r)continue;
+    [e.min,e.max,e.step]=[r[1],r[2],r[3]];e.value=FX.val[id+q]??r[4];$('fxL'+U).textContent=r[0]+(id==='ratchet'&&q==='b'||id==='click'&&q==='b'?'':' mm');window.uS(e,'fxV'+U)}
+  $('FX_G').disabled=id==='gauge';FX.s=0;FX.t0=0;window.fxUp()};
+window.fxSize=(e,q)=>{window.uS(e,'fxV'+q);FX.val[$('FX_K').value+q.toLowerCase()]=+e.value;window.fxUp()};
+window.fxMat=()=>{const m=$('FX_M').value,e=$('FX_G');e.value=FX.fit[m]??FX.mats[m].fit;window.uS(e,'fxVG');window.fxUp()};
+window.fxGap=e=>{window.uS(e,'fxVG');FX.fit[$('FX_M').value]=+e.value;try{localStorage.setItem('p3dk.fit',JSON.stringify(FX.fit))}catch(x){}window.fxUp()};
+window.fxPlace=()=>{if(!wasm){sS('> ⟁ ENGINE STILL LOADING');return}const p=fxGet();
+  try{const r=fxMake(p,true);window.fxPlay(false);window.srcFN=`p3dk-${p.id}-${p.mat}`;onMeshLoaded(r.geo,false);sS(`> ⟁ ${p.K.n} ON THE BED: ${r.info.pieces} PIECE${r.info.pieces>1?'S':''}, READY TO SLICE OR EXPORT`)}
+  catch(e){sS('> ⟁ ERR: '+e.message);console.error(e)}};
+try{FX.fit=JSON.parse(localStorage.getItem('p3dk.fit')||'{}')||{}}catch(e){}
+$('FX_K').innerHTML=Object.entries(FX_KINDS).map(([k,v])=>`<option value=${k}>${v.n}</option>`).join('');$('FX_K').value='foldbox';
+modReg('flex',{panel:'pFlex',start(){window.fxMat();window.fxKind();window.fxPlay(!matchMedia('(prefers-reduced-motion: reduce)').matches)},free(){FX.play=false;$('bFxPlay').classList.remove('on');fxHide()}});
+_cmds['/flex']=()=>{const p=$('pFlex');p.querySelector('.ph').click();sS('> ⌨ FLEX FOUNDRY')};
+
 // ── SLICE FORGE: slice the part to G-code in the browser with three-slicer (AGPL-3.0-or-later, derived from OrcaSlicer).
 //    The engine loads from the CDN on first use and runs in a module worker; if the worker can't start it runs on this thread.
 //    Multi-color: faces are painted onto the engine's own triangle selector (state n = filament n), and the Centauri Carbon 2's
@@ -4402,6 +4665,7 @@ self.postMessage({type:'done',id:d.id,r},tr)}catch(err){self.postMessage({type:'
 async function slMain(d,onProg){SLICE.main=SLICE.main||await (await import(TS_URL)).createSlicer();return slHandle(SLICE.main,d,p=>onProg&&onProg(p))}
 // Send one command to the engine. The worker gets a copy of the STL, so a failed worker can be retried on this thread.
 async function slCall(d,onProg){
+  modPoke('slicer');
   if(SLICE.mode!=='main'){
     try{
       const w=slWorker(),id=++SLICE.seq,msg=Object.assign({},d,{id});if(d.stl)msg.stl=d.stl.slice();
@@ -4715,6 +4979,10 @@ window.sliceRun=async()=>{
 };
 window.sliceDownload=()=>{if(!SLICE.gcode){sS('> ⧉ SLICE FIRST');return}const a=document.createElement('a');window.saveFile(new Blob([SLICE.gcode]),SLICE.name+'.gcode');sS('> ⧉ G-CODE SAVED')};
 window.sliceToWave=async()=>{if(!SLICE.gcode){sS('> ⧉ SLICE FIRST');return}await window.loadGcode(SLICE.gcode,SLICE.name+'.gcode');const p=$('pWave');const pb=p?.querySelector('.pb');if(pb&&pb.classList.contains('hi'))p.querySelector('.ph')?.click();sS('> ⧉ SENT TO WAVE FORGE')};
+// The slicing engine runs in its own worker (about 100 MB). It stops 60 s after its last job, or when its panel closes, unless the part is
+// painted: the paint lives inside the engine. The next job starts it again.
+modReg('slicer',{panel:'pSlice',idle:60,busy:()=>SLICE.busy||SLICE.paintOn||SLICE.pBusy||Object.keys(SLICE.pend).length>0||slPainted(),
+  free:()=>{SLICE.worker?.terminate();if(SLICE.workerURL)URL.revokeObjectURL(SLICE.workerURL);clearTimeout(SLICE.wTo);SLICE.worker=SLICE.workerURL=SLICE.main=null;if(SLICE.mode!=='main')SLICE.mode='';SLICE.pk=null;SLICE.pL=null}});
 window.SLICE=SLICE;window.slAnnotate=slAnnotate;window.slCC2=slCC2;
 // Vase mode switch: one wall, no supports, one color. Ticking it sets those for you; walls, infill and pattern don't apply while it's on.
 window.cm=cm;window.WAVE=WAVE; // for the tests

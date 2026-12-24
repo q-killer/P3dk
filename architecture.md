@@ -17,7 +17,7 @@ What's built).
 
 ## What's built
 
-The app is one file, `index.html` (about 330 KB), with the libraries listed under CDN-First Philosophy loaded from jsDelivr.
+The app is one file, `index.html` (about 400 KB), with the libraries listed under CDN-First Philosophy loaded from jsDelivr.
 Here are the panels, in the order the app shows them:
 
 | Panel | What it does today |
@@ -29,6 +29,7 @@ Here are the panels, in the order the app shows them:
 | ↔ Elongate | Stretch or compress a part along X, Y or Z at a chosen position, one or more times. |
 | ✂ Occam Cleaver | Cut planes on X, Y and Z, set by slider or picked on the part, giving two STLs or keeping half A. Connectors on cuts: pins, push-fit plugs, loose tenons or magnet sockets, round or square, with size, length, count and fit gap. Split to fit the printer bed, as a ZIP. |
 | ⨁ Hephaestus Pin | Drag-placed holes and bosses, with live diameter and depth, plus grid snap and center snap. |
+| ⟁ Flex Foundry | Working mechanisms that print in one go with no hardware and no supports: fit test, pin hinge, fold-up box (panels take a Loom pattern), click box, slide bolt, click switch, ratchet dial, film hinge. PLA, PETG or TPU sets the spring lengths; one fit gap sets every clearance. A moving preview, then TO BED makes it the current part (see Flex Foundry below). |
 | ✶ Splat Forge | Views Gaussian splats with Gaussian-Splat-Lite (GaussianSplats3D handles .ksplat and steps in as the fallback). Turns a splat into a watertight voxel mesh, with sliders for alpha cut, voxel size and max splats, plus smoothing. |
 | ⧉ Slice Forge | Slices in the browser with three-slicer. It has 9 printer presets (Elegoo, Bambu Lab, Prusa, Creality) and PLA, PETG, ABS or TPU, with settings for layer height, walls, infill and pattern. It also does brim, tree or grid supports and vase mode, plus multi-color painting for the Elegoo Centauri Carbon 2. It hands its G-code to Wave Forge. |
 | ∿ Wave Forge | Opens G-code sliced without supports, and replaces flat overhangs (and bridges, if you choose) with support-free wave paths. |
@@ -64,6 +65,36 @@ to the triangle under the cursor.
 
 Tool bar (next to undo and redo) and keys: M measure, F lay on face, K pick the cut (Shift+click cuts across the
 screen), S snap, 1 2 3 views, 0 fit, ? the key list. Lay on face is an ordinary edit, so Ctrl+Z undoes it.
+
+---
+
+## Flex Foundry
+
+`FX_KINDS` holds one entry per mechanism: name, text, up to three sizes and `build(p,k)`, which returns the solids (Z up) with a `move(point,s)`
+each for the preview. To add a mechanism, add an entry; the panel, the motion slider, the checks and the bed button need nothing else.
+
+- **Springs bend flat on the bed.** Printed PLA and PETG break at about 2 % stretch across the layers, and take 3 to 6 % along them.
+- **Length comes from the filament.** `fxArm`, `fxLeaf` and `fxSnap` turn a thickness, a travel and an allowed stretch into a length. The allowed
+  stretch is Bayer's snap-fit rule (70 % of yield for a few uses, 60 % of that for daily use) on UltiMaker's printed-bar data.
+- **Loose parts are held by 45 degree shapes** (cones in the hinges, V edges on the bolt and the dial), so nothing needs supports.
+- **Every build is measured:** the panel counts the separate pieces and the smallest gap between them, and `tests/suites/flex.mjs` also moves
+  each one through its whole travel and checks that its parts never run into each other.
+
+The forces and stretches are calculated, not measured. A lamina emergent torsion (LET) hinge is left out on purpose: Brigham Young University's
+patent US 9,157,497 covers it.
+
+---
+
+## Memory
+
+- A tool that holds a lot of memory registers with `modReg(id,{panel,busy,free,idle,start})`. `free()` runs when its panel closes, or `idle`
+  seconds after `modPoke(id)`, unless `busy()` says it's working. Slice Forge's worker, the wind tunnel and the Flex Foundry preview use it.
+- `drop(object)` takes something out of the scene and frees its geometry and materials. Use it for every preview.
+- A WASM heap grows but never shrinks. When the manifold-3d heap passes 64 MB, `withManifold` swaps the engine for a fresh one, so keep no
+  Manifold object outside `withManifold`.
+- Undo keeps positions only, at most 10 steps and 192 MB (64 MB on devices with 4 GB or less).
+- `/mem` shows what is held now, and `tests/suites/memory.mjs` repeats the tools and fails if anything piles up.
+- A browser can't unload library code once imported, and it decides itself when to hand freed memory back to the system.
 
 ---
 

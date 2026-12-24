@@ -36,6 +36,8 @@ node run.mjs fuzz         # one suite
 | gcode | Wave Forge from an opened .gcode or .gco file, and Slice Forge download, brim, infill, walls, pattern and printer presets |
 | snap | the snap engine (vertex, mid, edge, face center, face, hole centers, filter, Alt, off), Measure, Lay on face, Pick the cut, the right-click menu actions, the tool keys and where each control sits in the panels |
 | sliders | every slider changes what it should (the part, the G-code, the files or the wind tunnel flow); the wind tunnel's air goes around the part and never inside; a new slider without a check fails |
+| memory | nothing piles up when a tool is used again and again: geometries, download links, the engine's heap after a lattice, undo copies, the slicing worker, splat and wind tunnel buffers, mechanism previews |
+| flex | Flex Foundry: every mechanism, at small, default and large sizes in PLA, PETG and TPU, comes out as the right number of separate pieces with the set gap, needs no supports, moves without its parts running into each other, and keeps its springs under the filament's limit; the preview, the bed button and the saved gap |
 | screenshot | fixed views compared pixel by pixel with `golden/screens/<browser>-<system>/` |
 
 `known-failures.json` lists failures that are already known (hidden features and bugs found by these tests). `run-all.mjs` exits with an error only for a failure that isn't on that list, and tells you when a known one starts passing.

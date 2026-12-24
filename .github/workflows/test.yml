@@ -39,7 +39,7 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
         run: |
-          SUITES="io export orient roundtrip ops cut fit connect matrix fuzz misc layout hide slicer multicolor vase tools ui gcode snap sliders display screenshot"
+          SUITES="io export orient roundtrip ops cut fit connect matrix fuzz misc layout hide slicer multicolor vase tools ui gcode snap sliders memory flex display screenshot"
           if [ "$BROWSER" = chromium ]; then xvfb-run -a node run-all.mjs
           elif [ "$BROWSER" = firefox ]; then HEADED=1 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1600x1000x24" node run-all.mjs $SUITES
           else node run-all.mjs $SUITES; fi
