@@ -8,7 +8,7 @@ export default async ({ rec, load, ev, page, exp }) => {
     return window.withManifold(t => {
       const W = t.wasm.Manifold, k = window.fxKit(t), r = K.build(p, k), q = r.parts.map(x => x.q), out = { id: o.id, mat: o.mat, size: o.size || 'default', want: r.n };
       out.status = q.map(x => x.status()).filter(x => x !== 'NoError'); out.split = q.filter(x => { const d = x.decompose(); d.forEach(z => t.track(z)); return d.length !== 1; }).length;
-      let gap = 9; q.forEach((x, i) => q.forEach((y, j) => { if (j < i) gap = Math.min(gap, x.minGap(y, 9)); })); out.gap = +gap.toFixed(3); out.set = o.id === 'gauge' ? .15 : p.g;
+      let gap = 9; q.forEach((x, i) => q.forEach((y, j) => { if (j < i && (r.parts[i].on ?? i) !== (r.parts[j].on ?? j)) gap = Math.min(gap, x.minGap(y, 9)); })); out.gap = +gap.toFixed(3); out.set = o.id === 'gauge' ? .15 : p.g;
       const U = t.track(W.union(q)), dc = U.decompose(); dc.forEach(z => t.track(z)); out.pieces = dc.length; out.low = +U.boundingBox().min[2].toFixed(4); out.vol = +U.volume().toFixed(1);
       // Faces that lean out more than 48 degrees, off the bed: these would need supports
       const M = U.getMesh(), v = M.vertProperties, n = M.numProp, tr = M.triVerts; let over = 0;
@@ -26,17 +26,17 @@ export default async ({ rec, load, ev, page, exp }) => {
   rec('Flex: eight mechanisms on the list', kinds.length === 8 && await ev(() => document.getElementById('FX_K').options.length) === 8, { kinds });
   for (const [id, fold] of [...kinds.map(k => [k]), ['foldbox', 'thin']]) for (const [mat, size, pat] of [['petg', 'default', 'voronoi'], ['pla', 'min', ''], ['pla', 'max', ''], ['petg', 'min', 'hex'], ['tpu', 'default', '']]) {
     if (id === 'gauge' && size !== 'default') continue; // one size
-    const bare = id === 'foldbox'; // the clips' barbs are meant to rub as they snap in (checked below)
+    const bare = id === 'foldbox'; // the clasps' barbs are meant to rub as they snap in (checked below)
     try { const r = await probe({ id, mat, size, pat, bare, fold });
       rec(`Flex ${id}${fold ? ' with creases' : ''}, ${mat}, ${size}: right number of pieces, gap kept, no supports, moves freely, springs within limits`,
         !r.status.length && !r.split && r.pieces === r.want && (r.want === 1 || r.gap >= r.set * .97) && r.low >= -1e-3 && r.over < 1 && r.hit < .3 && (r.eps === null || r.eps <= r.max * 1.02) && !r.warn, r);
     } catch (e) { rec(`Flex ${id}${fold ? ' with creases' : ''}, ${mat}, ${size}`, false, { threw: e.message }); }
   }
   // Latches must also hold: open them a little and the catch has to be in the way
-  const fold = await probe({ id: 'foldbox', mat: 'petg', from: .9, to: 1, steps: 12 }), foldShut = await probe({ id: 'foldbox', mat: 'petg', from: 1, to: 1, steps: 1 });
-  rec('Flex fold-up box: the lid clip catches on the way in and rests free once shut', fold.hit > .5 && foldShut.hit < .05, { closing: fold.hit, at: fold.hitAt, shut: foldShut.hit });
-  const cr = await probe({ id: 'foldbox', fold: 'thin', mat: 'petg', from: .9, to: 1, steps: 12 }), crShut = await probe({ id: 'foldbox', fold: 'thin', mat: 'petg', from: 1, to: 1, steps: 1 });
-  rec('Flex fold-up box with creases: the lid clip catches on the way in and rests free once shut', cr.hit > .5 && crShut.hit < .25, { closing: cr.hit, at: cr.hitAt, shut: crShut.hit });
+  for (const fold of ['pin', 'thin']) for (const [what, from, to] of [['corner clasps', .52, .62], ['lid clasp', .93, 1]]) {
+    const o = { id: 'foldbox', fold, mat: 'petg', steps: 25 }, open = await probe({ ...o, bare: true, from, to }), snap = await probe({ ...o, from, to }), shut = await probe({ ...o, from: to, to, steps: 1 });
+    rec(`Flex fold-up box, ${fold} folds: the ${what} swing in freely, snap past their barbs and rest free once shut`, open.hit < .3 && snap.hit > 1 && shut.hit < .3, { withoutBarbs: open.hit, snapping: snap.hit, at: snap.hitAt, shut: shut.hit });
+  }
   const box = await probe({ id: 'clickbox', mat: 'petg', from: .95, to: 1, steps: 25 }), boxShut = await probe({ id: 'clickbox', mat: 'petg', from: 1, to: 1, steps: 1 });
   rec('Flex click box: the latch has to click past its ridge and rests free once shut', box.hit > 2 && boxShut.hit < .05, { closing: box.hit, at: box.hitAt, shut: boxShut.hit });
   const g2 = await probe({ id: 'hinge', mat: 'pla', g: .2, steps: 1 }), g5 = await probe({ id: 'hinge', mat: 'pla', g: .5, steps: 1 });
@@ -53,7 +53,7 @@ export default async ({ rec, load, ev, page, exp }) => {
   const at = async v => { await set('FX_S', v); await w(80); return ev(() => new window.T.Box3().setFromObject(window.FX.group).getSize(new window.T.Vector3()).toArray().map(x => +x.toFixed(1))); };
   const flat = await at(0), up = await at(100);
   rec('Flex panel: the motion slider folds the box up', up[1] > flat[1] * 3 && up[0] < flat[0] * .8, { flat, up });
-  rec('Flex panel: a creased box prints flat, no taller than its panels', Math.abs(flat[1] - 2.4) < .05, { flat });
+  rec('Flex panel: a creased box prints flat, under 6 mm tall', flat[1] < 6, { flat });
   await set('FX_F', 'pin', 'change'); await page.waitForFunction(() => window.FX.info?.n === 6, null, { timeout: 30000 }); const flat6 = await at(0);
   await ev(() => window.fxPlace()); await w(500);
   const pl = await ev(() => ({ an: window.__an(), preview: !!window.FX.group, vis: window.msh.visible, sts: window.__sts() }));

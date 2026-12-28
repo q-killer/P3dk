@@ -79,6 +79,8 @@ each for the preview. To add a mechanism, add an entry; the panel, the motion sl
 - **Loose parts are held by 45 degree shapes** (cones in the hinges, V edges on the bolt and the dial), so nothing needs supports.
 - **Creases are for folding, pins are for turning.** The fold-up box can join its panels with strips 0.4 mm thick (`fxBend` curls them in the
   preview), which makes it one flat piece, or with pin hinges, which last longer.
+- **Clasps hold the box along whole edges.** A creased flap wraps each corner and the lid's front, and its rail goes through slots in the next panel. A solid
+  band beside the slot carries the load; a strip behind the band is the spring that lets the rail's barb snap past.
 - **Every build is measured:** the panel counts the separate pieces and the smallest gap between them, and `tests/suites/flex.mjs` also moves
   each one through its whole travel and checks that its parts never run into each other.
 
