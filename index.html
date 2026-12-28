@@ -421,6 +421,7 @@ const stub=f=>()=>w.sS('> \u03a3 '+f.toUpperCase()+' — ENGINE LOADING...');
       <div class=r id=fxRA><span class=lb id=fxLA>A</span><span class=vl id=fxVA>50</span></div><input type=range id=FX_A min=20 max=150 step=2 value=50 oninput="window.fxSize(this,'A')">
       <div class=r id=fxRB><span class=lb id=fxLB>B</span><span class=vl id=fxVB>40</span></div><input type=range id=FX_B min=8 max=60 step=1 value=40 oninput="window.fxSize(this,'B')">
       <div class=r id=fxRC><span class=lb id=fxLC>C</span><span class=vl id=fxVC>3</span></div><input type=range id=FX_C min=2.4 max=6 step=.2 value=3 oninput="window.fxSize(this,'C')">
+      <div class=r id=fxFr><span class=lb>&#x27C1; FOLDS</span><select id=FX_F style="flex:1;margin-left:6px" onchange="window.fxUp()" title="Thin creases print as one piece with the panels and use the least plastic. Pin hinges are loose parts that turn, for boxes you open often"><option value=thin selected>THIN CREASES</option><option value=pin>PIN HINGES</option></select></div>
       <div class=r id=fxPr><span class=lb>&#x3A6; PANELS</span><select id=FX_P style="flex:1;margin-left:6px" onchange="window.fxUp()"><option value="">SOLID</option><option value=voronoi selected>VORONOI</option><option value=hex>HEXAGONS</option><option value=tri>TRIANGLES</option><option value=islamic>ISLAMIC STARS</option><option value=moroccan>MOROCCAN</option><option value=diamond>DIAMONDS</option></select></div>
       <div class=r><span class=lb>&#x2295; FIT GAP mm</span><span class=vl id=fxVG>0.35</span></div><input type=range id=FX_G min=.15 max=.6 step=.05 value=.35 oninput="window.fxGap(this)" title="Space between moving parts. Find yours with the FIT TEST; it is remembered for each filament">
       <div class=dv></div>
@@ -4450,6 +4451,9 @@ const fxKit=m=>{const W=wasm.Manifold,C=wasm.CrossSection,t=o=>m.track(o);
 // Preview motions: turn about a line along X or Y, slide
 const fxRotX=(y,z,f)=>(p,s)=>{const a=f(s),c=M.cos(a),d=M.sin(a),Y=p[1]-y,Z=p[2]-z;p[1]=y+Y*c-Z*d;p[2]=z+Y*d+Z*c};
 const fxRotY=(x,z,f)=>(p,s)=>{const a=f(s),c=M.cos(a),d=M.sin(a),X=p[0]-x,Z=p[2]-z;p[0]=x+X*c-Z*d;p[2]=z+X*d+Z*c};
+// Bend a thin strip w wide around the line ax=sg*c (ax 0 = X, 1 = Y), lying on the bed: the strip curls into an arc, all beyond it swings round
+const fxBend=(ax,sg,c,w,f)=>(p,s)=>{const a=f(s),t=sg*p[ax]-c;if(a<1e-4||t<=-w/2)return;const u=M.min(w/2,t),r=t-u,th=a*(u+w/2)/w,R=w/a,z=p[2],C=M.cos(th),D=M.sin(th);
+  p[ax]=sg*(c-w/2+R*D+r*C-z*D);p[2]=R*(1-C)+r*D+z*C};
 const fxSeg=(a,b)=>s=>{const u=M.max(0,M.min(1,(s-a)/(b-a)));return u*u*(3-2*u)};
 // A 45 degree V edge: outline (offset, z) of a rim that sticks out by v at mid height, for loose parts held in a frame
 const fxV=(T,v)=>[[0,0],[0,T/2-v],[v,T/2],[0,T/2+v],[0,T]];
@@ -4469,11 +4473,15 @@ const FX_KINDS={
     build(p,k){const T=p.c,h=k.hinge(0,p.a,T,p.g),hole=y=>[k.ex(k.circ(p.a*.2,y,1.7,32),-1,T+1),k.ex(k.circ(p.a*.8,y,1.7,32),-1,T+1)],yc=h.e+p.b*.55;
       const A=k.df(k.un([...h.A,k.bx(0,-h.e-p.b,0,p.a,-h.e,T)]),p.b>=12?hole(-yc):null),B=k.df(k.un([...h.B,k.bx(0,h.e,0,p.a,h.e+p.b,T)]),p.b>=12?hole(yc):null);
       return{parts:[{q:A},{q:B,mv:fxRotX(0,h.za,s=>M.PI*s)}],n:2,note:`Opens flat and folds to 180°.`+(p.b>=12?' Holes fit M3 screws.':'')}}},
-  foldbox:{n:'FOLD-UP BOX',d:'Prints flat as a cross, folds up into a box and clips shut. Give the panels a Loom pattern and it is a lantern.',a:['WIDTH',36,90,2,50],b:['HEIGHT',30,90,2,40],c:['THICKNESS',2,4,.2,2.4],pat:1,
-    build(p,k){const T=p.c,g=p.g,S=p.a/2,H=p.b,h0=k.hinge(0,30,T,g),e=h0.e,za=h0.za,out=S+za,tb=1.2,bd=.85+g/2;
+  foldbox:{n:'FOLD-UP BOX',d:'Prints flat as a cross, folds up into a box and clips shut. Thin creases make it one piece, like folded paper; pin hinges last longer. Give the panels a Loom pattern and it is a lantern.',fold:1,a:['WIDTH',36,90,2,50],b:['HEIGHT',30,90,2,40],c:['THICKNESS',2,4,.2,2.4],pat:1,
+    build(p,k){const T=p.c,g=p.g,S=p.a/2,H=p.b,thin=p.fold==='thin',tb=1.2,bd=.85+g/2;
+      // Folds: pin hinges, or creases, strips fw wide and tf thick that join the panels into one piece. Folded 90 degrees, a crease of that width puts
+      // its panel where a pin hinge at height za would, so all that follows needs only za and e, the distance from the fold line to the panel's edge.
+      const tf=p.mat==='tpu'?.8:.4,fw=M.max(1.6,3*tf),h0=thin?{e:fw/2,za:fw*(2/M.PI-.5)}:k.hinge(0,30,T,g),e=h0.e,za=h0.za,out=S+za;
+      const bev=(y,d,len)=>k.ax(d>0?[[y-1,tf],[y,tf],[y+T-tf+1,T+1],[y-1,T+1]]:[[y,tf],[y+1,tf],[y+1,T+1],[y-T+tf-1,T+1]],-len,len),crease=y=>k.bx(2-S,y-e-.005,0,S-2,y+e+.005,tf); // panel edges lean back 45 degrees to make room
       // Clips lie in the plane of the wall. A slit lets each barbed prong bend; its length comes from the filament's stretch.
       // The next panel swings on, so its slot arrives (T+3.2)²/2r low: slots are that much longer on the far side, and wall clips have one barb, on the hinge side.
-      const L=M.max(6,fxArm(tb,bd,p.eps)),cl=.35,hw=1+tb,tip=za+g+.3; // tip: how far the barb's catch sits outside the wall's own edge
+      const L=M.max(6,fxArm(tb,bd,p.eps)),cl=.35,hw=1+tb,tip=T+1.5*g+.3; // tip: how far the barb's catch sits outside the wall's own edge
       const barb=q=>[[q*(hw-.01),tip],[q*(hw+bd),tip+.35],[q*(hw+.1),tip+2.6],[q*1.1,tip+2.6],[q*1.1,tip]],B=p.bare?0:1; // bare: no barbs, for the clearance test
       const clip=sd=>{const o=[k.rc(-hw,-L+tip,hw,tip+(sd?1.6:0))],cut=sd?k.rc(M.min(0,sd*1),-L+tip,M.max(0,sd*1),tip+4):k.rc(-1,-L+tip,1,tip+4);
         if(B)for(const q of sd?[sd]:[-1,1])o.push(q>0?barb(q):barb(q).reverse());
@@ -4482,20 +4490,20 @@ const FX_KINDS={
       const put=(cs,x,y,a)=>k.t(k.t(cs.rotate(a)).translate([x,y])); // clips point along +Y before turning
       const pat=(...a)=>p.pat?fxPattern(k,p.pat,...a):null;
       const plate=(x0,y0,x1,y1,add,cut,win)=>{let c=k.cs(k.rc(x0,y0,x1,y1));if(cut.length)c=k.t(c.subtract(k.cs(...cut)));if(add.length)c=k.cs(c,...add);if(win)c=k.t(c.subtract(win));return k.ex(c,0,T)};
-      const hx=S-3,hin=(rot,x,y)=>{const h=k.hinge(-hx,hx,T,g),f=q=>k.mv(k.rz(q,rot),x,y);return{A:h.A.map(f),B:h.B.map(f)}};
+      const hx=S-3,hin=(rot,x,y)=>{if(thin)return{A:[],B:[k.mv(k.rz(crease(0),rot),x,y)]};const h=k.hinge(-hx,hx,T,g),f=q=>k.mv(k.rz(q,rot),x,y);return{A:h.A.map(f),B:h.B.map(f)}};
       const hY=hin(0,0,S),hY2=hin(180,0,-S),hX=hin(-90,S,0),hX2=hin(90,-S,0),hL=hin(0,0,S+H);
-      const i=S-e,wa=S-g,mg=5; // clip height up the wall; inner half width; half width of the clip walls
-      const base=k.un([plate(-i,-i,i,i,[],[],pat(-i+mg,-i+mg,i-mg,i-mg)),...hY.A,...hY2.A,...hX.A,...hX2.A]);
-      const wall=(sy,top)=>{const y0=S+e,y1=S+(top?H-e:H-g),cY=S+uc,cR=clip(1),cL=clip(-1),cT=clip(0),ad=[put(cR.add,wa,cY,-90),put(cL.add,-wa,cY,90)],cu=[put(cR.gap,wa,cY,-90),put(cL.gap,-wa,cY,90)];
-        if(!top){ad.push(put(cT.add,0,S+H-g,0));cu.push(put(cT.gap,0,S+H-g,0))}
-        const dl=L-tip+mg,w=pat(-wa+dl,y0+mg,wa-dl,top?y1-mg:y1-dl);const q=plate(-wa,y0,wa,y1,ad,cu,w);return sy<0?k.rz(q,180):q};
+      const i=S-e,wa=S+za-T-1.5*g,Ht=S+H+za-T-1.5*g,mg=5,cutB=(q,...a)=>thin?k.df(q,a):q; // inner half width; half width of the clip walls; where the walls end under the lid
+      const base=k.un([cutB(plate(-i,-i,i,i,[],[],pat(-i+mg,-i+mg,i-mg,i-mg)),...[0,90,180,270].map(a=>k.rz(bev(i,-1,S),a))),...hY.A,...hY2.A,...hX.A,...hX2.A]);
+      const wall=(sy,top)=>{const y0=S+e,y1=top?S+H-e:Ht,cY=S+uc,cR=clip(1),cL=clip(-1),cT=clip(0),ad=[put(cR.add,wa,cY,-90),put(cL.add,-wa,cY,90)],cu=[put(cR.gap,wa,cY,-90),put(cL.gap,-wa,cY,90)];
+        if(!top){ad.push(put(cT.add,0,Ht,0));cu.push(put(cT.gap,0,Ht,0))}
+        const dl=L-tip+mg,w=pat(-wa+dl,y0+mg,wa-dl,top?y1-mg:y1-dl);const q=cutB(plate(-wa,y0,wa,y1,ad,cu,w),bev(y0,1,S),...(top?[bev(y1,-1,S)]:[]));return sy<0?k.rz(q,180):q};
       const wY=k.un([wall(1,1),...hY.B,...hL.A]),wY2=k.un([wall(-1,0),...hY2.B]);
-      const side=()=>{const oy=out+3,sl=q=>k.rc(q-slot[1]/2,S+uc-slot[0]/2,q+slot[1]/2,S+uc+slot[0]/2+dr(uc));return plate(-oy,S+e,oy,S+H-g,[],[sl(S+zc),sl(-S-zc)],pat(-S+mg,S+e+mg,S-mg,S+H-mg))};
+      const side=()=>{const oy=out+3,sl=q=>k.rc(q-slot[1]/2,S+uc-slot[0]/2,q+slot[1]/2,S+uc+slot[0]/2+dr(uc));return cutB(plate(-oy,S+e,oy,Ht,[],[sl(S+zc),sl(-S-zc)],pat(-S+mg,S+e+mg,S-mg,S+H-mg)),bev(S+e,1,oy+1))};
       const wX=k.un([k.rz(side(),-90),...hX.B]),wX2=k.un([k.rz(side(),90),...hX2.B]);
-      const y0=S+H+e,yL=S+H+2*S+zc,yS=yL+slot[1]/2+dr(2*S),lid=k.un([plate(-out,y0,out,yS+3,[],[k.rc(-slot[0]/2,yL-slot[1]/2,slot[0]/2,yS)],pat(-S+mg,y0+mg,S-mg,yL-slot[1]/2-mg)),...hL.B]);
-      const q90=M.PI/2,a=fxSeg(0,.35),b=fxSeg(.35,.7),c=fxSeg(.7,1),rY=fxRotX(S,za,s=>q90*a(s)),rL=fxRotX(S+H,za,s=>q90*c(s));
-      return{parts:[{q:base},{q:wY,mv:rY},{q:wY2,mv:fxRotX(-S,za,s=>-q90*a(s))},{q:wX,mv:fxRotY(S,za,s=>q90*b(s))},{q:wX2,mv:fxRotY(-S,za,s=>-q90*b(s))},{q:lid,mv:(q,s)=>{rL(q,s);rY(q,s)}}],n:6,
-        eps:1.5*tb*bd/(L*L),spring:`clip prongs ${tb.toFixed(1)} × ${L.toFixed(1)} mm`,note:`Fold the two walls with clips first, press the plain walls onto them, then close the lid. Print it with the hinge side up, as shown.`}}},
+      const y0=S+H+e,yL=S+H+2*S+zc,yS=yL+slot[1]/2+dr(2*S),lid=k.un([cutB(plate(-out,y0,out,yS+3,[],[k.rc(-slot[0]/2,yL-slot[1]/2,slot[0]/2,yS)],pat(-S+mg,y0+mg,S-mg,yL-slot[1]/2-mg)),bev(y0,1,out+1)),...hL.B]);
+      const q90=M.PI/2,a=fxSeg(0,.35),b=fxSeg(.35,.7),c=fxSeg(.7,1),turn=(ax,sg,c,f)=>thin?fxBend(ax,sg,c,fw,s=>q90*f(s)):(ax?fxRotX:fxRotY)(sg*c,za,s=>sg*q90*f(s)),rY=turn(1,1,S,a),rL=turn(1,1,S+H,c);
+      return{parts:[{q:base},{q:wY,mv:rY},{q:wY2,mv:turn(1,-1,S,a)},{q:wX,mv:turn(0,1,S,b)},{q:wX2,mv:turn(0,-1,S,b)},{q:lid,mv:(q,s)=>{rL(q,s);rY(q,s)}}],n:thin?1:6,
+        eps:1.5*tb*bd/(L*L),spring:`clip prongs ${tb.toFixed(1)} × ${L.toFixed(1)} mm`,note:'Fold the two walls with clips first, press the plain walls onto them, then close the lid.'+(thin?` The creases are ${tf} mm thick. Print the first ${p.mat==='tpu'?'four':'two'} layers slowly as 45° lines, so they cross every fold, and fold each one slowly the first time.`+(p.mat==='pla'?' PLA creases can snap: use PETG or TPU, or pin hinges.':''):' Print it with the hinge side up, as shown.')}}},
   clickbox:{n:'CLICK BOX',d:'A hinged case printed open. The latch spring lies along the front wall, so it bends flat instead of across the layers.',a:['WIDTH',36,140,2,60],b:['DEPTH',20,100,2,36],c:['HALF HEIGHT',10,40,1,14],
     build(p,k){const W=p.a,D=p.b,H=p.c,g=p.g,tw=1.6,R0=3,za=H+g/2,arm=(sd,z,R,gg)=>{const y=sd*(R+gg+.8),lo=M.max(0,z-R*M.SQRT2-(R+gg+.8));return k.cs(k.circ(0,z,R),k.t(k.t(wasm.CrossSection.hull([k.circ(0,z,R),[[y,lo],[y,H],[0,H]]])).intersect([k.rc(-99,0,99,H)])))};
       const hg=(()=>{const R=R0,rc=R-.9-g*.5,cl=rc-.45,s=k.spans(4,W-4,cl+3.4,g*M.SQRT2);
@@ -4555,12 +4563,12 @@ const FX_KINDS={
       return{parts:[{q:F,mv:(q,s)=>{const u=(La-q[0])/La;if(q[0]>-.01&&u>0&&q[1]>ro-d&&q[1]<yA+tl+.01&&q[0]<La)q[1]+=(d-.2)*ph(s)*u*u*(3-u)/2}},{q:rot,mv:(q,s)=>{const a=s*2*M.PI,c=M.cos(a),e=M.sin(a),x=q[0],y=q[1];q[0]=x*c-y*e;q[1]=x*e+y*c}}],n:2,eps,force:f,spring:`pawl ${tl.toFixed(1)} × ${La.toFixed(1)} mm`,note:`Turns counterclockwise in ${(360/n).toFixed(0)}° clicks and locks the other way.`}}},
   film:{n:'FILM HINGE',d:'One thin strip that bends. The simplest hinge, and the one that wears out: in a published test, 1.5 mm long printed hinges lasted about 860 full folds in PETG and 160 in PLA.',a:['LENGTH',20,150,2,50],b:['LEAF',8,60,1,22],c:['THICKNESS',1.6,5,.2,2.4],
     build(p,k){const T=p.c,tf=p.mat==='tpu'?.8:.4,g=M.max(1.5,3*tf),y=g/2,A=k.ax([[-y-p.b,0],[-y,0],[-y,tf],[-y-(T-tf),T],[-y-p.b,T]],0,p.a),B=k.ax([[y,0],[y+p.b,0],[y+p.b,T],[y+(T-tf),T],[y,tf]],0,p.a),f=k.bx(0,-y-.01,0,p.a,y+.01,tf);
-      return{parts:[{q:k.un([A,B,f]),mv:(q,s)=>{const a=M.PI/2*s,u=M.max(-y,M.min(y,q[1])),r=q[1]-u,th=a*(u+y)/(2*y);if(q[1]<=-y+1e-6)return;const R=a>1e-4?2*y/a:1e9,Y=a>1e-4?-y+R*M.sin(th):u,Z=a>1e-4?R*(1-M.cos(th)):0,c=M.cos(th),e=M.sin(th),z=q[2];q[1]=Y+r*c-z*e;q[2]=Z+r*e+z*c}}],n:1,film:1,
+      return{parts:[{q:k.un([A,B,f]),mv:fxBend(1,1,0,g,s=>M.PI/2*s)}],n:1,film:1,
         note:`${tf} mm film, ${g.toFixed(1)} mm wide. Print the first ${p.mat==='tpu'?'four':'two'} layers slowly with lines running across the fold.`+(p.mat==='pla'?' Use PETG or TPU, or the pin hinge.':'')}}}
 };
 
 const fxGet=()=>{const id=$('FX_K').value,K=FX_KINDS[id],mat=$('FX_M').value,m=FX.mats[mat],use=$('FX_U').value;
-  return{id,K,mat,m,use,a:+$('FX_A').value,b:+$('FX_B').value,c:+$('FX_C').value,g:+$('FX_G').value,eps:fxStrain(m,use),pat:K.pat?$('FX_P').value:''}};
+  return{id,K,mat,m,use,a:+$('FX_A').value,b:+$('FX_B').value,c:+$('FX_C').value,g:+$('FX_G').value,eps:fxStrain(m,use),pat:K.pat?$('FX_P').value:'',fold:K.fold?$('FX_F').value:''}};
 // Build the bodies, then measure them: how many separate pieces they make and the smallest gap between any two
 const fxMake=(p,whole)=>withManifold(m=>{const k=fxKit(m),r=p.K.build(p,k),q=r.parts.map(x=>x.q);
   if(q.some(x=>x.isEmpty()||x.status()!=='NoError'))throw new Error('SHAPE FAILED, TRY OTHER SIZES');
@@ -4590,7 +4598,7 @@ window.fxPlay=on=>{FX.play=on??!FX.play;FX.t0=0;$('bFxPlay').classList.toggle('o
 window.fxMove=v=>{FX.play&&window.fxPlay(false);if(FX.group)fxPose(v/100)};
 // A control changed: rebuild shortly after the last change
 window.fxUp=()=>{clearTimeout(FX.timer);FX.timer=setTimeout(()=>{if(!wasm){$('fxSt').textContent='Engine still loading…';return window.fxUp()}fxShow(fxGet())},90)};
-window.fxKind=()=>{const id=$('FX_K').value,K=FX_KINDS[id];$('fxD').textContent=K.d;$('fxPr').style.display=K.pat?'':'none';
+window.fxKind=()=>{const id=$('FX_K').value,K=FX_KINDS[id];$('fxD').textContent=K.d;$('fxPr').style.display=K.pat?'':'none';$('fxFr').style.display=K.fold?'':'none';
   for(const q of 'abc'){const r=K[q],U=q.toUpperCase(),e=$('FX_'+U);$('fxR'+U).style.display=e.style.display=r?'':'none';if(!r)continue;
     [e.min,e.max,e.step]=[r[1],r[2],r[3]];e.value=FX.val[id+q]??r[4];$('fxL'+U).textContent=r[0]+(id==='ratchet'&&q==='b'||id==='click'&&q==='b'?'':' mm');window.uS(e,'fxV'+U)}
   $('FX_G').disabled=id==='gauge';FX.s=0;FX.t0=0;window.fxUp()};

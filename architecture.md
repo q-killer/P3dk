@@ -77,6 +77,8 @@ each for the preview. To add a mechanism, add an entry; the panel, the motion sl
 - **Length comes from the filament.** `fxArm`, `fxLeaf` and `fxSnap` turn a thickness, a travel and an allowed stretch into a length. The allowed
   stretch is Bayer's snap-fit rule (70 % of yield for a few uses, 60 % of that for daily use) on UltiMaker's printed-bar data.
 - **Loose parts are held by 45 degree shapes** (cones in the hinges, V edges on the bolt and the dial), so nothing needs supports.
+- **Creases are for folding, pins are for turning.** The fold-up box can join its panels with strips 0.4 mm thick (`fxBend` curls them in the
+  preview), which makes it one flat piece, or with pin hinges, which last longer.
 - **Every build is measured:** the panel counts the separate pieces and the smallest gap between them, and `tests/suites/flex.mjs` also moves
   each one through its whole travel and checks that its parts never run into each other.
 
