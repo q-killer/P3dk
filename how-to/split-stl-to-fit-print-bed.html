@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<!-- P3dK // How-to: split an STL to fit the print bed. Static, zero JS. Every control named here is a real label in
+     index.html (Occam Cleaver panel); tests/suites/guides.mjs checks that they still exist. -->
+<html lang=en>
+<head>
+<meta charset=UTF-8>
+<meta name=viewport content="width=device-width,initial-scale=1">
+<title>How to Split an STL to Fit Your Print Bed (Free, in Your Browser) // P3dK</title>
+<meta name=description content="Split a model that's too big for your 3D printer into bed-sized pieces with pins, plugs, tenons or magnet sockets. Free, in your browser, nothing uploaded.">
+<link rel=canonical href="https://p3dk.com/how-to/split-stl-to-fit-print-bed">
+<meta property=og:title content="How to split an STL to fit your print bed">
+<meta property=og:description content="Split a too-big model into bed-sized pieces with pins, plugs, tenons or magnet sockets, free in your browser with P3dK.">
+<meta property=og:url content="https://p3dk.com/how-to/split-stl-to-fit-print-bed">
+<meta property=og:type content=article>
+<meta name=theme-color content="#050508">
+<link rel=preconnect href="https://fonts.googleapis.com">
+<link rel=preconnect href="https://fonts.gstatic.com" crossorigin>
+<link rel=stylesheet href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Share+Tech+Mono&display=swap">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"HowTo","name":"How to split an STL to fit your print bed","description":"Split a model that is too big for your 3D printer into pieces that fit, with connectors on every cut, using P3dK in the browser.","tool":[{"@type":"HowToTool","name":"P3dK (free, in the browser)"}],"step":[
+{"@type":"HowToStep","name":"Open your model","text":"Open p3dk.com and open your STL, OBJ, PLY, 3MF or GLB file. It stays on your computer."},
+{"@type":"HowToStep","name":"Pick your printer bed","text":"In the OCCAM CLEAVER panel, choose your printer under PRINTER BED, or type the width, depth and height."},
+{"@type":"HowToStep","name":"Choose the connectors","text":"Under CONNECTOR, choose pins, push-fit plugs, loose tenons or magnet sockets, round or square, and how many per cut."},
+{"@type":"HowToStep","name":"Set the fit","text":"Set FIT, the gap between each connector and its socket. 0.2 mm suits most printers."},
+{"@type":"HowToStep","name":"Split and download","text":"Press SPLIT TO FIT BED. P3dK cuts the part into the fewest equal pieces that fit and downloads them as one ZIP of STL files."}]}
+</script>
+<style>
+:root{--bg:#050508;--pn:#0a0a12;--fg:#0ff;--ac:#f0f;--tx:#cfe;--dm:#8899bb;--bl:rgba(0,255,255,.15);--bh:rgba(0,255,255,.4);--hd:'Orbitron','Courier New',monospace;--mo:'Share Tech Mono','Courier New',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 var(--mo)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(rgba(18,16,16,0) 50%,var(--bl) 50%);background-size:100% 4px;opacity:.18}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+a{color:var(--fg)}a:hover{color:var(--ac)}
+h1{font:800 26px/1.2 var(--hd);letter-spacing:3px;color:var(--fg);margin:0;text-shadow:2px 0 var(--ac),-2px 0 var(--fg)}
+h2{font:600 14px var(--hd);letter-spacing:3px;color:var(--ac);border-bottom:1px solid var(--bh);padding-bottom:8px;margin:36px 0 10px}
+.lede{font-size:17px;margin:12px 0 0}
+ol,ul{padding-left:22px}li{margin:0 0 10px}
+b,code{color:var(--fg);font-weight:normal;letter-spacing:.5px}
+.go{display:inline-block;margin:18px 0 0;padding:11px 16px;background:var(--fg);color:#000;text-decoration:none;font:600 12px var(--hd);letter-spacing:2px}
+.go:hover{background:var(--ac);color:#000}
+.disc{border:1px solid var(--bh);padding:10px 12px;font-size:12px;color:var(--dm);margin:16px 0 0}
+.back{display:inline-block;margin-top:26px;border:1px solid var(--bh);padding:8px 14px;text-decoration:none;font:600 11px var(--hd);letter-spacing:2px}
+@media (max-width:520px){h1{font-size:21px;letter-spacing:2px}}
+</style>
+</head>
+<body>
+<main>
+<h1>HOW TO SPLIT AN STL TO FIT YOUR PRINT BED</h1>
+<p class=lede>When a model is bigger than your printer, P3dK cuts it into pieces that fit and puts connectors on every cut so the pieces line up again. It's free, it runs in your browser, and your file is never uploaded.</p>
+<a class=go id=openApp href="/">OPEN P3dK</a>
+
+<h2>STEPS</h2>
+<ol>
+<li>Open <a href="/">p3dk.com</a> and open your model. STL, OBJ, PLY, 3MF and GLB files all work.</li>
+<li>Open the <b>OCCAM CLEAVER</b> panel.</li>
+<li>Under <b>PRINTER BED</b>, pick your printer: most 220&times;220&times;250 printers, the Bambu Lab A1 / P1 / X1 / P2S, the Prusa CORE One, the Prusa MK4 / MK4S, the Elegoo Neptune 4 / 4 Pro, or a mini printer. You can also type your own width, depth and height. <b>EDGE GAP</b> keeps the pieces away from the edge of the bed, and starts at 5 mm.</li>
+<li>Under <b>CONNECTOR</b>, choose how the pieces join: <b>PINS</b>, <b>PUSH-FIT PLUGS</b>, <b>LOOSE TENONS</b> or <b>MAGNET SOCKETS</b>, round or square. Square connectors can't turn in their sockets. <b>COUNT PER CUT</b> sets how many go on each cut.</li>
+<li>Set <b>FIT</b>, the gap between each connector and its socket on each side. 0.2 mm suits most printers. Try 0.1 mm for a tighter fit, or 0.3 mm if the parts won't go together.</li>
+<li>Press <b>SPLIT TO FIT BED</b>. P3dK cuts the part into the fewest equal pieces that each fit the bed and downloads them as one ZIP of STL files.</li>
+</ol>
+
+<h2>GOOD TO KNOW</h2>
+<ul>
+<li>If the part already fits, P3dK says so and makes no cuts.</li>
+<li>It makes up to 64 pieces. Past that, scale the part down or choose a bigger bed.</li>
+<li>Loose tenons print separately, lying flat, in their own STL.</li>
+<li>Magnet sockets are sized for 6&times;3 mm disc magnets to start, and the status line tells you how many magnets to glue in. Glue them so facing magnets attract.</li>
+<li>To cut in one place instead, use <b>PICK THE CUT ON THE PART</b> and click where the cut should go, then <b>SLICE</b>.</li>
+<li>Before printing the whole model, print one small test cut and check how the connectors fit.</li>
+</ul>
+
+<h2>WHAT HELPS AFTER THE SPLIT</h2>
+<ul>
+<li><a href="/gear#measure">Calipers</a> to measure a test pin and set the FIT gap for your printer.</li>
+<li><a href="/gear#glue">Glue</a> for pins, plugs and tenons, and <a href="/gear#magnets">disc magnets</a> for magnet sockets.</li>
+</ul>
+<p class=disc>The gear page has affiliate links. If you buy through them, P3dK may earn a commission at no extra cost to you.</p>
+
+<a class=back href="/">&lt;&lt; BACK TO THE WORKBENCH</a>
+</main>
+</body>
+</html>
